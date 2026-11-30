@@ -107,10 +107,7 @@ Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HY
 
 1. Download `LTX_<version>_universal.dmg` from [Releases](../../releases). It runs natively on Apple Silicon and Intel, macOS 12 or later.
 2. Open the DMG and drag **LTX** into **Applications**.
-3. The current builds are not notarized by Apple. On first launch, right-click LTX and choose **Open**, or run:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/LTX.app
-   ```
+3. Launch LTX. Builds are signed with an Apple Developer ID and notarized by Apple, so macOS opens them without warnings.
 
 LTX starts on **Testnet**. Mainnet is locked until you unlock it on purpose (see [Security model](#security-model)).
 
@@ -223,7 +220,7 @@ src-tauri/src/
 
 LTX is **alpha** software. Signing is verified against the official Hyperliquid SDK test vectors, and the risk engine and journal are covered by unit tests. The full order lifecycle with real funds has seen limited real-world use so far. Start on Testnet, then go small.
 
-Planned: notarized builds, more languages, more indicators, and Windows and Linux builds (Tauri supports both).
+Planned: more languages, more indicators, and Windows and Linux builds (Tauri supports both).
 
 ## FAQ
 
@@ -235,9 +232,6 @@ No. There are no builder fees and no hidden spreads. You pay Hyperliquid's norma
 
 **Can LTX move my funds?**
 The agent key can place and cancel orders, but it cannot withdraw. Withdrawals and transfers always need your main wallet's signature.
-
-**Why does it say "unidentified developer"?**
-The current builds are not yet notarized by Apple. See [Install](#install).
 
 **Why macOS only?**
 The focus so far is a polished native Mac app. The core is portable, so contributions for other platforms are welcome.
