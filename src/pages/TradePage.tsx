@@ -1,0 +1,186 @@
+import { useEffect, useState } from "react";
+import { BookOpen, ListOrdered } from "lucide-react";
+import { Splitter } from "../components/Splitter";
+import { Panel } from "../components/Panel";
+import { useLayout } from "../stores/layout";
+import { useTrade } from "../stores/trade";
+import { MarketHeader } from "../components/trade/MarketHeader";
+import { ChartPanel } from "../components/trade/ChartPanel";
+import { OrderBookPanel } from "../components/trade/OrderBookPanel";
+import { TradesPanel } from "../components/trade/TradesPanel";
+import { OrderPanel } from "../components/trade/OrderPanel";
+import { BottomPanel } from "../components/trade/BottomPanel";
+import { AccountOverview } from "../components/trade/AccountOverview";
+import { RiskGuardCard } from "../components/risk/RiskGuard";
+import { useMarketFeed } from "../components/trade/useMarketFeed";
+import { useMarkets } from "../stores/markets";
+import { ipc } from "../lib/ipc";
+import { CancelAllButton, orderActions, usePositionActions } from "../components/trade/PositionActions";
+
+const MIN = { book: 220, panel: 260, bottom: 120 };
+
+function BookColumn({ marketId }: { marketId: string }) {
+  const l = useLayout();
+  const [tab, setTab] = useState<"book" | "trades">("book");
+  const both = l.showBook && l.showTrades;
+  if (!l.showBook && !l.showTrades) return null;
+  if (!both) {
+    return <Panel className="min-h-0 flex-1">{l.showBook ? <OrderBookPanel marketId={marketId} /> : <TradesPanel marketId={marketId} />}</Panel>;
+  }
+  if (l.bookMode === "tabs") {
+    return (
+      <Panel className="min-h-0 flex-1">
+        <div className="flex h-8 shrink-0 items-stretch gap-3 px-3 hairline-b" role="tablist">
+          {(
+            [
+              ["book", "Orderbuch", BookOpen],
+              ["trades", "Trades", ListOrdered],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`relative flex items-center gap-1.5 text-data ${tab === id ? "text-primary" : "text-secondary hover:text-primary"}`}
+            >
+              <Icon size={13} strokeWidth={1.75} /> {label}
+              {tab === id && <span className="absolute inset-x-0 bottom-0 h-px bg-accent" />}
+            </button>
+          ))}
+        </div>
+        {tab === "book" ? <OrderBookPanel marketId={marketId} bare /> : <TradesPanel marketId={marketId} bare />}
+      </Panel>
+    );
+  }
+  if (l.bookMode === "split") {
+    return (
+      <div className="flex min-h-0 flex-1 gap-px">
+        <Panel className="min-h-0 flex-[3]">
+          <OrderBookPanel marketId={marketId} />
+        </Panel>
+        <Panel className="min-h-0 flex-[2]">
+          <TradesPanel marketId={marketId} />
+        </Panel>
+      </div>
+    );
+  }
+  return (
+    <>
+      <Panel style={{ flex: `${l.bookSplit} 1 0` }}>
+        <OrderBookPanel marketId={marketId} />
+      </Panel>
+      <Splitter
+        axis="y"
+        onDrag={(d) => {
+          const col = document.getElementById("book-col")?.clientHeight ?? 600;
+          l.set({ bookSplit: Math.min(0.85, Math.max(0.25, l.bookSplit + d / col)) });
+        }}
+      />
+      <Panel style={{ flex: `${1 - l.bookSplit} 1 0` }}>
+        <TradesPanel marketId={marketId} />
+      </Panel>
+    </>
+  );
+}
+
+export function TradePage({ kind }: { kind: "perp" | "spot" }) {
+  const layout = useLayout();
+  const posActions = usePositionActions();
+  const marketId = useTrade((s) => (kind === "perp" ? s.perpId : s.spotId));
+  const load = useLayout((s) => s.load);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useMarketFeed(marketId);
+  useEffect(() => {
+    void ipc.setActiveCoin(marketId || null);
+  }, [marketId]);
+
+  const loaded = useMarkets((s) => s.loaded);
+  const exists = useMarkets((s) => Boolean(s.byId[marketId]));
+  useEffect(() => {
+    if (!loaded || exists) return;
+    const { markets, ctxs } = useMarkets.getState();
+    const best = markets
+      .filter((m) => m.kind === kind && !m.delisted)
+      .sort((a, b) => Number(ctxs[b.id]?.dayNtlVlm ?? 0) - Number(ctxs[a.id]?.dayNtlVlm ?? 0))[0];
+    if (best) useTrade.getState().setMarket(kind, best.id);
+  }, [loaded, exists, kind]);
+
+  const left = layout.panelSide === "left";
+  const hasBook = layout.showBook || layout.showTrades;
+  const dragPanel = (d: number) => layout.set({ panelW: Math.max(MIN.panel, layout.panelW + (left ? d : -d)) });
+
+  const orderColumn = (
+    <div
+      className="flex min-h-0 shrink-0 flex-col gap-px overflow-y-auto overflow-x-hidden"
+      style={{ width: layout.panelW }}
+      data-tour="order-panel"
+    >
+      <Panel className={layout.showAccount ? "shrink-0" : "flex-1"}>
+        <OrderPanel kind={kind} marketId={marketId} />
+      </Panel>
+      {kind === "perp" && (
+        <Panel className="shrink-0">
+          <RiskGuardCard />
+        </Panel>
+      )}
+      {layout.showAccount && (
+        <Panel className="flex-1" data-tour="account-overview">
+          <AccountOverview kind={kind} />
+        </Panel>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-px bg-hairline">
+      <MarketHeader kind={kind} />
+      <div className="flex min-h-0 flex-1">
+        {left && (
+          <>
+            {orderColumn}
+            <Splitter axis="x" onDrag={dragPanel} />
+          </>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1">
+            <Panel className="min-w-0 flex-1" data-tour="chart">
+              <ChartPanel marketId={marketId} />
+            </Panel>
+            {hasBook && (
+              <>
+                <Splitter axis="x" onDrag={(d) => layout.set({ bookW: Math.max(MIN.book, layout.bookW - d) })} />
+                <div id="book-col" className="flex min-h-0 flex-col" style={{ width: layout.bookW }} data-tour="book">
+                  <BookColumn marketId={marketId} />
+                </div>
+              </>
+            )}
+          </div>
+          {layout.showBottom && (
+            <>
+              <Splitter axis="y" onDrag={(d) => layout.set({ bottomH: Math.max(MIN.bottom, layout.bottomH - d) })} />
+              <Panel className="shrink-0" style={{ height: layout.bottomH }} data-tour="positions">
+                <BottomPanel
+                  kind={kind}
+                  marketId={marketId}
+                  positionActions={posActions.render}
+                  orderActions={orderActions}
+                  openOrdersHeader={<CancelAllButton marketId={marketId} />}
+                />
+                {posActions.dialog}
+              </Panel>
+            </>
+          )}
+        </div>
+        {!left && (
+          <>
+            <Splitter axis="x" onDrag={dragPanel} />
+            {orderColumn}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

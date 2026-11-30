@@ -1,0 +1,148 @@
+import { Channel, invoke } from "@tauri-apps/api/core";
+import type {
+  AccountInfo,
+  AccountSnapshot,
+  ActiveAccount,
+  HistoricOrder,
+  OrderResult,
+  Alert,
+  DepositTx,
+  StakingState,
+  UserAction,
+  VaultInfo,
+  Fill,
+  FundingPayment,
+  FundingPoint,
+  FundingRow,
+  LedgerEntry,
+  PortfolioPeriod,
+  IndicatorOut,
+  IndicatorSpec,
+  SignRequest,
+  SubAccountInfo,
+  AppEvent,
+  Candle,
+  MarketBatch,
+  MarketCtx,
+  OrderDraft,
+  OrderPreview,
+  Settings,
+  Universe,
+  RulesState,
+  RiskRules,
+  RiskStatus,
+  SizeCalc,
+  JournalTrade,
+  JournalStats,
+  TradeSnapshot,
+} from "../bindings";
+
+export const ipc = {
+  appEvents(onEvent: (e: AppEvent) => void) {
+    const ch = new Channel<AppEvent>();
+    ch.onmessage = onEvent;
+    return invoke<void>("app_events", { onEvent: ch });
+  },
+  getUniverse: () => invoke<Universe>("get_universe"),
+  refreshUniverse: () => invoke<Universe>("refresh_universe"),
+  getCtxs: () => invoke<[string, MarketCtx][]>("get_ctxs"),
+  setFavorite: (marketId: string, on: boolean) => invoke<void>("set_favorite", { marketId, on }),
+  getIntervals: () => invoke<string[]>("get_intervals"),
+  getCandles: (marketId: string, interval: string, start: number, end?: number, cachedOnly?: boolean) =>
+    invoke<Candle[]>("get_candles", { marketId, interval, start, end, cachedOnly }),
+  async subscribeMarket(
+    marketId: string,
+    opts: { interval?: string; depth?: number; step?: string; minUsd?: string },
+    onBatch: (b: MarketBatch) => void,
+  ) {
+    const ch = new Channel<MarketBatch>();
+    ch.onmessage = onBatch;
+    return invoke<number>("subscribe_market", { marketId, ...opts, onBatch: ch });
+  },
+  updateMarket: (subId: number, opts: { interval?: string; depth?: number; step?: string; minUsd?: string }) =>
+    invoke<void>("update_market", { subId, ...opts }),
+  unsubscribeMarket: (subId: number) => invoke<void>("unsubscribe_market", { subId }),
+  getSettings: () => invoke<Settings>("get_settings"),
+  saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
+  setMainnetUnlocked: (unlock: boolean, confirm: string) => invoke<Settings>("set_mainnet_unlocked", { unlock, confirm }),
+  getKv: <T>(key: string) => invoke<T | null>("get_kv", { key }),
+  setKv: (key: string, value: unknown) => invoke<void>("set_kv", { key, value }),
+  clearCache: () => invoke<void>("clear_cache"),
+  previewOrder: (draft: OrderDraft) => invoke<OrderPreview>("preview_order", { draft }),
+  bookSteps: (marketId: string) => invoke<string[]>("book_steps", { marketId }),
+  listAccounts: () => invoke<AccountInfo[]>("list_accounts"),
+  addWatchAccount: (address: string, label: string) => invoke<AccountInfo>("add_watch_account", { address, label }),
+  importApiWallet: (mainAddress: string, label: string) => invoke<AccountInfo>("import_api_wallet", { mainAddress, label }),
+  wcPrepareAgent: (mainAddress: string, chainId: number, label: string) =>
+    invoke<SignRequest>("wc_prepare_agent", { mainAddress, chainId, label }),
+  wcFinishAgent: (requestId: string, signature: string) => invoke<AccountInfo>("wc_finish_agent", { requestId, signature }),
+  removeAccount: (id: string) => invoke<void>("remove_account", { id }),
+  activateAccount: (id: string, subAccount?: string | null) => invoke<ActiveAccount>("activate_account", { id, subAccount }),
+  deactivateAccount: () => invoke<void>("deactivate_account"),
+  refreshSubAccounts: (id: string) => invoke<SubAccountInfo[]>("refresh_sub_accounts", { id }),
+  getAccount: () => invoke<AccountSnapshot>("get_account"),
+  setActiveCoin: (marketId: string | null) => invoke<void>("set_active_coin", { marketId }),
+  orderHistory: () => invoke<HistoricOrder[]>("order_history"),
+  placeOrder: (draft: OrderDraft) => invoke<OrderResult>("place_order", { draft }),
+  cancelOrders: (oids: number[]) => invoke<OrderResult>("cancel_orders", { oids }),
+  cancelAll: (marketId?: string | null) => invoke<OrderResult>("cancel_all", { marketId }),
+  modifyOrder: (oid: number, p: { px?: string | null; triggerPx?: string | null; sz?: string | null }) =>
+    invoke<OrderResult>("modify_order", { oid, ...p }),
+  setLeverage: (marketId: string, leverage: number, cross: boolean) => invoke<void>("set_leverage", { marketId, leverage, cross }),
+  adjustMargin: (marketId: string, usd: string) => invoke<void>("adjust_margin", { marketId, usd }),
+  closePosition: (marketId: string, pct: string, limitPx?: string | null) =>
+    invoke<OrderResult>("close_position", { marketId, pct, limitPx }),
+  reversePosition: (marketId: string) => invoke<OrderResult>("reverse_position", { marketId }),
+  setPositionTpsl: (marketId: string, tp: string | null, sl: string | null) =>
+    invoke<OrderResult>("set_position_tpsl", { marketId, tp, sl }),
+  twapCancel: (marketId: string, twapId: number) => invoke<OrderResult>("twap_cancel", { marketId, twapId }),
+  killSwitch: () => invoke<OrderResult>("kill_switch"),
+  setDeadMan: (secs: number | null) => invoke<Settings>("set_dead_man", { secs }),
+  computeIndicators: (candles: Candle[], specs: IndicatorSpec[]) => invoke<IndicatorOut[]>("compute_indicators", { candles, specs }),
+  listAlerts: () => invoke<Alert[]>("list_alerts"),
+  addAlert: (marketId: string, price: string, note?: string) => invoke<Alert>("add_alert", { marketId, price, note }),
+  deleteAlert: (id: number) => invoke<void>("delete_alert", { id }),
+  getPortfolio: () => invoke<PortfolioPeriod[]>("get_portfolio"),
+  fillsHistory: (start: number, end?: number) => invoke<Fill[]>("fills_history", { start, end }),
+  userFundingHistory: (start: number, end?: number) => invoke<FundingPayment[]>("user_funding_history", { start, end }),
+  ledgerHistory: (start: number, end?: number) => invoke<LedgerEntry[]>("ledger_history", { start, end }),
+  twapHistory: () => invoke<Fill[]>("twap_history"),
+  fundingRates: () => invoke<FundingRow[]>("funding_rates"),
+  fundingHistory: (marketId: string, start: number) => invoke<FundingPoint[]>("funding_history", { marketId, start }),
+  exportCsv: (fileName: string, rows: string[][]) => invoke<string | null>("export_csv", { fileName, rows }),
+  prepareUserAction: (action: UserAction, chainId: number) => invoke<SignRequest>("prepare_user_action", { action, chainId }),
+  submitUserAction: (requestId: string, signature: string) => invoke<void>("submit_user_action", { requestId, signature }),
+  depositTx: (amount: string) => invoke<DepositTx>("deposit_tx", { amount }),
+  listVaults: (extra: string[]) => invoke<VaultInfo[]>("list_vaults", { extra }),
+  vaultDetails: (address: string) => invoke<VaultInfo>("vault_details", { address }),
+  stakingState: () => invoke<StakingState>("staking_state"),
+  phantomConnect: (label: string) => invoke<AccountInfo>("phantom_connect", { label }),
+  phantomUserAction: (action: UserAction) => invoke<string>("phantom_user_action", { action }),
+  riskRules: () => invoke<RulesState>("risk_rules"),
+  riskSetRules: (rules: RiskRules) => invoke<RulesState>("risk_set_rules", { rules }),
+  riskStatus: () => invoke<RiskStatus>("risk_status"),
+  riskSetChecklist: (checked: boolean[]) => invoke<RiskStatus>("risk_set_checklist", { checked }),
+  riskSize: (p: { marketId: string; isBuy: boolean; entry: string | null; stop: string; target: string | null; risk: string | null }) =>
+    invoke<SizeCalc>("risk_size", p),
+  journalTrades: (range: string) => invoke<JournalTrade[]>("journal_trades", { range }),
+  journalStats: (range: string) => invoke<JournalStats>("journal_stats", { range }),
+  journalUpdate: (id: number, setup: string | null, note: string) => invoke<void>("journal_update", { id, setup, note }),
+  journalSnapshot: (id: number, exit: boolean) => invoke<TradeSnapshot | null>("journal_snapshot", { id, exit }),
+  journalSetups: () => invoke<string[]>("journal_setups"),
+  journalSetupAdd: (name: string) => invoke<void>("journal_setup_add", { name }),
+  journalSetupRename: (old: string, next: string | null) => invoke<void>("journal_setup_rename", { old, new: next }),
+  journalExport: (range: string, format: "csv" | "md") => invoke<string>("journal_export", { range, format }),
+  journalReport: () => invoke<string>("journal_report"),
+  ledgerAddress: (index: number) => invoke<string>("ledger_address", { index }),
+  ledgerConnect: (label: string, index: number) => invoke<AccountInfo>("ledger_connect", { label, index }),
+  ledgerUserAction: (action: UserAction) => invoke<string>("ledger_user_action", { action }),
+  ledgerDeposit: (index: number | null, amount: string) => invoke<string>("ledger_deposit", { index, amount }),
+  phantomCancel: () => invoke<void>("phantom_cancel"),
+  applyAppIcon: (accent: string | null) => invoke<void>("apply_app_icon", { accent }),
+};
+
+export function errorText(e: unknown): string {
+  if (typeof e === "string") return e;
+  if (e instanceof Error) return e.message;
+  return JSON.stringify(e);
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.log
+.vite/
+src-tauri/target/
+src-tauri/gen/schemas/
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+keys/
+.vscode/*
+!.vscode/extensions.json
+.idea/

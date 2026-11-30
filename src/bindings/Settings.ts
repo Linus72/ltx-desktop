@@ -1,0 +1,5 @@
+import type { Hotkey } from "./Hotkey";
+import type { Network } from "./Network";
+import type { RiskLimits } from "./RiskLimits";
+
+export type Settings = { network: Network, mainnetUnlocked: boolean, risk: RiskLimits, oneClick: boolean, slippagePct: string, hotkeys: Array<Hotkey>, fillSound: boolean, fillNotify: boolean, listingNotify: boolean, alertNotify: boolean, deadManSecs: number | null, reownProjectId: string | null, bookDepth: number, tapeMinUsd: string, feedFps: number, theme: string, density: string, upRed: boolean, showTicker: boolean, onboarded: boolean, accent: string | null, };

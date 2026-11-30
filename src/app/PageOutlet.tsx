@@ -1,0 +1,41 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { useNav, type PageId } from "../stores/nav";
+import { TradePage } from "../pages/TradePage";
+import { ErrorBoundary } from "./ErrorBoundary";
+
+const MarketsPage = lazy(() => import("../pages/MarketsPage").then((m) => ({ default: m.MarketsPage })));
+const PortfolioPage = lazy(() => import("../pages/PortfolioPage").then((m) => ({ default: m.PortfolioPage })));
+const OrdersPage = lazy(() => import("../pages/OrdersPage").then((m) => ({ default: m.OrdersPage })));
+const FundingPage = lazy(() => import("../pages/FundingPage").then((m) => ({ default: m.FundingPage })));
+const TransferPage = lazy(() => import("../pages/TransferPage").then((m) => ({ default: m.TransferPage })));
+const VaultsPage = lazy(() => import("../pages/VaultsPage").then((m) => ({ default: m.VaultsPage })));
+const StakingPage = lazy(() => import("../pages/StakingPage").then((m) => ({ default: m.StakingPage })));
+const AlertsPage = lazy(() => import("../pages/AlertsPage").then((m) => ({ default: m.AlertsPage })));
+const RiskJournalPage = lazy(() => import("../pages/RiskJournalPage").then((m) => ({ default: m.RiskJournalPage })));
+const SettingsPage = lazy(() => import("../pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+
+const pages: Record<PageId, () => ReactNode> = {
+  markets: () => <MarketsPage />,
+  perps: () => <TradePage kind="perp" key="perp" />,
+  spot: () => <TradePage kind="spot" key="spot" />,
+  portfolio: () => <PortfolioPage />,
+  orders: () => <OrdersPage />,
+  funding: () => <FundingPage />,
+  transfer: () => <TransferPage />,
+  vaults: () => <VaultsPage />,
+  staking: () => <StakingPage />,
+  alerts: () => <AlertsPage />,
+  risiko: () => <RiskJournalPage />,
+  settings: () => <SettingsPage />,
+};
+
+export function PageOutlet() {
+  const page = useNav((s) => s.page);
+  return (
+    <Suspense fallback={<div className="flex h-full items-center justify-center text-data text-muted">Lade…</div>}>
+      <ErrorBoundary key={page} label="Diese Seite">
+        {pages[page]()}
+      </ErrorBoundary>
+    </Suspense>
+  );
+}

@@ -1,0 +1,222 @@
+use crate::market::book::OrderBook;
+use crate::market::rounding::{lot, round_px, round_px_nearest, round_sz, tick_at};
+use crate::types::{Market, MarketKind, OrderDraft, OrderKind, OrderPreview, Position, PreviewLeg, RiskLimits, SizeUnit, Tif};
+use rust_decimal::prelude::*;
+use rust_decimal_macros::dec;
+
+pub const MIN_NOTIONAL: Decimal = dec!(10);
+
+pub struct Inputs<'a> {
+    pub market: &'a Market,
+    pub mark: Option<Decimal>,
+    pub book: Option<&'a OrderBook>,
+    pub slippage_pct: Decimal,
+    pub available_base: Option<Decimal>,
+    pub leverage: Option<u32>,
+    pub is_cross: bool,
+    pub fees: Option<(Decimal, Decimal)>,
+    pub cross_free: Option<Decimal>,
+    pub limits: Option<&'a RiskLimits>,
+    pub position: Option<&'a Position>,
+}
+
+pub fn max_leverage_for(m: &Market, notional: Decimal) -> Option<u32> {
+    let mut best = m.max_leverage;
+    for t in &m.margin_tiers {
+        if notional >= t.lower_bound {
+            best = Some(t.max_leverage);
+        }
+    }
+    best
+}
+
+pub fn slippage_px(m: &Market, reference: Decimal, is_buy: bool, pct: Decimal) -> Decimal {
+    let f = pct / Decimal::ONE_HUNDRED;
+    let raw = if is_buy { reference * (Decimal::ONE + f) } else { reference * (Decimal::ONE - f) };
+    let mode = if is_buy { RoundingStrategy::ToNegativeInfinity } else { RoundingStrategy::ToPositiveInfinity };
+    round_px(m, raw, mode)
+}
+
+pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
+    let m = i.market;
+    let mut p = OrderPreview { lot: lot(m), ..Default::default() };
+    let is_buy = d.side.is_buy();
+
+    let limit_px = if d.kind.has_limit_px() { d.px.map(|x| round_px_nearest(m, x)) } else { None };
+    let trigger_px = if d.kind.is_trigger() { d.trigger_px.map(|x| round_px_nearest(m, x)) } else { None };
+    p.px = limit_px;
+    p.trigger_px = trigger_px;
+
+    let reference = match d.kind {
+        OrderKind::Limit | OrderKind::StopLimit | OrderKind::TakeLimit => limit_px,
+        OrderKind::StopMarket | OrderKind::TakeMarket => trigger_px,
+        OrderKind::Scale => d.scale.as_ref().map(|s| (s.start_px + s.end_px) / Decimal::TWO),
+        OrderKind::Market | OrderKind::Twap => i.mark.or_else(|| i.book.and_then(|b| b.mid())),
+    };
+    p.tick = tick_at(m, reference.or(i.mark).unwrap_or(Decimal::ONE));
+
+    let mut sz = match (d.size_pct, d.size, d.size_unit) {
+        (Some(pct), _, _) => match i.available_base {
+            Some(av) => Some(av * pct / Decimal::ONE_HUNDRED),
+            None => {
+                p.warnings.push("Prozent-Größe braucht ein aktives Konto".into());
+                None
+            }
+        },
+        (None, Some(s), SizeUnit::Base) => Some(s),
+        (None, Some(s), SizeUnit::Quote) => match reference {
+            Some(r) if !r.is_zero() => Some(s / r),
+            _ => None,
+        },
+        _ => None,
+    };
+    sz = sz.map(|s| round_sz(m, s));
+    p.sz = sz;
+
+    if matches!(d.kind, OrderKind::Market) {
+        if let (Some(b), Some(s)) = (i.book, sz) {
+            if let Some((avg, _worst)) = b.sweep(is_buy, s) {
+                p.est_px = Some(round_px_nearest(m, avg));
+                if let Some(mid) = b.mid() {
+                    if !mid.is_zero() {
+                        p.slippage_pct = Some(((avg - mid).abs() / mid * Decimal::ONE_HUNDRED).round_dp(3));
+                    }
+                }
+            } else {
+                p.warnings.push("Orderbuch zu dünn für eine Schätzung".into());
+            }
+        }
+        if let Some(r) = reference {
+            p.px = Some(slippage_px(m, r, is_buy, i.slippage_pct));
+        }
+    }
+
+    if d.kind == OrderKind::Twap {
+        p.est_px = reference;
+    }
+    let fill_ref = p.est_px.or(reference);
+    p.notional = match (sz, fill_ref) {
+        (Some(s), Some(r)) => Some((s * r).round_dp(2)),
+        _ => None,
+    };
+
+    if let (Some(n), Some(s)) = (p.notional, sz) {
+        let taker_like = matches!(d.kind, OrderKind::Market | OrderKind::StopMarket | OrderKind::TakeMarket | OrderKind::Twap)
+            || (d.kind == OrderKind::Limit && d.tif == Tif::Ioc);
+        if let Some((taker, maker)) = i.fees {
+            let rate = if taker_like || d.tif != Tif::Alo { taker } else { maker };
+            p.fee = Some((n * rate).round_dp(4));
+        }
+        if m.kind == MarketKind::Perp && !d.reduce_only && !s.is_zero() {
+            let lev = Decimal::from(i.leverage.unwrap_or(1).max(1));
+            let margin = n / lev;
+            p.margin = Some(margin.round_dp(2));
+            if let (Some(entry), Some(maxl)) = (fill_ref, max_leverage_for(m, n)) {
+                let l = Decimal::ONE / Decimal::from(2 * maxl.max(1));
+                let side = if is_buy { Decimal::ONE } else { -Decimal::ONE };
+                let avail = if i.is_cross { i.cross_free.map(|f| f + margin) } else { Some(margin) }.map(|a| a - n * l);
+                if let Some(avail) = avail {
+                    let denom = Decimal::ONE - l * side;
+                    if !denom.is_zero() {
+                        let liq = entry - side * avail / s / denom;
+                        if liq > Decimal::ZERO {
+                            p.liq_px = Some(round_px_nearest(m, liq));
+                        }
+                    }
+                }
+            }
+            if let (Some(lev), Some(maxl)) = (i.leverage, max_leverage_for(m, n)) {
+                if lev > maxl {
+                    p.errors.push(format!("Bei dieser Größe sind höchstens {maxl}x erlaubt"));
+                }
+            }
+        }
+    }
+
+    p.tp = d.tp.map(|x| round_px_nearest(m, x));
+    p.sl = d.sl.map(|x| round_px_nearest(m, x));
+
+    if let (OrderKind::Scale, Some(sc), Some(total)) = (d.kind, d.scale.as_ref(), sz) {
+        let n = sc.count.clamp(2, 50);
+        let skew = if sc.skew <= Decimal::ZERO { Decimal::ONE } else { sc.skew };
+        let steps = Decimal::from(n - 1);
+        let weights: Vec<Decimal> = (0..n).map(|k| Decimal::ONE + (skew - Decimal::ONE) * Decimal::from(k) / steps).collect();
+        let sum: Decimal = weights.iter().copied().sum();
+        for (k, w) in weights.iter().enumerate() {
+            let px = round_px_nearest(m, sc.start_px + (sc.end_px - sc.start_px) * Decimal::from(k as u32) / steps);
+            let leg_sz = round_sz(m, total * *w / sum);
+            if leg_sz.is_zero() {
+                p.errors.push("Scale: Größe pro Order unter der Mindestgröße".into());
+                break;
+            }
+            if leg_sz * px < MIN_NOTIONAL {
+                p.errors.push(format!("Scale: Order zu {px} unter dem Mindestwert von {MIN_NOTIONAL}"));
+                break;
+            }
+            p.legs.push(PreviewLeg { px, sz: leg_sz });
+        }
+    }
+
+    if m.delisted {
+        p.errors.push("Markt ist delistet".into());
+    }
+    if m.kind == MarketKind::Outcome {
+        p.errors.push("Outcome-Märkte sind nur zur Anzeige freigeschaltet".into());
+    }
+    if d.kind.has_limit_px() && p.px.is_none() {
+        p.errors.push("Preis fehlt".into());
+    }
+    if d.kind.is_trigger() && p.trigger_px.is_none() {
+        p.errors.push("Trigger-Preis fehlt".into());
+    }
+    match sz {
+        None => p.errors.push("Größe fehlt".into()),
+        Some(s) if s.is_zero() => p.errors.push(format!("Größe unter der Mindestgröße {}", lot(m))),
+        _ => {}
+    }
+    if let Some(n) = p.notional {
+        if n < MIN_NOTIONAL && !d.reduce_only && d.kind != OrderKind::Scale {
+            let unit = if m.kind == MarketKind::Spot { m.quote.as_str() } else { "USD" };
+            p.errors.push(format!("Mindestwert {MIN_NOTIONAL} {unit}"));
+        }
+    }
+    if m.kind == MarketKind::Spot && (d.tp.is_some() || d.sl.is_some()) {
+        p.warnings.push("TP/SL nur für Perps".into());
+    }
+    if let (Some(tp), Some(r)) = (p.tp, fill_ref) {
+        if (is_buy && tp <= r) || (!is_buy && tp >= r) {
+            p.errors.push("Take-Profit liegt auf der falschen Seite des Preises".into());
+        }
+    }
+    if let (Some(sl), Some(r)) = (p.sl, fill_ref) {
+        if (is_buy && sl >= r) || (!is_buy && sl <= r) {
+            p.errors.push("Stop-Loss liegt auf der falschen Seite des Preises".into());
+        }
+    }
+    if p.errors.is_empty() {
+        if let Some(limits) = i.limits {
+            let ctx = super::risk::Context {
+                limits,
+                market: m,
+                mark: i.mark,
+                position: i.position,
+                leverage: i.leverage,
+                closing: false,
+            };
+            if let Err(e) = super::risk::check(&ctx, &super::risk::to_checks(d, &p)) {
+                p.errors.push(e.to_string());
+            }
+        }
+    }
+    p
+}
+
+pub fn book_steps(m: &Market, px: Decimal) -> Vec<Decimal> {
+    let t = tick_at(m, px);
+    let cap = px / dec!(50);
+    [1u32, 2, 5, 10, 20, 50, 100, 500, 1000]
+        .iter()
+        .map(|k| (t * Decimal::from(*k)).normalize())
+        .filter(|s| *s <= cap || *s == t)
+        .collect()
+}

@@ -1,0 +1,28 @@
+LTX (Local Trading Exchange)
+Copyright 2026 Linus72
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+The names "LTX" and "Local Trading Exchange" and the LTX logo are not licensed
+under the Apache License; see section 6 of the license.
+
+This product includes software developed by third parties:
+
+TradingView Lightweight Charts™
+Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/
+Licensed under the Apache License, Version 2.0.
+
+web3icons (coin icons)
+Licensed under the MIT License.
+
+Inter typeface
+Copyright (c) The Inter Project Authors. Licensed under the SIL Open Font License 1.1.
+
+Lucide icons
+Licensed under the ISC License.
+
+Tauri, React, Zustand, Tailwind CSS, alloy, tokio, rust_decimal, rusqlite,
+resvg and further open-source packages, each under its own license as listed
+in package.json, pnpm-lock.yaml, src-tauri/Cargo.toml and src-tauri/Cargo.lock.
+
+LTX is an independent project and is not affiliated with, endorsed by or
+sponsored by Hyperliquid, Ledger, Phantom, WalletConnect/Reown or TradingView.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LTX · Phantom</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <main class="card">
+      <img src="/mark.svg" alt="LTX" class="mark" />
+      <h1 id="title">LTX</h1>
+      <p id="sub" class="muted">Lade…</p>
+      <ol class="steps">
+        <li id="s1">Phantom verbinden</li>
+        <li id="s2">Signatur bestätigen</li>
+        <li id="s3">An Hyperliquid senden</li>
+      </ol>
+      <p id="detail" class="detail"></p>
+      <button id="go" disabled>Mit Phantom fortfahren</button>
+      <button id="cancel" class="ghost">Abbrechen</button>
+      <p id="status" class="status"></p>
+      <p class="fine">Diese Seite läuft nur lokal auf deinem Mac (127.0.0.1). Dein privater Schlüssel verlässt Phantom nie.</p>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

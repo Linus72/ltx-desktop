@@ -1,0 +1,103 @@
+use crate::network::Network;
+use rust_decimal::Decimal;
+use rust_decimal_macros::dec;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RiskLimits {
+    #[ts(type = "string")]
+    pub max_order_usd: Decimal,
+    pub max_leverage: u32,
+    #[ts(type = "string")]
+    pub max_price_deviation_pct: Decimal,
+}
+
+impl Default for RiskLimits {
+    fn default() -> Self {
+        Self { max_order_usd: dec!(1000), max_leverage: 10, max_price_deviation_pct: dec!(5) }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Hotkey {
+    pub action: String,
+    pub combo: String,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    pub network: Network,
+    pub mainnet_unlocked: bool,
+    pub risk: RiskLimits,
+    pub one_click: bool,
+    #[ts(type = "string")]
+    pub slippage_pct: Decimal,
+    pub hotkeys: Vec<Hotkey>,
+    pub fill_sound: bool,
+    pub fill_notify: bool,
+    pub listing_notify: bool,
+    pub alert_notify: bool,
+    pub dead_man_secs: Option<u32>,
+    pub reown_project_id: Option<String>,
+    pub book_depth: u32,
+    #[ts(type = "string")]
+    pub tape_min_usd: Decimal,
+    pub feed_fps: u32,
+    pub theme: String,
+    pub density: String,
+    pub up_red: bool,
+    pub show_ticker: bool,
+    pub onboarded: bool,
+    pub accent: Option<String>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            network: Network::Testnet,
+            mainnet_unlocked: false,
+            risk: RiskLimits::default(),
+            one_click: false,
+            slippage_pct: dec!(1),
+            hotkeys: default_hotkeys(),
+            fill_sound: false,
+            fill_notify: false,
+            listing_notify: true,
+            alert_notify: true,
+            dead_man_secs: None,
+            reown_project_id: None,
+            book_depth: 20,
+            tape_min_usd: Decimal::ZERO,
+            feed_fps: 60,
+            theme: "ltx".into(),
+            density: "kompakt".into(),
+            up_red: false,
+            show_ticker: true,
+            onboarded: false,
+            accent: None,
+        }
+    }
+}
+
+pub fn default_hotkeys() -> Vec<Hotkey> {
+    let h = |a: &str, c: &str, e: bool| Hotkey { action: a.into(), combo: c.into(), enabled: e };
+    vec![
+        h("palette", "Mod+K", true),
+        h("page.perps", "Mod+1", true),
+        h("page.spot", "Mod+2", true),
+        h("page.markets", "Mod+3", true),
+        h("page.portfolio", "Mod+4", true),
+        h("page.orders", "Mod+5", true),
+        h("focus.size", "Mod+Shift+S", true),
+        h("focus.price", "Mod+Shift+P", true),
+        h("order.buy", "Mod+Shift+B", false),
+        h("order.sell", "Mod+Shift+X", false),
+        h("order.cancelAll", "Mod+Shift+C", false),
+        h("order.closePosition", "Mod+Shift+Q", false),
+    ]
+}

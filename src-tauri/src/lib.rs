@@ -1,0 +1,184 @@
+pub mod account;
+pub mod arbitrum;
+pub mod bindings;
+mod bridge;
+mod commands;
+mod dock;
+mod core;
+pub mod db;
+pub mod error;
+pub mod exchange;
+pub mod hl;
+mod hub;
+pub mod journal;
+pub mod keys;
+pub mod ledger;
+mod logging;
+pub mod market;
+pub mod network;
+mod notify;
+mod state;
+pub mod trading;
+pub mod types;
+
+use parking_lot::{Mutex, RwLock};
+use state::AppState;
+use std::collections::HashMap;
+use std::sync::atomic::AtomicU32;
+use std::sync::Arc;
+use tauri::Manager;
+
+pub fn run() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let log_dir = app.path().app_log_dir()?;
+            if let Some(guard) = logging::init(&log_dir) {
+                Box::leak(Box::new(guard));
+            }
+            let data_dir = app.path().app_data_dir()?;
+            let db = Arc::new(db::Db::open(&data_dir.join("ltx.sqlite"))?);
+            let mut settings: types::Settings = db.get("settings").ok().flatten().unwrap_or_default();
+            network::set_mainnet_unlocked(settings.mainnet_unlocked);
+            if settings.network == network::Network::Mainnet && !network::mainnet_unlocked() {
+                settings.network = network::Network::Testnet;
+            }
+            let hub = Arc::new(hub::Hub::default());
+            trading::guard::init(db.clone(), hub.clone());
+            journal::init(db.clone(), hub.clone());
+            let net = settings.network;
+            let core = tauri::async_runtime::block_on(async {
+                core::Core::start(net, db.clone(), hub.clone(), handle.clone())
+            });
+            let accounts = Arc::new(account::AccountManager::new(db.clone(), hub.clone(), Some(handle.clone())));
+            {
+                let (hl, uni) = (core.hl.clone(), core.universe.clone());
+                let acc = accounts.clone();
+                tauri::async_runtime::spawn(async move {
+                    for _ in 0..50 {
+                        if uni.state.read().updated_at > 0 || !uni.state.read().stored.is_empty() { break; }
+                        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                    }
+                    acc.restore(hl, uni);
+                });
+            }
+            commands::spawn_session_reports(accounts.clone(), db.clone(), hub.clone());
+            tracing::info!(net = net.as_str(), "LTX gestartet");
+            app.manage(AppState {
+                app: handle,
+                db,
+                hub,
+                core: RwLock::new(core),
+                feeds: Mutex::new(HashMap::new()),
+                next_id: AtomicU32::new(1),
+                settings: RwLock::new(settings),
+                accounts,
+                deadman: Mutex::new(None),
+                user_signer: Default::default(),
+                bridge_cancel: Mutex::new(None),
+            });
+            let st = app.state::<AppState>();
+            if let Some(accent) = st.settings().accent {
+                dock::apply(app.handle(), Some(&accent));
+            }
+            if let Some(secs) = st.settings().dead_man_secs {
+                tauri::async_runtime::block_on(async { commands::start_dead_man(&st, Some(secs)) });
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::app_events,
+            commands::get_universe,
+            commands::refresh_universe,
+            commands::get_ctxs,
+            commands::set_favorite,
+            commands::get_intervals,
+            commands::get_candles,
+            commands::subscribe_market,
+            commands::update_market,
+            commands::unsubscribe_market,
+            commands::get_settings,
+            commands::save_settings,
+            commands::set_mainnet_unlocked,
+            commands::get_kv,
+            commands::set_kv,
+            commands::clear_cache,
+            commands::preview_order,
+            commands::book_steps,
+            commands::list_accounts,
+            commands::add_watch_account,
+            commands::import_api_wallet,
+            commands::wc_prepare_agent,
+            commands::wc_finish_agent,
+            commands::remove_account,
+            commands::activate_account,
+            commands::deactivate_account,
+            commands::refresh_sub_accounts,
+            commands::get_account,
+            commands::set_active_coin,
+            commands::order_history,
+            commands::place_order,
+            commands::cancel_orders,
+            commands::cancel_all,
+            commands::modify_order,
+            commands::set_leverage,
+            commands::adjust_margin,
+            commands::close_position,
+            commands::reverse_position,
+            commands::set_position_tpsl,
+            commands::twap_cancel,
+            commands::kill_switch,
+            commands::set_dead_man,
+            commands::compute_indicators,
+            commands::list_alerts,
+            commands::add_alert,
+            commands::delete_alert,
+            commands::get_portfolio,
+            commands::fills_history,
+            commands::user_funding_history,
+            commands::ledger_history,
+            commands::twap_history,
+            commands::funding_rates,
+            commands::funding_history,
+            commands::export_csv,
+            commands::prepare_user_action,
+            commands::submit_user_action,
+            commands::deposit_tx,
+            commands::list_vaults,
+            commands::vault_details,
+            commands::staking_state,
+            commands::phantom_connect,
+            commands::phantom_user_action,
+            commands::phantom_cancel,
+            commands::ledger_connect,
+            commands::risk_rules,
+            commands::risk_set_rules,
+            commands::risk_status,
+            commands::risk_set_checklist,
+            commands::risk_size,
+            commands::journal_trades,
+            commands::journal_stats,
+            commands::journal_update,
+            commands::journal_snapshot,
+            commands::journal_setups,
+            commands::journal_setup_add,
+            commands::journal_setup_rename,
+            commands::journal_export,
+            commands::journal_report,
+            commands::ledger_address,
+            commands::ledger_user_action,
+            commands::ledger_deposit,
+            commands::apply_app_icon,
+        ])
+        .run(tauri::generate_context!())
+        .expect("LTX konnte nicht gestartet werden");
+}
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod risk_tests;

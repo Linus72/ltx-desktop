@@ -1,0 +1,2 @@
+
+export type JournalTrade = { id: number, marketId: string, coin: string, isLong: boolean, size: string, entryPx: string, exitPx: string | null, stopPx: string | null, targetPx: string | null, riskUsd: string | null, pnlUsd: string | null, r: string | null, fees: string, funding: string, openedAt: number, closedAt: number | null, maeUsd: string, mfeUsd: string, setup: string | null, note: string, open: boolean, exitReason: string | null, tilt: Array<string>, hasEntrySnap: boolean, hasExitSnap: boolean, };

@@ -1,0 +1,8 @@
+import type { AccountSnapshot } from "./AccountSnapshot";
+import type { ConnectionInfo } from "./ConnectionInfo";
+import type { Fill } from "./Fill";
+import type { MarketCtx } from "./MarketCtx";
+import type { Notice } from "./Notice";
+import type { UniverseDiff } from "./UniverseDiff";
+
+export type AppEvent = { "type": "connection", "data": ConnectionInfo } | { "type": "ctxs", "data": Array<[string, MarketCtx]> } | { "type": "universeChanged", "data": UniverseDiff } | { "type": "notice", "data": Notice } | { "type": "account", "data": AccountSnapshot } | { "type": "fills", "data": Array<Fill> } | { "type": "alertsChanged" } | { "type": "riskChanged" } | { "type": "journalChanged" };
