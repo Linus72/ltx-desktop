@@ -2,10 +2,12 @@ import { create } from "zustand";
 import type { Settings } from "../bindings";
 import { ipc } from "../lib/ipc";
 import { applyAppearance, live } from "../lib/themes";
+import { resolveLang, setLang } from "../lib/i18n";
 
 let lastIcon = "";
 
 function apply(s: Settings) {
+  setLang(resolveLang(s.language));
   applyAppearance({ theme: s.theme, density: s.density, upRed: s.upRed, accent: s.accent });
   if (live.accent !== lastIcon) {
     lastIcon = live.accent;

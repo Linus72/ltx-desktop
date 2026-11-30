@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { LanguagePicker } from "../components/LanguagePicker";
 import { create } from "zustand";
 import {
   ArrowLeft,
@@ -137,9 +138,10 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <Feature icon={Lock} title="Non-custodial" body="Dein Haupt-Key bleibt in deiner Wallet. LTX hält nur einen Agent-Key, sicher in der macOS-Keychain." />
-                  <Feature icon={Gauge} title="Rust-Core in Echtzeit" body="Orderbuch, Signaturen und Risiko-Prüfung laufen nativ. Updates kommen gebündelt alle 33 ms." />
+                  <Feature icon={Gauge} title="Rust-Core in Echtzeit" body="Orderbuch, Signaturen und Risiko-Prüfung laufen nativ. Marktdaten kommen mit 60 fps." />
                   <Feature icon={Crosshair} title="Profi-Werkzeuge" body="Chart-Trading, Scale und TWAP, Kill-Switch, Dead-Man-Switch, Hotkeys und Befehlspalette." />
                 </div>
+                <LanguagePicker />
               </>
             )}
             {id === "design" && (

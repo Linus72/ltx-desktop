@@ -8,6 +8,7 @@ import { useConnection } from "../../stores/connection";
 import { fmtCore, useLatency } from "../../stores/latency";
 import { Button, Checkbox, Dialog, NumberInput, Segmented } from "../ui";
 import { LogoFull } from "../Logo";
+import { LanguagePicker } from "../LanguagePicker";
 import { ThemePicker } from "./ThemePicker";
 import { useOnboarding } from "../../app/Onboarding";
 import { useTour } from "../../app/Tour";
@@ -335,6 +336,11 @@ export function LayoutSection() {
 export function AppearanceSection() {
   return (
     <>
+      <SettingCard title="Sprache">
+        <SettingRow title="Sprache der App" description="Automatisch folgt der Sprache von macOS.">
+          <LanguagePicker />
+        </SettingRow>
+      </SettingCard>
       <SettingCard title="Design und Farbe">
         <div className="p-4">
           <ThemePicker columns={3} />

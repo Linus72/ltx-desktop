@@ -48,6 +48,7 @@ pub struct Settings {
     #[ts(type = "string")]
     pub tape_min_usd: Decimal,
     pub feed_fps: u32,
+    pub language: String,
     pub theme: String,
     pub density: String,
     pub up_red: bool,
@@ -74,6 +75,7 @@ impl Default for Settings {
             book_depth: 20,
             tape_min_usd: Decimal::ZERO,
             feed_fps: 60,
+            language: "auto".into(),
             theme: "ltx".into(),
             density: "kompakt".into(),
             up_red: false,

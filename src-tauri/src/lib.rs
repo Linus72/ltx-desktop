@@ -10,6 +10,8 @@ pub mod error;
 pub mod exchange;
 pub mod hl;
 mod hub;
+pub mod i18n;
+mod i18n_en;
 pub mod journal;
 pub mod keys;
 pub mod ledger;
@@ -44,6 +46,7 @@ pub fn run() {
             let db = Arc::new(db::Db::open(&data_dir.join("ltx.sqlite"))?);
             let mut settings: types::Settings = db.get("settings").ok().flatten().unwrap_or_default();
             network::set_mainnet_unlocked(settings.mainnet_unlocked);
+            i18n::set_english(settings.language != "de");
             if settings.network == network::Network::Mainnet && !network::mainnet_unlocked() {
                 settings.network = network::Network::Testnet;
             }
@@ -103,6 +106,7 @@ pub fn run() {
             commands::unsubscribe_market,
             commands::get_settings,
             commands::save_settings,
+            commands::set_language,
             commands::set_mainnet_unlocked,
             commands::get_kv,
             commands::set_kv,
