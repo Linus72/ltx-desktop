@@ -20,13 +20,14 @@ import { useRisk } from "../stores/risk";
 import { DayMeters, LockCard } from "../components/risk/RiskGuard";
 import { useNav } from "../stores/nav";
 import { Button, Dialog, Segmented } from "../components/ui";
+import { locale, t } from "../lib/i18n";
 
 type Range = "heute" | "7t" | "30t" | "gesamt";
 const RANGES: { id: Range; label: string }[] = [
   { id: "heute", label: "Heute" },
   { id: "7t", label: "7 T" },
   { id: "30t", label: "30 T" },
-  { id: "gesamt", label: "Gesamt" },
+  { id: "gesamt", label: "Gesamt||range" },
 ];
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
@@ -34,7 +35,7 @@ const ok = (title: string, body: string) => useNotices.getState().push({ level: 
 const fail = (title: string, e: unknown) => useNotices.getState().push({ level: "error", title, body: errorText(e) });
 
 function dt(ms: number) {
-  return new Date(ms).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return new Date(ms).toLocaleString(locale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
 function Card({ title, icon: Icon, right, children }: { title: string; icon?: typeof BookOpen; right?: ReactNode; children: ReactNode }) {
@@ -118,7 +119,7 @@ function Heatmap({ stats }: { stats: JournalStats }) {
         ))}
         {DAYS.map((d, wi) => (
           <div key={d} className="contents">
-            <span className="flex items-center text-label text-muted">{d}</span>
+            <span className="flex items-center text-label text-muted">{t(d)}</span>
             {stats.heat
               .filter((c) => c.weekday === wi + 1)
               .map((c) => {
@@ -128,7 +129,7 @@ function Heatmap({ stats }: { stats: JournalStats }) {
                 return (
                   <div
                     key={c.block}
-                    title={`${d} ${String(c.block * 2).padStart(2, "0")}–${String(c.block * 2 + 2).padStart(2, "0")} Uhr: ${c.count} Trades`}
+                    title={t("{day} {from}–{to} Uhr: {count} Trades", { day: t(d), from: String(c.block * 2).padStart(2, "0"), to: String(c.block * 2 + 2).padStart(2, "0"), count: c.count })}
                     className="flex h-9 flex-col items-center justify-center rounded-[3px] text-[10px] leading-3 tnum"
                     style={{ background: bg }}
                   >
@@ -140,7 +141,7 @@ function Heatmap({ stats }: { stats: JournalStats }) {
           </div>
         ))}
       </div>
-      <p className="pt-2 text-label text-muted">Erwartungswert in R je Wochentag und 2-Stunden-Block der Eröffnung (Ortszeit), kleine Zahl = Anzahl Trades.</p>
+      <p className="pt-2 text-label text-muted">{t("Erwartungswert in R je Wochentag und 2-Stunden-Block der Eröffnung (Ortszeit), kleine Zahl = Anzahl Trades.")}</p>
     </div>
   );
 }
@@ -167,10 +168,10 @@ function SnapshotChart({ snap }: { snap: TradeSnapshot }) {
     s.setData(snap.candles.map((k) => ({ time: (k.t / 1000) as UTCTimestamp, open: Number(k.o), high: Number(k.h), low: Number(k.l), close: Number(k.c) })));
     const line = (px: string | null, color: string, title: string, style = LineStyle.Solid) =>
       px && s.createPriceLine({ price: Number(px), color, title, lineWidth: 1, lineStyle: style, axisLabelVisible: true });
-    line(snap.entry, T.info, "Einstieg");
+    line(snap.entry, T.info, t("Einstieg"));
     line(snap.stop, T.short, "Stop", LineStyle.Dashed);
-    line(snap.target, T.long, "Ziel", LineStyle.Dashed);
-    line(snap.exit, T.warning, "Ausstieg");
+    line(snap.target, T.long, t("Ziel"), LineStyle.Dashed);
+    line(snap.exit, T.warning, t("Ausstieg"));
     c.timeScale().fitContent();
     return () => c.remove();
   }, [snap]);
@@ -191,52 +192,52 @@ function SnapshotDialog({ trade, onClose }: { trade: JournalTrade; onClose: () =
           value={exit ? "exit" : "entry"}
           onChange={(v) => setExit(v === "exit")}
           options={[
-            { id: "entry", label: "Einstieg", disabled: !trade.hasEntrySnap },
-            { id: "exit", label: "Ausstieg", disabled: !trade.hasExitSnap },
+            { id: "entry", label: t("Einstieg"), disabled: !trade.hasEntrySnap },
+            { id: "exit", label: t("Ausstieg"), disabled: !trade.hasExitSnap },
           ]}
         />
-        {snap ? <SnapshotChart snap={snap} /> : <div className="flex h-72 items-center justify-center text-data text-muted">Kein Schnappschuss</div>}
-        {snap && <span className="text-label text-muted">Intervall {snap.interval} · blau Einstieg, rot Stop, grün Ziel, gelb Ausstieg</span>}
+        {snap ? <SnapshotChart snap={snap} /> : <div className="flex h-72 items-center justify-center text-data text-muted">{t("Kein Schnappschuss")}</div>}
+        {snap && <span className="text-label text-muted">{t("Intervall {interval} · blau Einstieg, rot Stop, grün Ziel, gelb Ausstieg", { interval: snap.interval })}</span>}
       </div>
     </Dialog>
   );
 }
 
-function TradeRow({ t, setups, onSnap }: { t: JournalTrade; setups: string[]; onSnap: () => void }) {
-  const [note, setNote] = useState(t.note);
-  useEffect(() => setNote(t.note), [t.note]);
-  const save = (setup: string | null, n: string) => void ipc.journalUpdate(t.id, setup, n).catch((e) => fail("Journal", e));
-  const dur = t.closedAt ? Math.round((t.closedAt - t.openedAt) / 60000) : null;
+function TradeRow({ t: trade, setups, onSnap }: { t: JournalTrade; setups: string[]; onSnap: () => void }) {
+  const [note, setNote] = useState(trade.note);
+  useEffect(() => setNote(trade.note), [trade.note]);
+  const save = (setup: string | null, n: string) => void ipc.journalUpdate(trade.id, setup, n).catch((e) => fail("Journal", e));
+  const dur = trade.closedAt ? Math.round((trade.closedAt - trade.openedAt) / 60000) : null;
   return (
     <tr className="hairline-b align-top">
-      <td className="py-1.5 pr-2 text-label text-secondary tnum">{dt(t.openedAt)}</td>
+      <td className="py-1.5 pr-2 text-label text-secondary tnum">{dt(trade.openedAt)}</td>
       <td className="py-1.5 pr-2 text-data text-primary">
-        {t.coin} <span className={t.isLong ? "text-long" : "text-short"}>{t.isLong ? "Long" : "Short"}</span>
-        {t.tilt.length > 0 && (
-          <span title={t.tilt.join(", ")} className="ml-1 rounded-control bg-warning/15 px-1 text-[10px] text-warning">
+        {trade.coin} <span className={trade.isLong ? "text-long" : "text-short"}>{trade.isLong ? "Long" : "Short"}</span>
+        {trade.tilt.length > 0 && (
+          <span title={trade.tilt.map((x) => t(x)).join(", ")} className="ml-1 rounded-control bg-warning/15 px-1 text-[10px] text-warning">
             Tilt
           </span>
         )}
       </td>
-      <td className="py-1.5 pr-2 text-right text-data tnum">{fmtNum(t.entryPx)}</td>
-      <td className="py-1.5 pr-2 text-right text-data tnum">{t.open ? "offen" : fmtNum(t.exitPx)}</td>
-      <td className={`py-1.5 pr-2 text-right text-data tnum ${tone(t.pnlUsd) === "good" ? "text-long" : tone(t.pnlUsd) === "bad" ? "text-short" : ""}`}>
-        {t.pnlUsd == null ? "–" : fmtNum(t.pnlUsd, 2)}
+      <td className="py-1.5 pr-2 text-right text-data tnum">{fmtNum(trade.entryPx)}</td>
+      <td className="py-1.5 pr-2 text-right text-data tnum">{trade.open ? t("offen") : fmtNum(trade.exitPx)}</td>
+      <td className={`py-1.5 pr-2 text-right text-data tnum ${tone(trade.pnlUsd) === "good" ? "text-long" : tone(trade.pnlUsd) === "bad" ? "text-short" : ""}`}>
+        {trade.pnlUsd == null ? "–" : fmtNum(trade.pnlUsd, 2)}
       </td>
-      <td className="py-1.5 pr-2 text-right text-data tnum">{rStr(t.r)}</td>
-      <td className="py-1.5 pr-2 text-right text-label text-muted tnum" title={`Gebühren ${fmtNum(t.fees, 4)} · Funding ${fmtNum(t.funding, 4)}`}>
+      <td className="py-1.5 pr-2 text-right text-data tnum">{rStr(trade.r)}</td>
+      <td className="py-1.5 pr-2 text-right text-label text-muted tnum" title={t("Gebühren {fees} · Funding {funding}", { fees: fmtNum(trade.fees, 4), funding: fmtNum(trade.funding, 4) })}>
         {dur == null ? "–" : dur >= 60 ? `${Math.floor(dur / 60)}h ${dur % 60}m` : `${dur}m`}
       </td>
       <td className="py-1.5 pr-2 text-right text-label tnum">
-        <span className="text-short">{fmtNum(t.maeUsd, 2)}</span> / <span className="text-long">{fmtNum(t.mfeUsd, 2)}</span>
+        <span className="text-short">{fmtNum(trade.maeUsd, 2)}</span> / <span className="text-long">{fmtNum(trade.mfeUsd, 2)}</span>
       </td>
-      <td className="py-1.5 pr-2 text-label text-secondary">{t.exitReason ?? "–"}</td>
+      <td className="py-1.5 pr-2 text-label text-secondary">{trade.exitReason != null ? t(trade.exitReason) : "–"}</td>
       <td className="py-1.5 pr-2">
         <select
-          value={t.setup ?? ""}
+          value={trade.setup ?? ""}
           onChange={(e) => save(e.target.value || null, note)}
           className="h-6 max-w-32 rounded-control border border-hairline bg-elevated px-1 text-label text-primary outline-none"
-          aria-label="Setup-Tag"
+          aria-label={t("Setup-Tag")}
         >
           <option value="">–</option>
           {setups.map((s) => (
@@ -248,13 +249,13 @@ function TradeRow({ t, setups, onSnap }: { t: JournalTrade; setups: string[]; on
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          onBlur={() => note !== t.note && save(t.setup, note)}
-          placeholder="Notiz"
+          onBlur={() => note !== trade.note && save(trade.setup, note)}
+          placeholder={t("Notiz")}
           className="h-6 w-full min-w-28 rounded-control border border-transparent bg-transparent px-1 text-label text-primary outline-none placeholder:text-muted focus:border-hairline"
         />
       </td>
       <td className="py-1.5">
-        <button disabled={!t.hasEntrySnap && !t.hasExitSnap} onClick={onSnap} title="Chart-Schnappschuss" className="text-secondary enabled:hover:text-primary disabled:opacity-30">
+        <button disabled={!trade.hasEntrySnap && !trade.hasExitSnap} onClick={onSnap} title={t("Chart-Schnappschuss")} className="text-secondary enabled:hover:text-primary disabled:opacity-30">
           <Camera size={14} />
         </button>
       </td>
@@ -284,10 +285,10 @@ function SetupTags({ setups }: { setups: string[] }) {
             />
           ) : (
             <span key={s} className="flex items-center gap-1 rounded-full border border-hairline bg-elevated px-2 py-0.5 text-label text-primary">
-              <button onClick={() => setEdit({ old: s, next: s })} title="Umbenennen">
+              <button onClick={() => setEdit({ old: s, next: s })} title={t("Umbenennen")}>
                 {s}
               </button>
-              <button onClick={() => void ipc.journalSetupRename(s, null).then(reload)} title="Tag löschen" className="text-muted hover:text-short">
+              <button onClick={() => void ipc.journalSetupRename(s, null).then(reload)} title={t("Tag löschen")} className="text-muted hover:text-short">
                 <X size={11} />
               </button>
             </span>
@@ -299,11 +300,11 @@ function SetupTags({ setups }: { setups: string[] }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && name.trim() && void ipc.journalSetupAdd(name).then(reload).then(() => setName(""))}
-          placeholder="Neuer Setup-Tag"
+          placeholder={t("Neuer Setup-Tag")}
           className="h-input w-48 rounded-control border border-hairline bg-elevated px-2 text-data text-primary outline-none placeholder:text-muted focus:border-accent"
         />
         <Button variant="outline" disabled={!name.trim()} onClick={() => void ipc.journalSetupAdd(name).then(reload).then(() => setName(""))}>
-          <Tag size={13} /> Anlegen
+          <Tag size={13} /> {t("Anlegen")}
         </Button>
       </div>
     </div>
@@ -337,13 +338,13 @@ export function RiskJournalPage() {
   const exportAs = (format: "csv" | "md") =>
     void ipc
       .journalExport(range, format)
-      .then((p) => ok("Export", `Gespeichert: ${p}`))
-      .catch((e) => fail("Export", e));
+      .then((p) => ok(t("Export"), t("Gespeichert: {path}", { path: p })))
+      .catch((e) => fail(t("Export"), e));
 
   const basis = useMemo(() => {
     if (!stats) return "";
-    const from = stats.from > 0 ? dt(stats.from) : "Beginn";
-    return `Datenbasis: ${stats.count} geschlossene Trades (${stats.withR} mit R), ${from} bis ${dt(stats.to)}`;
+    const from = stats.from > 0 ? dt(stats.from) : t("Beginn");
+    return t("Datenbasis: {count} geschlossene Trades ({withR} mit R), {from} bis {to}", { count: stats.count, withR: stats.withR, from, to: dt(stats.to) });
   }, [stats]);
   const closed = trades;
 
@@ -355,14 +356,14 @@ export function RiskJournalPage() {
           icon={ShieldCheck}
           right={
             <div className="flex items-center gap-3">
-              {status && <span className="text-label text-muted">Handelstag {status.dayKey}</span>}
+              {status && <span className="text-label text-muted">{t("Handelstag {day}", { day: status.dayKey })}</span>}
               <Button variant="ghost" onClick={() => goSettings("riskrules")}>
-                <Settings2 size={13} /> Regeln
+                <Settings2 size={13} /> {t("Regeln")}
               </Button>
             </div>
           }
         >
-          {!user && <span className="text-data text-muted">Kein Konto verbunden. Regeln gelten für jedes Konto.</span>}
+          {!user && <span className="text-data text-muted">{t("Kein Konto verbunden. Regeln gelten für jedes Konto.")}</span>}
           <div className="grid gap-4 md:grid-cols-[minmax(260px,360px)_1fr]">
             {status && <LockCard status={status} large />}
             {status && user && <DayMeters status={status} />}
@@ -370,7 +371,7 @@ export function RiskJournalPage() {
         </Card>
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <Segmented className="w-72" value={range} onChange={setRange} options={RANGES} />
+            <Segmented className="w-72" value={range} onChange={setRange} options={RANGES.map((r) => ({ id: r.id, label: t(r.label) }))} />
             <span className="flex-1 text-label text-muted">{basis}</span>
             <Button variant="outline" onClick={() => exportAs("csv")}>
               <Download size={13} /> CSV
@@ -383,58 +384,58 @@ export function RiskJournalPage() {
               onClick={() =>
                 void ipc
                   .journalReport()
-                  .then((p) => ok("Sitzungsbericht", `Gespeichert: ${p}`))
-                  .catch((e) => fail("Sitzungsbericht", e))
+                  .then((p) => ok(t("Sitzungsbericht"), t("Gespeichert: {path}", { path: p })))
+                  .catch((e) => fail(t("Sitzungsbericht"), e))
               }
             >
-              <FileText size={13} /> Sitzungsbericht
+              <FileText size={13} /> {t("Sitzungsbericht")}
             </Button>
           </div>
           {stats && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
               <Tile label="Trades" value={String(stats.count)} />
-              <Tile label="Trefferquote" value={stats.count ? `${fmtNum(String(Number(stats.winRate) * 100), 1)} %` : "–"} />
-              <Tile label="Ø Gewinn" value={rStr(stats.avgWinR)} tone="good" />
-              <Tile label="Ø Verlust" value={rStr(stats.avgLossR)} tone="bad" />
-              <Tile label="Erwartungswert" value={rStr(stats.expectancyR)} tone={tone(stats.expectancyR)} />
-              <Tile label="Max. Drawdown" value={`${fmtNum(stats.maxDdR, 2)} R`} tone={Number(stats.maxDdR) > 0 ? "bad" : undefined} />
+              <Tile label={t("Trefferquote")} value={stats.count ? `${fmtNum(String(Number(stats.winRate) * 100), 1)} %` : "–"} />
+              <Tile label={t("Ø Gewinn")} value={rStr(stats.avgWinR)} tone="good" />
+              <Tile label={t("Ø Verlust")} value={rStr(stats.avgLossR)} tone="bad" />
+              <Tile label={t("Erwartungswert")} value={rStr(stats.expectancyR)} tone={tone(stats.expectancyR)} />
+              <Tile label={t("Max. Drawdown")} value={`${fmtNum(stats.maxDdR, 2)} R`} tone={Number(stats.maxDdR) > 0 ? "bad" : undefined} />
             </div>
           )}
           {stats && (
             <Card
-              title="Kapitalkurve in R"
+              title={t("Kapitalkurve in R")}
               right={
                 <span className="text-label text-muted tnum">
-                  Summe {rStr(stats.totalR)} · {fmtNum(stats.totalUsd, 2)} USD · {stats.withR} Trades mit R
+                  {t("Summe {total} · {usd} USD · {withR} Trades mit R", { total: rStr(stats.totalR), usd: fmtNum(stats.totalUsd, 2), withR: stats.withR })}
                 </span>
               }
             >
-              {stats.equity.length ? <EquityChart stats={stats} /> : <div className="flex h-56 items-center justify-center text-data text-muted">Noch keine Trades mit R in diesem Zeitraum</div>}
+              {stats.equity.length ? <EquityChart stats={stats} /> : <div className="flex h-56 items-center justify-center text-data text-muted">{t("Noch keine Trades mit R in diesem Zeitraum")}</div>}
             </Card>
           )}
           {stats && (
-            <Card title="Erwartungswert nach Uhrzeit und Wochentag" right={<span className="text-label text-muted">{stats.count} Trades</span>}>
+            <Card title={t("Erwartungswert nach Uhrzeit und Wochentag")} right={<span className="text-label text-muted">{t("{count} Trades", { count: stats.count })}</span>}>
               <Heatmap stats={stats} />
             </Card>
           )}
           {stats && (
-            <Card title="Nach Setup" icon={Tag} right={<span className="text-label text-muted">{stats.count} Trades</span>}>
+            <Card title={t("Nach Setup")} icon={Tag} right={<span className="text-label text-muted">{t("{count} Trades", { count: stats.count })}</span>}>
               {stats.setups.length ? (
                 <table className="w-full text-data">
                   <thead>
                     <tr className="text-left text-label text-muted hairline-b">
                       <th className="pb-1.5 font-normal">Setup</th>
                       <th className="pb-1.5 text-right font-normal">Trades</th>
-                      <th className="pb-1.5 text-right font-normal">Treffer</th>
-                      <th className="pb-1.5 text-right font-normal">Erwartungswert</th>
-                      <th className="pb-1.5 text-right font-normal">Summe R</th>
+                      <th className="pb-1.5 text-right font-normal">{t("Treffer")}</th>
+                      <th className="pb-1.5 text-right font-normal">{t("Erwartungswert")}</th>
+                      <th className="pb-1.5 text-right font-normal">{t("Summe R")}</th>
                       <th className="pb-1.5 text-right font-normal">USD</th>
                     </tr>
                   </thead>
                   <tbody>
                     {stats.setups.map((r) => (
                       <tr key={r.setup} className="hairline-b">
-                        <td className="py-1.5 text-primary">{r.setup}</td>
+                        <td className="py-1.5 text-primary">{r.setup === "Ohne Tag" ? t("Ohne Tag") : r.setup}</td>
                         <td className="py-1.5 text-right tnum">{r.count}</td>
                         <td className="py-1.5 text-right tnum">{fmtNum(String(Number(r.winRate) * 100), 1)} %</td>
                         <td className={`py-1.5 text-right tnum ${tone(r.expR) === "good" ? "text-long" : tone(r.expR) === "bad" ? "text-short" : ""}`}>{rStr(r.expR)}</td>
@@ -445,28 +446,28 @@ export function RiskJournalPage() {
                   </tbody>
                 </table>
               ) : (
-                <span className="text-data text-muted">Keine geschlossenen Trades im Zeitraum</span>
+                <span className="text-data text-muted">{t("Keine geschlossenen Trades im Zeitraum")}</span>
               )}
               <SetupTags setups={setups} />
             </Card>
           )}
-          <Card title="Trades" icon={BookOpen} right={<span className="text-label text-muted">{closed.length} im Zeitraum, offene immer sichtbar</span>}>
+          <Card title="Trades" icon={BookOpen} right={<span className="text-label text-muted">{t("{count} im Zeitraum, offene immer sichtbar", { count: closed.length })}</span>}>
             {closed.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px]">
                   <thead>
                     <tr className="text-left text-label text-muted hairline-b">
-                      <th className="pb-1.5 font-normal">Eröffnet</th>
-                      <th className="pb-1.5 font-normal">Markt</th>
-                      <th className="pb-1.5 text-right font-normal">Einstieg</th>
-                      <th className="pb-1.5 text-right font-normal">Ausstieg</th>
+                      <th className="pb-1.5 font-normal">{t("Eröffnet")}</th>
+                      <th className="pb-1.5 font-normal">{t("Markt")}</th>
+                      <th className="pb-1.5 text-right font-normal">{t("Einstieg")}</th>
+                      <th className="pb-1.5 text-right font-normal">{t("Ausstieg")}</th>
                       <th className="pb-1.5 text-right font-normal">USD</th>
                       <th className="pb-1.5 text-right font-normal">R</th>
-                      <th className="pb-1.5 text-right font-normal">Dauer</th>
+                      <th className="pb-1.5 text-right font-normal">{t("Dauer")}</th>
                       <th className="pb-1.5 text-right font-normal">MAE / MFE</th>
-                      <th className="pb-1.5 font-normal">Grund</th>
+                      <th className="pb-1.5 font-normal">{t("Grund")}</th>
                       <th className="pb-1.5 font-normal">Setup</th>
-                      <th className="pb-1.5 font-normal">Notiz</th>
+                      <th className="pb-1.5 font-normal">{t("Notiz")}</th>
                       <th />
                     </tr>
                   </thead>
@@ -478,7 +479,7 @@ export function RiskJournalPage() {
                 </table>
               </div>
             ) : (
-              <span className="text-data text-muted">Noch keine Trades. Jeder Perp-Trade erscheint hier automatisch.</span>
+              <span className="text-data text-muted">{t("Noch keine Trades. Jeder Perp-Trade erscheint hier automatisch.")}</span>
             )}
           </Card>
         </div>

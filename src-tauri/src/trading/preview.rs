@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::market::book::OrderBook;
 use crate::market::rounding::{lot, round_px, round_px_nearest, round_sz, tick_at};
 use crate::types::{Market, MarketKind, OrderDraft, OrderKind, OrderPreview, Position, PreviewLeg, RiskLimits, SizeUnit, Tif};
@@ -59,7 +60,7 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
         (Some(pct), _, _) => match i.available_base {
             Some(av) => Some(av * pct / Decimal::ONE_HUNDRED),
             None => {
-                p.warnings.push("Prozent-Größe braucht ein aktives Konto".into());
+                p.warnings.push(tr!("Prozent-Größe braucht ein aktives Konto"));
                 None
             }
         },
@@ -83,7 +84,7 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
                     }
                 }
             } else {
-                p.warnings.push("Orderbuch zu dünn für eine Schätzung".into());
+                p.warnings.push(tr!("Orderbuch zu dünn für eine Schätzung"));
             }
         }
         if let Some(r) = reference {
@@ -127,7 +128,7 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
             }
             if let (Some(lev), Some(maxl)) = (i.leverage, max_leverage_for(m, n)) {
                 if lev > maxl {
-                    p.errors.push(format!("Bei dieser Größe sind höchstens {maxl}x erlaubt"));
+                    p.errors.push(tr!("Bei dieser Größe sind höchstens {}x erlaubt", maxl));
                 }
             }
         }
@@ -146,11 +147,11 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
             let px = round_px_nearest(m, sc.start_px + (sc.end_px - sc.start_px) * Decimal::from(k as u32) / steps);
             let leg_sz = round_sz(m, total * *w / sum);
             if leg_sz.is_zero() {
-                p.errors.push("Scale: Größe pro Order unter der Mindestgröße".into());
+                p.errors.push(tr!("Scale: Größe pro Order unter der Mindestgröße"));
                 break;
             }
             if leg_sz * px < MIN_NOTIONAL {
-                p.errors.push(format!("Scale: Order zu {px} unter dem Mindestwert von {MIN_NOTIONAL}"));
+                p.errors.push(tr!("Scale: Order zu {} unter dem Mindestwert von {}", px, MIN_NOTIONAL));
                 break;
             }
             p.legs.push(PreviewLeg { px, sz: leg_sz });
@@ -158,39 +159,39 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
     }
 
     if m.delisted {
-        p.errors.push("Markt ist delistet".into());
+        p.errors.push(tr!("Markt ist delistet"));
     }
     if m.kind == MarketKind::Outcome {
-        p.errors.push("Outcome-Märkte sind nur zur Anzeige freigeschaltet".into());
+        p.errors.push(tr!("Outcome-Märkte sind nur zur Anzeige freigeschaltet"));
     }
     if d.kind.has_limit_px() && p.px.is_none() {
-        p.errors.push("Preis fehlt".into());
+        p.errors.push(tr!("Preis fehlt"));
     }
     if d.kind.is_trigger() && p.trigger_px.is_none() {
-        p.errors.push("Trigger-Preis fehlt".into());
+        p.errors.push(tr!("Trigger-Preis fehlt"));
     }
     match sz {
-        None => p.errors.push("Größe fehlt".into()),
-        Some(s) if s.is_zero() => p.errors.push(format!("Größe unter der Mindestgröße {}", lot(m))),
+        None => p.errors.push(tr!("Größe fehlt")),
+        Some(s) if s.is_zero() => p.errors.push(tr!("Größe unter der Mindestgröße {}", lot(m))),
         _ => {}
     }
     if let Some(n) = p.notional {
         if n < MIN_NOTIONAL && !d.reduce_only && d.kind != OrderKind::Scale {
             let unit = if m.kind == MarketKind::Spot { m.quote.as_str() } else { "USD" };
-            p.errors.push(format!("Mindestwert {MIN_NOTIONAL} {unit}"));
+            p.errors.push(tr!("Mindestwert {} {}", MIN_NOTIONAL, unit));
         }
     }
     if m.kind == MarketKind::Spot && (d.tp.is_some() || d.sl.is_some()) {
-        p.warnings.push("TP/SL nur für Perps".into());
+        p.warnings.push(tr!("TP/SL nur für Perps"));
     }
     if let (Some(tp), Some(r)) = (p.tp, fill_ref) {
         if (is_buy && tp <= r) || (!is_buy && tp >= r) {
-            p.errors.push("Take-Profit liegt auf der falschen Seite des Preises".into());
+            p.errors.push(tr!("Take-Profit liegt auf der falschen Seite des Preises"));
         }
     }
     if let (Some(sl), Some(r)) = (p.sl, fill_ref) {
         if (is_buy && sl >= r) || (!is_buy && sl <= r) {
-            p.errors.push("Stop-Loss liegt auf der falschen Seite des Preises".into());
+            p.errors.push(tr!("Stop-Loss liegt auf der falschen Seite des Preises"));
         }
     }
     if p.errors.is_empty() {

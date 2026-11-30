@@ -29,6 +29,7 @@ import {
   TradingSection,
 } from "../components/settings/GeneralSections";
 import { SectionHeader } from "../components/settings/kit";
+import { t } from "../lib/i18n";
 
 interface Sec {
   id: string;
@@ -47,7 +48,7 @@ const SECTIONS: Sec[] = [
     label: "Wallets und Konten",
     icon: Wallet,
     description: "Phantom, Ledger per USB, WalletConnect, API-Wallet oder nur beobachten. Keys liegen nur in der macOS-Keychain.",
-    keywords: "wallet phantom ledger usb hardware walletconnect api key konto sub-account reown",
+    keywords: "wallet phantom ledger usb hardware walletconnect api key konto sub-account reown account accounts watch read-only keychain",
     render: () => <WalletsSection />,
   },
   {
@@ -56,7 +57,7 @@ const SECTIONS: Sec[] = [
     label: "Handel",
     icon: SlidersHorizontal,
     description: "Order-Eingabe, Marktdaten und Absicherung.",
-    keywords: "one-click slippage tape orderbuch tiefe dead-man switch",
+    keywords: "one-click slippage tape orderbuch tiefe dead-man switch trading order book depth",
     render: () => <TradingSection />,
   },
   {
@@ -65,7 +66,7 @@ const SECTIONS: Sec[] = [
     label: "Risikolimits",
     icon: ShieldCheck,
     description: "Jede Order läuft vor der Signatur im Core durch diese Prüfung.",
-    keywords: "risiko limit hebel ordergröße abweichung",
+    keywords: "risiko limit hebel ordergröße abweichung risk leverage order size deviation",
     render: () => <RiskSection />,
   },
   {
@@ -74,7 +75,7 @@ const SECTIONS: Sec[] = [
     label: "Risiko-Regeln",
     icon: Scale,
     description: "Feste Regeln der Risiko-Engine. Verschärfungen gelten sofort, Lockerungen erst ab dem nächsten Handelstag.",
-    keywords: "risiko regeln stop tageslimit trades verlustserie hebel handelszeiten tilt checkliste sperre",
+    keywords: "risiko regeln stop tageslimit trades verlustserie hebel handelszeiten tilt checkliste sperre risk rules daily limit loss streak leverage trading hours checklist lock",
     render: () => <RiskRulesSection />,
   },
   {
@@ -83,7 +84,7 @@ const SECTIONS: Sec[] = [
     label: "Hotkeys",
     icon: Keyboard,
     description: "Tastenkürzel frei belegen. Order-Hotkeys sind zunächst aus.",
-    keywords: "tastatur kürzel shortcut hotkey",
+    keywords: "tastatur kürzel shortcut hotkey keyboard shortcuts keys",
     render: () => <HotkeysSection />,
   },
   {
@@ -92,7 +93,7 @@ const SECTIONS: Sec[] = [
     label: "Design",
     icon: Palette,
     description: "Fünf Designs, eigene Akzentfarbe für Logo und App-Icon, Dichte und Farbkonvention.",
-    keywords: "design theme farbe akzent logo icon dichte hell dunkel onboarding tour",
+    keywords: "design theme farbe akzent logo icon dichte hell dunkel onboarding tour appearance color accent density light dark",
     render: () => <AppearanceSection />,
   },
   {
@@ -101,7 +102,7 @@ const SECTIONS: Sec[] = [
     label: "Layout",
     icon: LayoutDashboard,
     description: "Vorlagen und Module der Trade-Seite.",
-    keywords: "layout panel vorlage modul favoriten leiste",
+    keywords: "layout panel vorlage modul favoriten leiste template preset module favorites bar",
     render: () => <LayoutSection />,
   },
   {
@@ -110,7 +111,7 @@ const SECTIONS: Sec[] = [
     label: "Benachrichtigungen",
     icon: Bell,
     description: "Töne und macOS-Mitteilungen.",
-    keywords: "ton sound mitteilung benachrichtigung alarm listing",
+    keywords: "ton sound mitteilung benachrichtigung alarm listing notification notifications alert",
     render: () => <NotificationsSection />,
   },
   {
@@ -119,7 +120,7 @@ const SECTIONS: Sec[] = [
     label: "Netzwerk",
     icon: Network,
     description: "Verbindung, Latenz und aktives Netz.",
-    keywords: "netz testnet mainnet latenz verbindung",
+    keywords: "netz testnet mainnet latenz verbindung network latency connection",
     render: () => <NetworkSection />,
   },
   {
@@ -128,7 +129,7 @@ const SECTIONS: Sec[] = [
     label: "Daten und Cache",
     icon: Database,
     description: "Lokal gespeicherte Daten verwalten.",
-    keywords: "cache daten kerzen märkte",
+    keywords: "cache daten kerzen märkte data candles markets storage",
     render: () => <CacheSection />,
   },
   {
@@ -137,7 +138,7 @@ const SECTIONS: Sec[] = [
     label: "Über LTX",
     icon: Info,
     description: "Version und verwendete Open-Source-Komponenten.",
-    keywords: "version lizenz über",
+    keywords: "version lizenz über about license open source",
     render: () => <AboutSection />,
   },
 ];
@@ -153,27 +154,27 @@ export function SettingsPage() {
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
-    return n ? SECTIONS.filter((s) => `${s.label} ${s.description} ${s.keywords}`.toLowerCase().includes(n)) : SECTIONS;
+    return n ? SECTIONS.filter((s) => `${t(s.label)} ${t(s.description)} ${s.keywords} ${s.label} ${s.description}`.toLowerCase().includes(n)) : SECTIONS;
   }, [q]);
   const current = SECTIONS.find((s) => s.id === sec) ?? SECTIONS[0]!;
   const groups = Array.from(new Set(list.map((s) => s.group)));
 
   return (
     <div className="flex h-full min-h-0">
-      <nav className="flex w-60 shrink-0 flex-col gap-3 bg-panel p-3 hairline-r" aria-label="Einstellungen">
+      <nav className="flex w-60 shrink-0 flex-col gap-3 bg-panel p-3 hairline-r" aria-label={t("Einstellungen")}>
         <div className="flex h-8 items-center gap-2 rounded-full border border-hairline bg-base px-3 focus-within:border-accent">
           <Search size={13} strokeWidth={1.75} className="text-muted" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && list[0] && setSec(list[0].id)}
-            placeholder="Einstellungen suchen"
+            placeholder={t("Einstellungen suchen")}
             className="min-w-0 flex-1 bg-transparent text-data outline-none placeholder:text-muted"
           />
         </div>
         {groups.map((g) => (
           <div key={g} className="flex flex-col gap-0.5">
-            <span className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">{g}</span>
+            <span className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">{t(g)}</span>
             {list
               .filter((s) => s.group === g)
               .map((s) => (
@@ -186,16 +187,16 @@ export function SettingsPage() {
                   }`}
                 >
                   <s.icon size={15} strokeWidth={1.75} className={sec === s.id ? "text-accent" : ""} />
-                  {s.label}
+                  {t(s.label)}
                 </button>
               ))}
           </div>
         ))}
-        {list.length === 0 && <span className="px-3 text-label text-muted">Nichts gefunden</span>}
+        {list.length === 0 && <span className="px-3 text-label text-muted">{t("Nichts gefunden")}</span>}
       </nav>
       <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6">
         <div className="mx-auto max-w-3xl" key={current.id}>
-          <SectionHeader icon={current.icon} title={current.label} description={current.description} />
+          <SectionHeader icon={current.icon} title={t(current.label)} description={t(current.description)} />
           {current.render()}
         </div>
       </div>

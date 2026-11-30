@@ -1,3 +1,4 @@
+use crate::tr;
 use super::parse;
 use crate::hl::ws::WsEvent;
 use crate::hl::Hyperliquid;
@@ -204,8 +205,8 @@ pub fn spawn(
                         let settings: crate::types::Settings = db.get("settings").ok().flatten().unwrap_or_default();
                         if settings.fill_notify {
                             if let (Some(app), Some(f)) = (app.as_ref(), fresh.first()) {
-                                let body = format!("{} {} {} @ {}", if f.is_buy { "Kauf" } else { "Verkauf" }, f.sz, f.coin, f.px);
-                                crate::notify::send(app, "Order ausgeführt", &body);
+                                let body = format!("{} {} {} @ {}", if f.is_buy { tr!("Kauf") } else { tr!("Verkauf") }, f.sz, f.coin, f.px);
+                                crate::notify::send(app, &tr!("Order ausgeführt"), &body);
                             }
                         }
                         hub.emit(AppEvent::Fills(fresh));

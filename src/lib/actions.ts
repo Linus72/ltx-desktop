@@ -2,6 +2,7 @@ import type { OrderResult } from "../bindings";
 import { errorText } from "./ipc";
 import { useNotices } from "../stores/notices";
 import { fmtCore, useLatency } from "../stores/latency";
+import { t } from "./i18n";
 
 export async function act<T>(title: string, fn: () => Promise<T>): Promise<T | null> {
   const t0 = performance.now();
@@ -17,7 +18,7 @@ export async function act<T>(title: string, fn: () => Promise<T>): Promise<T | n
       }
       useNotices.getState().push({ level: res.ok ? "success" : "error", title, body });
     } else {
-      useNotices.getState().push({ level: "success", title, body: "Erledigt" });
+      useNotices.getState().push({ level: "success", title, body: t("Erledigt") });
     }
     return r;
   } catch (e) {

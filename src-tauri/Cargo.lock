@@ -4371,7 +4371,6 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-notification",
- "thiserror 2.0.21",
  "tokio",
  "tokio-tungstenite",
  "tracing",

@@ -8,6 +8,7 @@ import { fmtNum, fmtPct, fmtTime, signClass } from "../lib/format";
 import { T, alpha } from "../lib/theme";
 import { useMarkets } from "../stores/markets";
 import { Button, Empty, Segmented } from "../components/ui";
+import { t } from "../lib/i18n";
 
 const DAY = 86_400_000;
 
@@ -89,7 +90,7 @@ export function FundingPage() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Coin filtern"
+            placeholder={t("Coin filtern")}
             className="h-input w-48 rounded-control border border-hairline bg-elevated px-2 text-input outline-none focus:border-accent"
           />
           <Segmented
@@ -97,12 +98,12 @@ export function FundingPage() {
             value={sort}
             onChange={setSort}
             options={[
-              { id: "apr", label: "Nach Rate" },
-              { id: "name", label: "Nach Name" },
+              { id: "apr", label: t("Nach Rate") },
+              { id: "name", label: t("Nach Name") },
             ]}
           />
-          <span className="text-label text-muted">Vorhersagen anderer Venues nur für den ersten Perp-DEX. Fremd-Venues: 8-h-Intervall angenommen.</span>
-          <Button variant="ghost" className="ml-auto" aria-label="Aktualisieren" onClick={() => void load()}>
+          <span className="text-label text-muted">{t("Vorhersagen anderer Venues nur für den ersten Perp-DEX. Fremd-Venues: 8-h-Intervall angenommen.")}</span>
+          <Button variant="ghost" className="ml-auto" aria-label={t("Aktualisieren")} onClick={() => void load()}>
             <RefreshCw size={14} strokeWidth={1.75} />
           </Button>
         </div>
@@ -114,14 +115,14 @@ export function FundingPage() {
               <thead className="sticky top-0 bg-panel text-label text-muted">
                 <tr className="h-row">
                   <th className="px-3 text-left font-normal">Symbol</th>
-                  <th className="px-3 text-right font-normal">Aktuell 1h</th>
-                  <th className="px-3 text-right font-normal">Annualisiert</th>
+                  <th className="px-3 text-right font-normal">{t("Aktuell 1h")}</th>
+                  <th className="px-3 text-right font-normal">{t("Annualisiert")}</th>
                   {venues.map((v) => (
                     <th key={v} className="px-3 text-right font-normal">
-                      {v.replace("Perp", "")} (p.a.)
+                      {t("{venue} (p.a.)", { venue: v.replace("Perp", "") })}
                     </th>
                   ))}
-                  <th className="px-3 text-right font-normal">Nächste</th>
+                  <th className="px-3 text-right font-normal">{t("Nächste")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -163,21 +164,21 @@ export function FundingPage() {
       </div>
       <div className="flex w-[420px] flex-col bg-panel">
         <div className="flex items-center gap-3 px-3 py-2 hairline-b">
-          <span className="flex-1 text-data text-primary">{byId[sel]?.display ?? sel} · Verlauf (p.a.)</span>
+          <span className="flex-1 text-data text-primary">{byId[sel]?.display ?? sel} · {t("Verlauf (p.a.)")}</span>
           <Segmented
             className="w-40"
             value={days}
             onChange={setDays}
             options={[
-              { id: "7", label: "7T" },
-              { id: "30", label: "30T" },
-              { id: "90", label: "90T" },
+              { id: "7", label: t("7T") },
+              { id: "30", label: t("30T") },
+              { id: "90", label: t("90T") },
             ]}
           />
         </div>
-        <div className="min-h-0 flex-1">{hist.length ? <HistoryChart points={hist} /> : <Empty>Kein Verlauf</Empty>}</div>
+        <div className="min-h-0 flex-1">{hist.length ? <HistoryChart points={hist} /> : <Empty>{t("Kein Verlauf")}</Empty>}</div>
         <div className="flex flex-col gap-1 p-3 hairline-t text-data">
-          <span className="text-muted">Letzter Wert: {hist.length ? `${fmtNum(hist[hist.length - 1]!.rate)} / h` : "–"}</span>
+          <span className="text-muted">{t("Letzter Wert: {value}", { value: hist.length ? `${fmtNum(hist[hist.length - 1]!.rate)} / h` : "–" })}</span>
         </div>
       </div>
     </div>

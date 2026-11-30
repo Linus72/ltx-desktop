@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { categoryLabel } from "../../lib/categories";
+import { t } from "../../lib/i18n";
 import { CoinIcon } from "../CoinIcon";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ChevronDown, Search, Star } from "lucide-react";
@@ -15,7 +16,7 @@ export function MarketBadges({ m }: { m: MarketEntry }) {
       {m.isNew && <span className="rounded-control bg-accent px-1 text-[10px] font-semibold leading-4 text-accent-on">NEW</span>}
       {m.dex && <span className="rounded-control bg-elevated px-1 text-[10px] leading-4 text-secondary">{m.dex}</span>}
       {m.maxLeverage != null && <span className="rounded-control bg-elevated px-1 text-[10px] leading-4 text-secondary tnum">{m.maxLeverage}x</span>}
-      {m.delisted && <span className="rounded-control bg-elevated px-1 text-[10px] leading-4 text-warning">Delistet</span>}
+      {m.delisted && <span className="rounded-control bg-elevated px-1 text-[10px] leading-4 text-warning">{t("Delistet")}</span>}
     </>
   );
 }
@@ -65,11 +66,11 @@ export function SymbolSelector({ kind, value, onSelect }: { kind: "perp" | "spot
   };
 
   const filters: { id: Filter; label: string }[] = [
-    { id: "fav", label: "Favoriten" },
-    { id: "all", label: "Alle" },
-    { id: "new", label: "Neu" },
+    { id: "fav", label: t("Favoriten") },
+    { id: "all", label: t("Alle") },
+    { id: "new", label: t("Neu") },
     ...(kind === "perp" ? [{ id: "hip3" as Filter, label: "HIP-3" }] : []),
-    ...(kind === "perp" ? categories.map((c) => ({ id: `cat:${c}` as Filter, label: categoryLabel(c) })) : []),
+    ...(kind === "perp" ? categories.map((c) => ({ id: `cat:${c}` as Filter, label: t(categoryLabel(c)) })) : []),
   ];
 
   return (
@@ -81,7 +82,7 @@ export function SymbolSelector({ kind, value, onSelect }: { kind: "perp" | "spot
         aria-expanded={open}
       >
         {current && <CoinIcon symbol={current.base} size={20} />}
-        {current?.display ?? "Markt wählen"}
+        {current?.display ?? t("Markt wählen")}
         {current && <MarketBadges m={current} />}
         <ChevronDown size={16} strokeWidth={1.75} className="text-secondary" />
       </button>
@@ -108,7 +109,7 @@ export function SymbolSelector({ kind, value, onSelect }: { kind: "perp" | "spot
                 } else if (e.key === "Enter" && rows[cursor]) choose(rows[cursor]!.id);
                 else if (e.key === "Escape") setOpen(false);
               }}
-              placeholder="Symbol suchen"
+              placeholder={t("Symbol suchen")}
               className="h-7 flex-1 bg-transparent text-input outline-none placeholder:text-muted"
             />
           </div>
@@ -128,9 +129,9 @@ export function SymbolSelector({ kind, value, onSelect }: { kind: "perp" | "spot
           <div className="grid grid-cols-[24px_1fr_110px_80px_90px] gap-2 px-3 py-1 text-label text-muted">
             <span />
             <span>Symbol</span>
-            <span className="text-right">Preis</span>
+            <span className="text-right">{t("Preis")}</span>
             <span className="text-right">24h</span>
-            <span className="text-right">Volumen</span>
+            <span className="text-right">{t("Volumen")}</span>
           </div>
           <div ref={listRef} className="h-[380px] overflow-y-auto" role="listbox">
             <div style={{ height: virt.getTotalSize(), position: "relative" }}>
@@ -149,7 +150,7 @@ export function SymbolSelector({ kind, value, onSelect }: { kind: "perp" | "spot
                     }`}
                   >
                     <button
-                      aria-label="Favorit"
+                      aria-label={t("Favorit")}
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleFavorite(m.id);
@@ -170,7 +171,7 @@ export function SymbolSelector({ kind, value, onSelect }: { kind: "perp" | "spot
                 );
               })}
             </div>
-            {rows.length === 0 && <div className="p-6 text-center text-data text-muted">Keine Märkte gefunden</div>}
+            {rows.length === 0 && <div className="p-6 text-center text-data text-muted">{t("Keine Märkte gefunden")}</div>}
           </div>
         </div>
       )}

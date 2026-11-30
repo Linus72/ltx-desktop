@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import type { OpenOrder, Position } from "../../bindings";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
+import { t } from "../../lib/i18n";
 import { fmtNum } from "../../lib/format";
 import { useAccount } from "../../stores/account";
 import { useMarkets } from "../../stores/markets";
@@ -21,8 +22,8 @@ export function usePositionActions() {
         <ConfirmButton
           className={small}
           variant="outline"
-          confirmLabel="Schließen?"
-          onConfirm={() => void act("Position schließen", () => ipc.closePosition(p.marketId, "100"))}
+          confirmLabel={t("Schließen?")}
+          onConfirm={() => void act(t("Position schließen"), () => ipc.closePosition(p.marketId, "100"))}
         >
           Market
         </ConfirmButton>
@@ -30,7 +31,7 @@ export function usePositionActions() {
           Limit
         </Button>
         <Button className={small} variant="outline" onClick={() => setDlg({ kind: "partial", p })}>
-          Teil
+          {t("Teil")}
         </Button>
         <Button className={small} variant="outline" onClick={() => setDlg({ kind: "tpsl", p })}>
           TP/SL
@@ -38,8 +39,8 @@ export function usePositionActions() {
         <ConfirmButton
           className={small}
           variant="outline"
-          confirmLabel="Drehen?"
-          onConfirm={() => void act("Position drehen", () => ipc.reversePosition(p.marketId))}
+          confirmLabel={t("Drehen?")}
+          onConfirm={() => void act(t("Position drehen"), () => ipc.reversePosition(p.marketId))}
         >
           Reverse
         </ConfirmButton>
@@ -68,18 +69,18 @@ function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () =
 
   if (dlg.kind === "limit")
     return (
-      <Dialog title={`Limit-Close · ${name}`} onClose={onClose}>
+      <Dialog title={t("Limit-Close · {name}", { name })} onClose={onClose}>
         <Row label="Position" value={`${fmtNum(p.szi)} ${market?.base ?? ""}`} />
-        <NumberInput label="Preis" value={px} onChange={setPx} />
-        <NumberInput label="Anteil %" value={pct} onChange={setPct} />
-        <Button variant="primary" onClick={async () => done(await act("Limit-Close", () => ipc.closePosition(p.marketId, pct || "100", px)))}>
-          Close-Order platzieren
+        <NumberInput label={t("Preis")} value={px} onChange={setPx} />
+        <NumberInput label={t("Anteil %")} value={pct} onChange={setPct} />
+        <Button variant="primary" onClick={async () => done(await act(t("Limit-Close"), () => ipc.closePosition(p.marketId, pct || "100", px)))}>
+          {t("Close-Order platzieren")}
         </Button>
       </Dialog>
     );
   if (dlg.kind === "partial")
     return (
-      <Dialog title={`Teil-Close · ${name}`} onClose={onClose}>
+      <Dialog title={t("Teil-Close · {name}", { name })} onClose={onClose}>
         <Row label="Position" value={`${fmtNum(p.szi)} ${market?.base ?? ""}`} />
         <div className="grid grid-cols-4 gap-1">
           {["25", "50", "75", "100"].map((v) => (
@@ -88,44 +89,44 @@ function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () =
             </Button>
           ))}
         </div>
-        <NumberInput label="Anteil %" value={pct} onChange={setPct} />
-        <Button variant="primary" onClick={async () => done(await act("Teil-Close", () => ipc.closePosition(p.marketId, pct)))}>
-          Per Market schließen
+        <NumberInput label={t("Anteil %")} value={pct} onChange={setPct} />
+        <Button variant="primary" onClick={async () => done(await act(t("Teil-Close"), () => ipc.closePosition(p.marketId, pct)))}>
+          {t("Per Market schließen")}
         </Button>
       </Dialog>
     );
   if (dlg.kind === "tpsl")
     return (
       <Dialog title={`TP/SL · ${name}`} onClose={onClose}>
-        <Row label="Einstieg" value={fmtNum(p.entryPx)} />
+        <Row label={t("Einstieg")} value={fmtNum(p.entryPx)} />
         <Row label="Mark" value={fmtNum(mark)} />
         <NumberInput label="Take Profit" value={tp} onChange={setTp} />
         <NumberInput label="Stop Loss" value={sl} onChange={setSl} />
-        <p className="text-label text-muted">Gilt für die gesamte Position. Leere Felder entfernen TP bzw. SL.</p>
+        <p className="text-label text-muted">{t("Gilt für die gesamte Position. Leere Felder entfernen TP bzw. SL.")}</p>
         <Button
           variant="primary"
           onClick={async () => done(await act("TP/SL", () => ipc.setPositionTpsl(p.marketId, tp || null, sl || null)))}
         >
-          Speichern
+          {t("Speichern")}
         </Button>
       </Dialog>
     );
   return (
-    <Dialog title={`Isolierte Margin · ${name}`} onClose={onClose}>
-      <Row label="Aktuelle Margin" value={fmtNum(p.marginUsed, 2)} />
-      <Row label="Liq.-Preis" value={fmtNum(p.liqPx)} />
+    <Dialog title={t("Isolierte Margin · {name}", { name })} onClose={onClose}>
+      <Row label={t("Aktuelle Margin")} value={fmtNum(p.marginUsed, 2)} />
+      <Row label={t("Liq.-Preis")} value={fmtNum(p.liqPx)} />
       <NumberInput label="USD" value={usd} onChange={setUsd} />
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" onClick={async () => done(await act("Margin", () => ipc.adjustMargin(p.marketId, usd)))}>
-          Hinzufügen
+          {t("Hinzufügen")}
         </Button>
         <Button
           variant="outline"
           disabled={market?.marginRule === "strictIsolated"}
-          title={market?.marginRule === "strictIsolated" ? "Bei diesem Markt nicht entnehmbar" : undefined}
+          title={market?.marginRule === "strictIsolated" ? t("Bei diesem Markt nicht entnehmbar") : undefined}
           onClick={async () => done(await act("Margin", () => ipc.adjustMargin(p.marketId, usd ? `-${usd}` : "0")))}
         >
-          Entnehmen
+          {t("Entnehmen")}
         </Button>
       </div>
     </Dialog>
@@ -135,9 +136,9 @@ function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () =
 export function orderActions(o: OpenOrder) {
   return (
     <button
-      aria-label="Order stornieren"
-      title="Stornieren"
-      onClick={() => void act("Storno", () => ipc.cancelOrders([o.oid]))}
+      aria-label={t("Order stornieren")}
+      title={t("Stornieren")}
+      onClick={() => void act(t("Storno"), () => ipc.cancelOrders([o.oid]))}
       className="text-secondary hover:text-short"
     >
       <X size={14} strokeWidth={1.75} />
@@ -152,12 +153,12 @@ export function CancelAllButton({ marketId }: { marketId?: string }) {
   return (
     <div className="flex gap-1 px-2">
       {marketId && (
-        <ConfirmButton className={small} variant="outline" onConfirm={() => void act("Storno", () => ipc.cancelAll(marketId))}>
-          Markt stornieren
+        <ConfirmButton className={small} variant="outline" onConfirm={() => void act(t("Storno"), () => ipc.cancelAll(marketId))}>
+          {t("Markt stornieren")}
         </ConfirmButton>
       )}
-      <ConfirmButton className={small} variant="outline" confirmLabel="Alle stornieren?" onConfirm={() => void act("Storno", () => ipc.cancelAll(null))}>
-        Alle stornieren
+      <ConfirmButton className={small} variant="outline" confirmLabel={t("Alle stornieren?")} onConfirm={() => void act(t("Storno"), () => ipc.cancelAll(null))}>
+        {t("Alle stornieren")}
       </ConfirmButton>
     </div>
   );

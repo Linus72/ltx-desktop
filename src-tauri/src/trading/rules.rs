@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::market::rounding;
 use crate::types::{Market, RiskLock, RiskRules};
 use chrono::{Datelike, Duration as CDur, Local, NaiveTime, TimeZone, Timelike};
@@ -73,22 +74,22 @@ pub fn in_hours(r: &RiskRules, now_ms: i64) -> bool {
 
 pub fn validate(r: &RiskRules) -> Result<(), String> {
     if r.risk_usd <= Decimal::ZERO {
-        return Err("Risiko pro Trade muss größer als 0 sein".into());
+        return Err(tr!("Risiko pro Trade muss größer als 0 sein"));
     }
     if r.daily_loss_limit <= Decimal::ZERO {
-        return Err("Tageslimit muss größer als 0 sein".into());
+        return Err(tr!("Tageslimit muss größer als 0 sein"));
     }
     if r.max_leverage == 0 || r.max_trades_per_day == 0 || r.loss_streak_max == 0 {
-        return Err("Grenzen müssen mindestens 1 sein".into());
+        return Err(tr!("Grenzen müssen mindestens 1 sein"));
     }
     if r.hours && (minutes(&r.hours_start).is_none() || minutes(&r.hours_end).is_none()) {
-        return Err("Handelszeiten im Format HH:MM angeben".into());
+        return Err(tr!("Handelszeiten im Format HH:MM angeben"));
     }
     if r.day_start_hour > 23 {
-        return Err("Tagesbeginn 0 bis 23 Uhr".into());
+        return Err(tr!("Tagesbeginn 0 bis 23 Uhr"));
     }
     if r.checklist.iter().any(|c| c.trim().is_empty()) {
-        return Err("Leere Checklisten-Punkte entfernen".into());
+        return Err(tr!("Leere Checklisten-Punkte entfernen"));
     }
     Ok(())
 }
@@ -250,37 +251,37 @@ pub fn evaluate(
         return Ok(Verdict::default());
     }
     if let Some(l) = lock.filter(|l| l.until > now) {
-        return Err(reject(format!("Gesperrt bis {}: {}. Nur Reduce-only ist erlaubt.", clock(l.until), l.reason)));
+        return Err(reject(tr!("Gesperrt bis {}: {}. Nur Reduce-only ist erlaubt.", clock(l.until), l.reason)));
     }
     if !in_hours(r, now) {
-        return Err(reject(format!("Außerhalb der Handelszeiten ({}–{} Uhr)", r.hours_start, r.hours_end)));
+        return Err(reject(tr!("Außerhalb der Handelszeiten ({}–{} Uhr)", r.hours_start, r.hours_end)));
     }
     if !it.perp {
         return Ok(Verdict::default());
     }
     if r.checklist_on && !r.checklist.is_empty() && !checklist_ready {
-        return Err(reject("Checkliste zuerst vollständig abhaken"));
+        return Err(reject(tr!("Checkliste zuerst vollständig abhaken")));
     }
     if r.require_stop {
         if it.twap {
-            return Err(reject("TWAP kann keinen Stop-Loss an der Börse tragen. Bitte Limit- oder Market-Order mit Stop nutzen."));
+            return Err(reject(tr!("TWAP kann keinen Stop-Loss an der Börse tragen. Bitte Limit- oder Market-Order mit Stop nutzen.")));
         }
         if it.stop.is_none() {
-            return Err(reject("Order ohne Stop-Loss wird nicht signiert. Bitte einen Stop setzen."));
+            return Err(reject(tr!("Order ohne Stop-Loss wird nicht signiert. Bitte einen Stop setzen.")));
         }
     }
     if let Some(stop) = it.stop {
         if !stop_side_ok(it.is_buy, it.entry, stop) {
-            return Err(reject("Stop liegt auf der falschen Seite des Einstiegs"));
+            return Err(reject(tr!("Stop liegt auf der falschen Seite des Einstiegs")));
         }
     }
     if r.fixed_risk {
         let Some(risk) = it.risk() else {
-            return Err(reject("Festes Risiko braucht einen Stop, um die Größe zu berechnen"));
+            return Err(reject(tr!("Festes Risiko braucht einen Stop, um die Größe zu berechnen")));
         };
         let cap = r.risk_usd * Decimal::new(1005, 3);
         if risk > cap {
-            return Err(reject(format!(
+            return Err(reject(tr!(
                 "Risiko {} USD über dem festen Risiko von {} USD. Größe nach Risiko übernehmen.",
                 risk.round_dp(2),
                 r.risk_usd
@@ -289,22 +290,22 @@ pub fn evaluate(
     }
     if let (Some(m), Some(free)) = (it.margin, it.free_margin) {
         if m > free {
-            return Err(reject(format!("Margin reicht nicht: {} USD nötig, {} USD frei", m.round_dp(2), free.round_dp(2))));
+            return Err(reject(tr!("Margin reicht nicht: {} USD nötig, {} USD frei", m.round_dp(2), free.round_dp(2))));
         }
     }
     if r.max_lev {
         if let Some(lev) = it.leverage.filter(|l| *l > r.max_leverage) {
-            return Err(reject(format!("Hebel {lev}x über der Regel von {}x", r.max_leverage)));
+            return Err(reject(tr!("Hebel {}x über der Regel von {}x", lev, r.max_leverage)));
         }
     }
     if r.daily_loss {
         let used = loss_used(r, s);
         let new_risk = to_unit(r, it.risk().unwrap_or_else(|| it.notional()));
         if used >= r.daily_loss_limit {
-            return Err(reject("Tageslimit erreicht. Nur Reduce-only bis zum nächsten Handelstag."));
+            return Err(reject(tr!("Tageslimit erreicht. Nur Reduce-only bis zum nächsten Handelstag.")));
         }
         if used + new_risk > r.daily_loss_limit {
-            return Err(reject(format!(
+            return Err(reject(tr!(
                 "Order würde das Tageslimit überschreiten: {} + {} > {}",
                 used.round_dp(2),
                 new_risk.round_dp(2),
@@ -313,13 +314,13 @@ pub fn evaluate(
         }
     }
     if r.max_trades && !it.adds_to_position && s.trades_today >= r.max_trades_per_day {
-        return Err(reject(format!("Maximal {} Trades pro Tag erreicht", r.max_trades_per_day)));
+        return Err(reject(tr!("Maximal {} Trades pro Tag erreicht", r.max_trades_per_day)));
     }
     if r.loss_streak && s.loss_streak >= r.loss_streak_max {
         if let Some(last) = &s.last {
             let until = last.closed_at + i64::from(r.loss_streak_pause_min) * MIN;
             if until > now {
-                return Err(reject(format!("{} Verluste in Folge: Pause bis {}", s.loss_streak, clock(until))));
+                return Err(reject(tr!("{} Verluste in Folge: Pause bis {}", s.loss_streak, clock(until))));
             }
         }
     }
@@ -333,18 +334,18 @@ pub fn evaluate(
                     _ => it.notional() > last.notional,
                 };
                 if bigger {
-                    tilt.push("Größere Position direkt nach einem Verlust".to_string());
+                    tilt.push(tr!("Größere Position direkt nach einem Verlust"));
                 }
             }
             if last.by_stop && since < TILT_REENTRY_MS {
-                tilt.push("Wiedereinstieg weniger als 60 s nach einem Stop".to_string());
+                tilt.push(tr!("Wiedereinstieg weniger als 60 s nach einem Stop"));
             }
         }
         if !tilt.is_empty() && r.tilt_pause {
             let until = now + i64::from(r.tilt_pause_min) * MIN;
-            let reason = format!("Tilt erkannt: {}", tilt.join(", "));
+            let reason = tr!("Tilt erkannt: {}", tilt.join(", "));
             return Err(Reject {
-                reason: format!("{reason}. Pause bis {}.", clock(until)),
+                reason: tr!("{}. Pause bis {}.", reason, clock(until)),
                 lock: Some(RiskLock { kind: "tilt".into(), reason, since: now, until }),
             });
         }
@@ -359,7 +360,7 @@ pub fn lock_after_close(r: &RiskRules, s: &DayStats, now: i64) -> Option<RiskLoc
             let (_, end, _) = day_bounds(now, r.day_start_hour);
             return Some(RiskLock {
                 kind: "tageslimit".into(),
-                reason: format!("Tageslimit von {} {} erreicht", r.daily_loss_limit, if r.daily_loss_in_r { "R" } else { "USD" }),
+                reason: tr!("Tageslimit von {} {} erreicht", r.daily_loss_limit, if r.daily_loss_in_r { "R" } else { "USD" }),
                 since: now,
                 until: end,
             });
@@ -368,7 +369,7 @@ pub fn lock_after_close(r: &RiskRules, s: &DayStats, now: i64) -> Option<RiskLoc
     if r.loss_streak && s.loss_streak >= r.loss_streak_max {
         return Some(RiskLock {
             kind: "verlustserie".into(),
-            reason: format!("{} Verluste in Folge", s.loss_streak),
+            reason: tr!("{} Verluste in Folge", s.loss_streak),
             since: now,
             until: now + i64::from(r.loss_streak_pause_min) * MIN,
         });

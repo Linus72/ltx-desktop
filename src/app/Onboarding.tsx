@@ -28,6 +28,7 @@ import { ThemePicker } from "../components/settings/ThemePicker";
 import { WalletsSection } from "../components/settings/WalletsSection";
 import { RiskSection } from "../components/settings/GeneralSections";
 import { useTour } from "./Tour";
+import { t } from "../lib/i18n";
 
 export const useOnboarding = create<{ open: boolean; set: (o: boolean) => void }>((set) => ({ open: false, set: (open) => set({ open }) }));
 
@@ -109,13 +110,13 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
               >
                 <Icon size={13} strokeWidth={2} />
               </span>
-              {s.label}
+              {t(s.label)}
             </button>
           );
         })}
         <div className="flex-1" />
         <button onClick={() => void finish(false)} className="text-left text-label text-muted hover:text-primary">
-          Onboarding überspringen
+          {t("Onboarding überspringen")}
         </button>
       </aside>
 
@@ -131,28 +132,28 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                     <div className="absolute inset-0 animate-ping rounded-[22%] bg-accent opacity-20" />
                   </div>
                   <Title
-                    kicker="Willkommen"
-                    title="Dein Trading-Terminal. Lokal, schnell, kompromisslos."
-                    sub="LTX handelt direkt auf Hyperliquid. Kein Server dazwischen, keine Telemetrie, kein Konto bei uns. In zwei Minuten ist alles so eingerichtet, wie du arbeiten willst."
+                    kicker={t("Willkommen")}
+                    title={t("Dein Trading-Terminal. Lokal, schnell, kompromisslos.")}
+                    sub={t("LTX handelt direkt auf Hyperliquid. Kein Server dazwischen, keine Telemetrie, kein Konto bei uns. In zwei Minuten ist alles so eingerichtet, wie du arbeiten willst.")}
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-4">
-                  <Feature icon={Lock} title="Non-custodial" body="Dein Haupt-Key bleibt in deiner Wallet. LTX hält nur einen Agent-Key, sicher in der macOS-Keychain." />
-                  <Feature icon={Gauge} title="Rust-Core in Echtzeit" body="Orderbuch, Signaturen und Risiko-Prüfung laufen nativ. Marktdaten kommen mit 60 fps." />
-                  <Feature icon={Crosshair} title="Profi-Werkzeuge" body="Chart-Trading, Scale und TWAP, Kill-Switch, Dead-Man-Switch, Hotkeys und Befehlspalette." />
+                  <Feature icon={Lock} title={t("Non-custodial")} body={t("Dein Haupt-Key bleibt in deiner Wallet. LTX hält nur einen Agent-Key, sicher in der macOS-Keychain.")} />
+                  <Feature icon={Gauge} title={t("Rust-Core in Echtzeit")} body={t("Orderbuch, Signaturen und Risiko-Prüfung laufen nativ. Marktdaten kommen mit 60 fps.")} />
+                  <Feature icon={Crosshair} title={t("Profi-Werkzeuge")} body={t("Chart-Trading, Scale und TWAP, Kill-Switch, Dead-Man-Switch, Hotkeys und Befehlspalette.")} />
                 </div>
                 <LanguagePicker />
               </>
             )}
             {id === "design" && (
               <>
-                <Title kicker="Schritt 1" title="Wähle dein Design" sub="Fünf Designs, alle auf Lesbarkeit getrimmt. Die Vorschau gilt sofort für die ganze App und lässt sich später jederzeit oben rechts wechseln." />
+                <Title kicker={t("Schritt {n}", { n: 1 })} title={t("Wähle dein Design")} sub={t("Fünf Designs, alle auf Lesbarkeit getrimmt. Die Vorschau gilt sofort für die ganze App und lässt sich später jederzeit oben rechts wechseln.")} />
                 <ThemePicker />
               </>
             )}
             {id === "layout" && (
               <>
-                <Title kicker="Schritt 2" title="Wie willst du traden?" sub="Wähle eine Vorlage. Danach kannst du Module ein- und ausblenden und alle Panels an den Kanten ziehen. LTX merkt sich dein Layout." />
+                <Title kicker={t("Schritt {n}", { n: 2 })} title={t("Wie willst du traden?")} sub={t("Wähle eine Vorlage. Danach kannst du Module ein- und ausblenden und alle Panels an den Kanten ziehen. LTX merkt sich dein Layout.")} />
                 <div className="grid grid-cols-5 gap-3">
                   {PRESETS.map((p) => {
                     const on = layout.preset === p.id;
@@ -164,8 +165,8 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                         style={on ? { boxShadow: "0 0 24px color-mix(in srgb, var(--color-accent) 25%, transparent)" } : undefined}
                       >
                         <PresetArt id={p.id} />
-                        <span className="text-data font-semibold text-primary">{p.name}</span>
-                        <span className="text-label leading-4 text-muted">{p.hint}</span>
+                        <span className="text-data font-semibold text-primary">{t(p.name)}</span>
+                        <span className="text-label leading-4 text-muted">{t(p.hint)}</span>
                       </button>
                     );
                   })}
@@ -175,14 +176,14 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             {id === "wallet" && (
               <>
                 <Title
-                  kicker="Schritt 3"
-                  title="Verbinde deine Wallet"
-                  sub="Phantom, Ledger per USB, alle anderen Wallets per WalletConnect, eine API-Wallet oder erst einmal nur beobachten. Du kannst das auch überspringen und später in den Einstellungen nachholen."
+                  kicker={t("Schritt {n}", { n: 3 })}
+                  title={t("Verbinde deine Wallet")}
+                  sub={t("Phantom, Ledger per USB, alle anderen Wallets per WalletConnect, eine API-Wallet oder erst einmal nur beobachten. Du kannst das auch überspringen und später in den Einstellungen nachholen.")}
                 />
                 <div className="grid grid-cols-3 gap-4">
-                  <Feature icon={ShieldCheck} title="Dein Key bleibt bei dir" body="Die Wallet signiert einmalig die Freigabe eines lokalen Agent-Keys. Auszahlungen bestätigst du immer in der Wallet." />
-                  <Feature icon={KeyRound} title="Keychain statt Datei" body="Agent-Keys liegen nur in der macOS-Keychain, nie im Frontend, nie in Logs, nie auf der Festplatte." />
-                  <Feature icon={MousePointerClick} title="Danach ohne Rückfragen" body="Orders signiert LTX lokal in Millisekunden, ohne dass deine Wallet jedes Mal aufpoppt." />
+                  <Feature icon={ShieldCheck} title={t("Dein Key bleibt bei dir")} body={t("Die Wallet signiert einmalig die Freigabe eines lokalen Agent-Keys. Auszahlungen bestätigst du immer in der Wallet.")} />
+                  <Feature icon={KeyRound} title={t("Keychain statt Datei")} body={t("Agent-Keys liegen nur in der macOS-Keychain, nie im Frontend, nie in Logs, nie auf der Festplatte.")} />
+                  <Feature icon={MousePointerClick} title={t("Danach ohne Rückfragen")} body={t("Orders signiert LTX lokal in Millisekunden, ohne dass deine Wallet jedes Mal aufpoppt.")} />
                 </div>
                 <div className="rounded-panel border border-hairline bg-panel p-5">
                   <WalletsSection />
@@ -192,14 +193,14 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             {id === "safety" && (
               <>
                 <Title
-                  kicker="Schritt 4"
-                  title="Sicherheit zuerst"
-                  sub="LTX startet im Testnet. Jede Order läuft im Core durch eine Risiko-Prüfung, bevor sie signiert wird. Lege hier deine Grenzen fest."
+                  kicker={t("Schritt {n}", { n: 4 })}
+                  title={t("Sicherheit zuerst")}
+                  sub={t("LTX startet im Testnet. Jede Order läuft im Core durch eine Risiko-Prüfung, bevor sie signiert wird. Lege hier deine Grenzen fest.")}
                 />
                 <div className="grid grid-cols-3 gap-4">
-                  <Feature icon={ShieldCheck} title="Testnet als Standard" body="Mainnet wird erst nach der Testphase freigeschaltet, über einen bewussten Schalter." />
-                  <Feature icon={OctagonX} title="Kill-Switch" body="Ein Klick mit Bestätigung storniert alle Orders und schließt alle Positionen." />
-                  <Feature icon={Timer} title="Dead-Man-Switch" body="Bricht die Verbindung ab, storniert Hyperliquid deine offenen Orders nach Ablauf automatisch." />
+                  <Feature icon={ShieldCheck} title={t("Testnet als Standard")} body={t("Mainnet wird erst nach der Testphase freigeschaltet, über einen bewussten Schalter.")} />
+                  <Feature icon={OctagonX} title={t("Kill-Switch")} body={t("Ein Klick mit Bestätigung storniert alle Orders und schließt alle Positionen.")} />
+                  <Feature icon={Timer} title={t("Dead-Man-Switch")} body={t("Bricht die Verbindung ab, storniert Hyperliquid deine offenen Orders nach Ablauf automatisch.")} />
                 </div>
                 <div className="rounded-panel border border-hairline bg-panel p-5">
                   <RiskSection />
@@ -208,14 +209,14 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             )}
             {id === "pro" && (
               <>
-                <Title kicker="Schritt 5" title="Werkzeuge für Profis" sub="Alles Wichtige ist ohne Maus erreichbar. Hotkeys belegst du in den Einstellungen frei; Order-Hotkeys sind aus Sicherheitsgründen zunächst aus." />
+                <Title kicker={t("Schritt {n}", { n: 5 })} title={t("Werkzeuge für Profis")} sub={t("Alles Wichtige ist ohne Maus erreichbar. Hotkeys belegst du in den Einstellungen frei; Order-Hotkeys sind aus Sicherheitsgründen zunächst aus.")} />
                 <div className="grid grid-cols-2 gap-4">
-                  <ProTip icon={Command} title="Befehlspalette" keys={["⌘", "K"]} body="Symbol, Seite oder Aktion suchen und mit Enter ausführen." />
-                  <ProTip icon={MousePointerClick} title="Preis aus Chart und Buch" keys={["⌥", "Klick"]} body="⌥-Klick in den Chart oder ein Klick ins Orderbuch übernimmt den Preis ins Order-Panel." />
-                  <ProTip icon={Crosshair} title="Orders im Chart verschieben" keys={["Ziehen"]} body="Orderlinien mit der Maus ziehen, LTX ändert die Order nach Risiko-Prüfung." />
-                  <ProTip icon={Zap} title="One-Click-Modus" keys={["Order-Panel"]} body="Ohne Bestätigungsdialog senden, wenn jede Millisekunde zählt. Standard: aus." />
-                  <ProTip icon={Bell} title="Preisalarme" keys={["Glocke"]} body="Lokale Alarme mit macOS-Benachrichtigung, auch wenn das Fenster im Hintergrund ist." />
-                  <ProTip icon={LayoutDashboard} title="Seiten wechseln" keys={["⌘", "1 – 5"]} body="Perps, Spot, Markets, Portfolio und Orders direkt per Tastatur." />
+                  <ProTip icon={Command} title={t("Befehlspalette")} keys={["⌘", "K"]} body={t("Symbol, Seite oder Aktion suchen und mit Enter ausführen.")} />
+                  <ProTip icon={MousePointerClick} title={t("Preis aus Chart und Buch")} keys={["⌥", t("Klick")]} body={t("⌥-Klick in den Chart oder ein Klick ins Orderbuch übernimmt den Preis ins Order-Panel.")} />
+                  <ProTip icon={Crosshair} title={t("Orders im Chart verschieben")} keys={[t("Ziehen")]} body={t("Orderlinien mit der Maus ziehen, LTX ändert die Order nach Risiko-Prüfung.")} />
+                  <ProTip icon={Zap} title={t("One-Click-Modus")} keys={[t("Order-Panel")]} body={t("Ohne Bestätigungsdialog senden, wenn jede Millisekunde zählt. Standard: aus.")} />
+                  <ProTip icon={Bell} title={t("Preisalarme")} keys={[t("Glocke")]} body={t("Lokale Alarme mit macOS-Benachrichtigung, auch wenn das Fenster im Hintergrund ist.")} />
+                  <ProTip icon={LayoutDashboard} title={t("Seiten wechseln")} keys={["⌘", "1 – 5"]} body={t("Perps, Spot, Markets, Portfolio und Orders direkt per Tastatur.")} />
                 </div>
               </>
             )}
@@ -225,9 +226,9 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                   <LogoMark size={80} className="relative z-10" />
                   <div className="absolute inset-0 animate-ping rounded-[22%] bg-accent opacity-25" />
                 </div>
-                <h1 className="text-[32px] font-semibold tracking-tight text-primary">Alles bereit.</h1>
+                <h1 className="text-[32px] font-semibold tracking-tight text-primary">{t("Alles bereit.")}</h1>
                 <p className="max-w-xl text-input leading-6 text-secondary">
-                  Die kurze Tour zeigt dir in einer Minute, wo was ist. Du kannst sie jederzeit in den Einstellungen erneut starten.
+                  {t("Die kurze Tour zeigt dir in einer Minute, wo was ist. Du kannst sie jederzeit in den Einstellungen erneut starten.")}
                 </p>
                 <div className="flex gap-3">
                   <button
@@ -236,10 +237,10 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                     className="flex h-11 items-center gap-2 rounded-panel bg-accent px-6 text-nav font-semibold text-accent-on"
                     style={{ boxShadow: "0 0 32px color-mix(in srgb, var(--color-accent) 45%, transparent)" }}
                   >
-                    <Rocket size={18} /> Tour starten
+                    <Rocket size={18} /> {t("Tour starten")}
                   </button>
                   <button onClick={() => void finish(false)} className="flex h-11 items-center rounded-panel border border-strong px-6 text-nav text-primary hover:bg-hover">
-                    Direkt loslegen
+                    {t("Direkt loslegen")}
                   </button>
                 </div>
               </div>
@@ -253,7 +254,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
               disabled={step === 0}
               className="flex h-9 items-center gap-2 rounded-control px-3 text-nav text-secondary hover:text-primary disabled:opacity-0"
             >
-              <ArrowLeft size={16} /> Zurück
+              <ArrowLeft size={16} /> {t("Zurück")}
             </button>
             <div className="flex items-center gap-1.5">
               {STEPS.map((s, i) => (
@@ -264,7 +265,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
               onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
               className="flex h-9 items-center gap-2 rounded-control bg-accent px-4 text-nav font-semibold text-accent-on"
             >
-              {step === 0 ? "Einrichten" : id === "wallet" ? "Weiter (auch ohne Wallet)" : "Weiter"} <ArrowRight size={16} />
+              {step === 0 ? t("Einrichten") : id === "wallet" ? t("Weiter (auch ohne Wallet)") : t("Weiter")} <ArrowRight size={16} />
             </button>
           </footer>
         )}

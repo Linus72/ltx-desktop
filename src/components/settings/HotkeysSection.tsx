@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Hotkey } from "../../bindings";
 import { ACTION_LABELS, comboOf } from "../../app/hotkeys";
+import { t } from "../../lib/i18n";
 import { useSettings } from "../../stores/settings";
 import { Button, Checkbox } from "../ui";
 
@@ -14,13 +15,12 @@ export function HotkeysSection() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-data text-secondary">
-        Feld anklicken und die neue Kombination drücken. Order-Hotkeys sind standardmäßig aus und senden ohne Bestätigung, aber
-        immer durch die Risiko-Prüfung.
+        {t("Feld anklicken und die neue Kombination drücken. Order-Hotkeys sind standardmäßig aus und senden ohne Bestätigung, aber immer durch die Risiko-Prüfung.")}
       </p>
       {s.hotkeys.map((h) => (
         <div key={h.action} className="flex min-h-11 items-center gap-3 rounded-control border border-hairline bg-panel px-3 text-data">
           <span className={`flex-1 ${h.action.startsWith("order.") ? "text-warning" : "text-primary"}`}>
-            {ACTION_LABELS[h.action] ?? h.action}
+            {t(ACTION_LABELS[h.action] ?? h.action)}
           </span>
           <button
             onClick={() => setRecording(h.action)}
@@ -40,9 +40,9 @@ export function HotkeysSection() {
               recording === h.action ? "border-accent text-accent" : "border-hairline bg-elevated text-secondary"
             }`}
           >
-            {recording === h.action ? "Taste drücken…" : h.combo.replace("Mod", "⌘")}
+            {recording === h.action ? t("Taste drücken…") : h.combo.replace("Mod", "⌘")}
           </button>
-          <Checkbox checked={h.enabled} onChange={(v) => update(h.action, { enabled: v })} label="aktiv" />
+          <Checkbox checked={h.enabled} onChange={(v) => update(h.action, { enabled: v })} label={t("aktiv")} />
         </div>
       ))}
       <Button
@@ -50,7 +50,7 @@ export function HotkeysSection() {
         className="self-start"
         onClick={() => void save({ hotkeys: s.hotkeys.map((h) => ({ ...h, enabled: !h.action.startsWith("order.") })) })}
       >
-        Order-Hotkeys deaktivieren
+        {t("Order-Hotkeys deaktivieren")}
       </Button>
     </div>
   );

@@ -1,6 +1,7 @@
 import { Zap } from "lucide-react";
 import { useConnection } from "../stores/connection";
 import { fmtCore, useLatency } from "../stores/latency";
+import { t } from "../lib/i18n";
 
 export function StatusBar() {
   const { status, latencyMs, network, stale } = useConnection();
@@ -8,7 +9,7 @@ export function StatusBar() {
   const dot =
     status === "connected" && !stale ? "bg-long" : status === "connecting" || stale ? "bg-warning" : "bg-short";
   const label =
-    status === "connected" ? (stale ? "Daten veraltet" : "Verbunden") : status === "connecting" ? "Verbinde…" : "Getrennt";
+    status === "connected" ? (stale ? t("Daten veraltet") : t("Verbunden")) : status === "connecting" ? t("Verbinde…") : t("Getrennt");
   return (
     <footer className="flex h-6 shrink-0 items-center gap-3 bg-panel px-3 text-label text-secondary hairline-t">
       <span className="flex items-center gap-1.5">
@@ -23,7 +24,12 @@ export function StatusBar() {
       {last && (
         <span
           className="flex items-center gap-1.5 tnum"
-          title={`Letzte Order: ${last.totalMs} ms gesamt, davon Börse ${last.exchangeMs} ms und Core ${fmtCore(last.coreUs)} (Vorschau, Risiko, Signatur). Transport: ${last.viaWs ? "WebSocket" : "HTTPS"}.`}
+          title={t("Letzte Order: {total} ms gesamt, davon Börse {exchange} ms und Core {core} (Vorschau, Risiko, Signatur). Transport: {transport}.", {
+            total: last.totalMs,
+            exchange: last.exchangeMs,
+            core: fmtCore(last.coreUs),
+            transport: last.viaWs ? "WebSocket" : "HTTPS",
+          })}
         >
           <Zap size={11} strokeWidth={2} className="text-accent" />
           <span className="text-primary">{last.totalMs} ms</span>

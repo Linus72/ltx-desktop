@@ -28,6 +28,7 @@ import { useAlerts } from "../stores/alerts";
 import { useAccount } from "../stores/account";
 import { AccountSwitcher } from "./AccountSwitcher";
 import { runAction } from "./hotkeys";
+import { t } from "../lib/i18n";
 
 export const PAGE_ICONS: Record<PageId, LucideIcon> = {
   markets: LayoutGrid,
@@ -98,7 +99,7 @@ function MoreMenu() {
   return (
     <div ref={ref} className="relative">
       <NavLink active={Boolean(current)} onClick={() => setOpen((o) => !o)}>
-        {current ? current.label : "Mehr"}
+        {current ? t(current.label) : t("Mehr")}
         <ChevronDown size={14} strokeWidth={1.75} className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </NavLink>
       {open && (
@@ -118,8 +119,8 @@ function MoreMenu() {
                   <Icon size={16} strokeWidth={1.75} />
                 </span>
                 <span className="flex flex-col">
-                  <span className="text-data font-medium text-primary">{m.label}</span>
-                  <span className="text-label text-muted">{m.hint}</span>
+                  <span className="text-data font-medium text-primary">{t(m.label)}</span>
+                  <span className="text-label text-muted">{t(m.hint)}</span>
                 </span>
               </button>
             );
@@ -155,30 +156,30 @@ function ThemeQuickSwitch() {
   const save = useSettings((s) => s.save);
   return (
     <div ref={ref} className="relative">
-      <IconButton label="Design und Akzentfarbe" onClick={() => setOpen((o) => !o)} active={open}>
+      <IconButton label={t("Design und Akzentfarbe")} onClick={() => setOpen((o) => !o)} active={open}>
         <Palette size={16} strokeWidth={1.75} />
       </IconButton>
       {open && (
         <div className="absolute right-0 top-9 z-50 flex w-64 flex-col gap-0.5 rounded-panel border border-strong bg-elevated p-1.5 fade-in">
-          <span className="px-2 pb-1 pt-0.5 text-label text-muted">Design</span>
-          {THEMES.map((t) => (
+          <span className="px-2 pb-1 pt-0.5 text-label text-muted">{t("Design")}</span>
+          {THEMES.map((th) => (
             <button
-              key={t.id}
-              onClick={() => void save({ theme: t.id })}
-              className={`flex h-8 items-center gap-2 rounded-control px-2 text-data hover:bg-hover ${theme === t.id ? "text-primary" : "text-secondary"}`}
+              key={th.id}
+              onClick={() => void save({ theme: th.id })}
+              className={`flex h-8 items-center gap-2 rounded-control px-2 text-data hover:bg-hover ${theme === th.id ? "text-primary" : "text-secondary"}`}
             >
               <span className="flex overflow-hidden rounded-full border border-strong">
-                <span className="size-3" style={{ background: t.p.panel }} />
-                <span className="size-3" style={{ background: t.p.accent }} />
-                <span className="size-3" style={{ background: t.p.long }} />
+                <span className="size-3" style={{ background: th.p.panel }} />
+                <span className="size-3" style={{ background: th.p.accent }} />
+                <span className="size-3" style={{ background: th.p.long }} />
               </span>
-              <span className="flex-1 text-left">{t.name}</span>
-              {theme === t.id && <span className="size-1.5 rounded-full bg-accent" />}
+              <span className="flex-1 text-left">{t(th.name)}</span>
+              {theme === th.id && <span className="size-1.5 rounded-full bg-accent" />}
             </button>
           ))}
           <div className="mx-1 my-1 h-px bg-hairline" />
           <div className="px-2 pb-1">
-            <span className="mb-1.5 block text-label text-muted">Akzentfarbe</span>
+            <span className="mb-1.5 block text-label text-muted">{t("Akzentfarbe")}</span>
             <AccentPicker compact />
           </div>
         </div>
@@ -195,7 +196,7 @@ function NetworkPill() {
   const main = net === "mainnet";
   return (
     <span
-      title={main ? "Mainnet: echtes Geld" : "Testnet: Testgeld"}
+      title={main ? t("Mainnet: echtes Geld") : t("Testnet: Testgeld")}
       className={`flex h-6 items-center gap-1.5 rounded-full border px-2 text-label font-medium ${
         main ? "border-warning/50 text-warning" : "border-info/40 text-info"
       }`}
@@ -232,7 +233,7 @@ export function TopNav() {
           className="flex h-7 w-48 items-center gap-2 whitespace-nowrap rounded-full border border-hairline bg-base px-3 text-label text-muted transition-colors hover:border-strong hover:text-secondary"
         >
           <Search size={13} strokeWidth={1.75} className="shrink-0" />
-          <span className="flex-1 truncate text-left">Suchen</span>
+          <span className="flex-1 truncate text-left">{t("Suchen")}</span>
           <kbd className="rounded bg-hover px-1.5 py-px text-[10px] text-secondary">⌘K</kbd>
         </button>
         <NetworkPill />
@@ -241,18 +242,18 @@ export function TopNav() {
             onClick={() => go("transfer")}
             className="flex h-7 items-center gap-1.5 rounded-full border border-accent/50 px-3 text-data font-medium text-accent transition-colors hover:bg-accent hover:text-accent-on"
           >
-            <ArrowDownToLine size={14} strokeWidth={2} /> Einzahlen
+            <ArrowDownToLine size={14} strokeWidth={2} /> {t("Einzahlen")}
           </button>
         )}
         <div data-tour="account">
           <AccountSwitcher />
         </div>
         <span className="mx-0.5 h-5 w-px bg-hairline" />
-        <IconButton label="Preisalarme" onClick={() => go("alerts")} active={page === "alerts"} badge={activeAlerts}>
+        <IconButton label={t("Preisalarme")} onClick={() => go("alerts")} active={page === "alerts"} badge={activeAlerts}>
           <Bell size={16} strokeWidth={1.75} />
         </IconButton>
         <ThemeQuickSwitch />
-        <IconButton label="Einstellungen" onClick={() => go("settings")} active={page === "settings"}>
+        <IconButton label={t("Einstellungen")} onClick={() => go("settings")} active={page === "settings"}>
           <Settings size={16} strokeWidth={1.75} />
         </IconButton>
       </div>

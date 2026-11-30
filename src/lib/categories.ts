@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 const LABELS: Record<string, string> = {
   stocks: "Aktien",
   indices: "Indizes",
@@ -8,4 +10,7 @@ const LABELS: Record<string, string> = {
   rates: "Zinsen",
 };
 
-export const categoryLabel = (c: string) => LABELS[c.toLowerCase()] ?? c;
+export const categoryLabel = (c: string) => {
+  const l = LABELS[c.toLowerCase()];
+  return l ? t(l) : c;
+};

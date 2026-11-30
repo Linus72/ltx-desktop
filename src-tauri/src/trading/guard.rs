@@ -1,3 +1,4 @@
+use crate::tr;
 use super::rules::{self, DayStats, Intent, LastTrade};
 use crate::db::Db;
 use crate::error::{AppError, Result};
@@ -97,8 +98,8 @@ impl RiskEngine {
         tracing::warn!(kind = %l.kind, until = l.until, "Risiko-Sperre");
         self.hub.emit(AppEvent::Notice(Notice {
             level: NoticeLevel::Error,
-            title: "Handel gesperrt".into(),
-            body: format!("{} Bis {} Uhr ist nur Reduce-only erlaubt.", l.reason, rules::clock(l.until)),
+            title: tr!("Handel gesperrt"),
+            body: tr!("{} Bis {} Uhr ist nur Reduce-only erlaubt.", l.reason, rules::clock(l.until)),
         }));
         self.hub.emit(AppEvent::RiskChanged);
     }
@@ -173,7 +174,7 @@ impl RiskEngine {
                     let jr = trades.iter().find(|t| t.open && t.coin == p.coin).and_then(|t| t.risk_usd);
                     match jr {
                         Some(x) => s.open_risk_usd += x,
-                        None => notes.push(format!("{}: Position ohne Stop, offenes Risiko unbekannt", p.coin)),
+                        None => notes.push(tr!("{}: Position ohne Stop, offenes Risiko unbekannt", p.coin)),
                     }
                 }
             }
@@ -225,7 +226,7 @@ impl RiskEngine {
                 if !v.tilt.is_empty() {
                     self.hub.emit(AppEvent::Notice(Notice {
                         level: NoticeLevel::Warning,
-                        title: "Tilt-Warnung".into(),
+                        title: tr!("Tilt-Warnung"),
                         body: v.tilt.join(" · "),
                     }));
                 }
@@ -245,14 +246,14 @@ impl RiskEngine {
         if !r.tilt || !rules::stop_moved_away(is_long, old, new) {
             return Ok(());
         }
-        let msg = "Stop wird weiter vom Einstieg weg verschoben".to_string();
+        let msg = tr!("Stop wird weiter vom Einstieg weg verschoben");
         if r.tilt_pause {
             let now = now_ms();
             let until = now + i64::from(r.tilt_pause_min) * 60_000;
-            self.set_lock(net, acc, &RiskLock { kind: "tilt".into(), reason: format!("Tilt erkannt: {msg}"), since: now, until });
-            return Err(AppError::Risk(format!("{msg}. Pause bis {}.", rules::clock(until))));
+            self.set_lock(net, acc, &RiskLock { kind: "tilt".into(), reason: tr!("Tilt erkannt: {}", msg), since: now, until });
+            return Err(AppError::Risk(tr!("{}. Pause bis {}.", msg, rules::clock(until))));
         }
-        self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: "Tilt-Warnung".into(), body: msg }));
+        self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: tr!("Tilt-Warnung"), body: msg }));
         Ok(())
     }
 

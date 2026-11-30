@@ -6,6 +6,7 @@ import { useTrade } from "../stores/trade";
 import { useNav } from "../stores/nav";
 import { useSettings } from "../stores/settings";
 import { fmtNum, fmtPct, signClass } from "../lib/format";
+import { t } from "../lib/i18n";
 
 const Tick = memo(function Tick({ id }: { id: string }) {
   const m = useMarkets((s) => s.byId[id]);
@@ -77,7 +78,7 @@ export function TickerBar() {
         ) : (
           <Flame size={11} strokeWidth={2} className="text-warning" />
         )}
-        {favs ? "Favoriten" : "Top-Volumen"}
+        {favs ? t("Favoriten") : t("Top-Volumen")}
       </span>
       {ids.map((id, i) => (
         <span key={id} className="flex h-full shrink-0 items-center">

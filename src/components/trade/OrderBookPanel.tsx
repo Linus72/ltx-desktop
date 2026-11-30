@@ -5,6 +5,7 @@ import { useTrade } from "../../stores/trade";
 import { useMarkets } from "../../stores/markets";
 import { useConnection } from "../../stores/connection";
 import { useAppearance } from "../../lib/themes";
+import { t } from "../../lib/i18n";
 
 const rowPx = () => (document.documentElement.dataset.density === "komfort" ? 24 : 20);
 type Mode = "both" | "bids" | "asks";
@@ -36,7 +37,7 @@ const Row = memo(function Row({
       <span className={`relative ${side === "bid" ? "text-long" : "text-short"}`}>{groupDigits(fixDp(l.px, pxDp))}</span>
       <span
         className="relative text-right hover:text-accent"
-        title="Größe übernehmen"
+        title={t("Größe übernehmen")}
         onClick={(e) => {
           e.stopPropagation();
           useTrade.getState().pickSize(l.cum);
@@ -84,13 +85,13 @@ export function OrderBookPanel({ marketId, bare }: { marketId: string; bare?: bo
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-2 px-3 hairline-b">
-        {!bare && <span className="text-data text-primary">Orderbuch</span>}
-        {stale && <span className="rounded-control bg-elevated px-1 text-label text-warning">veraltet</span>}
+        {!bare && <span className="text-data text-primary">{t("Orderbuch")}</span>}
+        {stale && <span className="rounded-control bg-elevated px-1 text-label text-warning">{t("veraltet")}</span>}
         <div className="flex-1" />
         {(["both", "bids", "asks"] as Mode[]).map((m) => (
           <button
             key={m}
-            aria-label={m === "both" ? "Beide Seiten" : m === "bids" ? "Nur Gebote" : "Nur Angebote"}
+            aria-label={m === "both" ? t("Beide Seiten") : m === "bids" ? t("Nur Gebote") : t("Nur Angebote")}
             onClick={() => setMode(m)}
             className={`flex size-5 flex-col justify-center gap-px rounded-control p-0.5 ${mode === m ? "bg-hover" : ""}`}
           >
@@ -99,7 +100,7 @@ export function OrderBookPanel({ marketId, bare }: { marketId: string; bare?: bo
           </button>
         ))}
         <select
-          aria-label="Gruppierung"
+          aria-label={t("Gruppierung")}
           value={activeStep}
           onChange={(e) => setStep(e.target.value)}
           className="h-6 rounded-control bg-elevated px-1 text-label tnum text-secondary outline-none"
@@ -112,9 +113,9 @@ export function OrderBookPanel({ marketId, bare }: { marketId: string; bare?: bo
         </select>
       </div>
       <div className="grid grid-cols-3 px-3 py-1 text-label text-muted">
-        <span>Preis</span>
-        <span className="text-right">Größe ({market?.base ?? ""})</span>
-        <span className="text-right">Summe</span>
+        <span>{t("Preis")}</span>
+        <span className="text-right">{t("Größe ({base})", { base: market?.base ?? "" })}</span>
+        <span className="text-right">{t("Summe")}</span>
       </div>
       <div ref={body} className={`flex min-h-0 flex-1 flex-col overflow-hidden ${stale ? "opacity-50" : ""}`}>
         {mode !== "bids" && (
@@ -137,7 +138,7 @@ export function OrderBookPanel({ marketId, bare }: { marketId: string; bare?: bo
             ))}
           </div>
         )}
-        {!book && <div className="p-4 text-center text-data text-muted">Warte auf Orderbuch…</div>}
+        {!book && <div className="p-4 text-center text-data text-muted">{t("Warte auf Orderbuch…")}</div>}
       </div>
     </div>
   );

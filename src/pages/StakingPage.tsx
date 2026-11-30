@@ -5,6 +5,7 @@ import { fmtDateTime, fmtNum, fmtPct, shortAddr } from "../lib/format";
 import { runUserAction, userSignBlocker } from "../lib/walletActions";
 import { useAccount } from "../stores/account";
 import { Button, Empty, NumberInput, Row } from "../components/ui";
+import { t } from "../lib/i18n";
 
 export function StakingPage() {
   const user = useAccount((s) => s.snap.active?.user);
@@ -27,7 +28,7 @@ export function StakingPage() {
     void load();
   }, [user]);
   if (err) return <Empty>{err}</Empty>;
-  if (!st) return <Empty>Lade Staking-Daten…</Empty>;
+  if (!st) return <Empty>{t("Lade Staking-Daten…")}</Empty>;
   const name = (a: string) => st.validators.find((v) => v.address === a)?.name || shortAddr(a);
   const done = (ok: boolean, reset: () => void) => {
     if (ok) {
@@ -39,15 +40,15 @@ export function StakingPage() {
   return (
     <div className="flex h-full min-h-0 gap-px bg-hairline">
       <div className="flex min-w-0 flex-1 flex-col bg-panel">
-        <div className="flex h-8 items-center px-3 text-data hairline-b">Validatoren</div>
+        <div className="flex h-8 items-center px-3 text-data hairline-b">{t("Validatoren")}</div>
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full text-data">
             <thead className="sticky top-0 bg-panel text-label text-muted">
               <tr className="h-row">
                 <th className="px-3 text-left font-normal">Name</th>
                 <th className="px-3 text-right font-normal">Stake (HYPE)</th>
-                <th className="px-3 text-right font-normal">Provision</th>
-                <th className="px-3 text-right font-normal">APR (Woche)</th>
+                <th className="px-3 text-right font-normal">{t("Provision")}</th>
+                <th className="px-3 text-right font-normal">{t("APR (Woche)")}</th>
                 <th className="px-3 text-right font-normal">Uptime</th>
                 <th className="px-3 text-left font-normal">Status</th>
               </tr>
@@ -61,31 +62,31 @@ export function StakingPage() {
                   <td className="px-3 text-right tnum">{fmtPct(v.aprPct, 2, false)}</td>
                   <td className="px-3 text-right tnum">{fmtPct(v.uptimePct, 2, false)}</td>
                   <td className={`px-3 ${v.isJailed ? "text-short" : v.isActive ? "text-long" : "text-secondary"}`}>
-                    {v.isJailed ? "gesperrt" : v.isActive ? "aktiv" : "inaktiv"}
+                    {v.isJailed ? t("gesperrt") : v.isActive ? t("aktiv") : t("inaktiv")}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {st.validators.length === 0 && <Empty>Keine Validatoren</Empty>}
+          {st.validators.length === 0 && <Empty>{t("Keine Validatoren")}</Empty>}
         </div>
       </div>
       <div className="flex w-96 flex-col gap-3 overflow-y-auto bg-panel p-4">
         {!user ? (
-          <Empty>Kein Konto verbunden</Empty>
+          <Empty>{t("Kein Konto verbunden")}</Empty>
         ) : (
           <>
-            <span className="text-nav font-semibold">Mein Staking</span>
-            <Row label="Spot-HYPE" value={fmtNum(hype?.available ?? "0")} />
-            <Row label="Delegiert" value={fmtNum(st.delegated)} />
-            <Row label="Nicht delegiert" value={fmtNum(st.undelegated)} />
-            <Row label="Auszahlung ausstehend" value={`${fmtNum(st.pendingWithdrawal)} (${st.nPending})`} />
-            <Row label="Rewards gesamt" value={fmtNum(st.rewardsTotal)} />
+            <span className="text-nav font-semibold">{t("Mein Staking")}</span>
+            <Row label={t("Spot-HYPE")} value={fmtNum(hype?.available ?? "0")} />
+            <Row label={t("Delegiert")} value={fmtNum(st.delegated)} />
+            <Row label={t("Nicht delegiert")} value={fmtNum(st.undelegated)} />
+            <Row label={t("Auszahlung ausstehend")} value={`${fmtNum(st.pendingWithdrawal)} (${st.nPending})`} />
+            <Row label={t("Rewards gesamt")} value={fmtNum(st.rewardsTotal)} />
             {st.delegations.map((d) => (
-              <Row key={d.validator} label={name(d.validator)} value={`${fmtNum(d.amount)} · bis ${fmtDateTime(d.lockedUntil)}`} />
+              <Row key={d.validator} label={name(d.validator)} value={t("{amount} · bis {date}", { amount: fmtNum(d.amount), date: fmtDateTime(d.lockedUntil) })} />
             ))}
             {block && <p className="text-label text-warning">{block}</p>}
-            <span className="mt-2 text-data text-primary">Spot ⇄ Staking-Konto</span>
+            <span className="mt-2 text-data text-primary">{t("Spot ⇄ Staking-Konto")}</span>
             <NumberInput label="HYPE" value={moveAmt} onChange={setMoveAmt} />
             <div className="grid grid-cols-2 gap-2">
               <Button
@@ -93,19 +94,19 @@ export function StakingPage() {
                 disabled={Boolean(block) || !moveAmt}
                 onClick={async () => done(await runUserAction("Staking", { kind: "stakingDeposit", amount: moveAmt }), () => setMoveAmt(""))}
               >
-                Auf Staking
+                {t("Auf Staking")}
               </Button>
               <Button
                 variant="outline"
                 disabled={Boolean(block) || !moveAmt}
-                title="7 Tage Wartezeit"
+                title={t("7 Tage Wartezeit")}
                 onClick={async () => done(await runUserAction("Staking", { kind: "stakingWithdraw", amount: moveAmt }), () => setMoveAmt(""))}
               >
-                Zurück zu Spot
+                {t("Zurück zu Spot")}
               </Button>
             </div>
-            <span className="mt-2 text-data text-primary">Delegieren</span>
-            <span className="text-label text-muted">Validator: {val ? name(val) : "in der Liste wählen"}</span>
+            <span className="mt-2 text-data text-primary">{t("Delegieren")}</span>
+            <span className="text-label text-muted">Validator: {val ? name(val) : t("in der Liste wählen")}</span>
             <NumberInput label="HYPE" value={amt} onChange={setAmt} />
             <div className="grid grid-cols-2 gap-2">
               <Button
@@ -115,7 +116,7 @@ export function StakingPage() {
                   done(await runUserAction("Staking", { kind: "tokenDelegate", validator: val, amount: amt, isUndelegate: false }), () => setAmt(""))
                 }
               >
-                Delegieren
+                {t("Delegieren")}
               </Button>
               <Button
                 variant="outline"
@@ -124,10 +125,10 @@ export function StakingPage() {
                   done(await runUserAction("Staking", { kind: "tokenDelegate", validator: val, amount: amt, isUndelegate: true }), () => setAmt(""))
                 }
               >
-                Abziehen
+                {t("Abziehen||staking")}
               </Button>
             </div>
-            <p className="text-label text-muted">Delegationen sind einen Tag gesperrt.</p>
+            <p className="text-label text-muted">{t("Delegationen sind einen Tag gesperrt.")}</p>
           </>
         )}
       </div>

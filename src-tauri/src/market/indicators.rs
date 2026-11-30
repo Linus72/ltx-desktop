@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::types::{Candle, IndicatorLine, IndicatorOut, IndicatorSpec};
 use rust_decimal::prelude::*;
 
@@ -83,7 +84,7 @@ pub fn compute(c: &[Candle], spec: &IndicatorSpec) -> IndicatorOut {
                     lo[i] = Some(m - sd * mult);
                 }
             }
-            ("price", vec![line("BB Mitte", c, &mid), line("BB oben", c, &up), line("BB unten", c, &lo)])
+            ("price", vec![line(&tr!("BB Mitte"), c, &mid), line(&tr!("BB oben"), c, &up), line(&tr!("BB unten"), c, &lo)])
         }
         "rsi" => {
             let mut out = vec![None; c.len()];

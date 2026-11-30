@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Compass, Lock, RotateCcw, Sparkles, Trash2, RefreshCw, TriangleAlert } from "lucide-react";
 import { errorText, ipc } from "../../lib/ipc";
+import { t } from "../../lib/i18n";
 import { useSettings } from "../../stores/settings";
 import { PRESETS, useLayout } from "../../stores/layout";
 import { useNotices } from "../../stores/notices";
@@ -32,40 +33,40 @@ function MainnetCard() {
   return (
     <SettingCard title="Mainnet">
       <SettingRow
-        title={s.mainnetUnlocked ? "Freigeschaltet" : "Gesperrt"}
+        title={s.mainnetUnlocked ? t("Freigeschaltet") : t("Gesperrt")}
         warn={s.mainnetUnlocked}
         description={
           s.mainnetUnlocked
-            ? "Orders auf Mainnet bewegen echtes Geld. Jede Order läuft vorher durch die Risikolimits."
-            : "Solange gesperrt, signiert und sendet LTX nichts auf Mainnet."
+            ? t("Orders auf Mainnet bewegen echtes Geld. Jede Order läuft vorher durch die Risikolimits.")
+            : t("Solange gesperrt, signiert und sendet LTX nichts auf Mainnet.")
         }
       >
         {s.mainnetUnlocked ? (
-          <Button variant="outline" onClick={() => void setMainnet(false).then(() => ok("Mainnet", "Wieder gesperrt"), (e) => fail("Mainnet", e))}>
-            <Lock size={13} /> Wieder sperren
+          <Button variant="outline" onClick={() => void setMainnet(false).then(() => ok("Mainnet", t("Wieder gesperrt")), (e) => fail("Mainnet", e))}>
+            <Lock size={13} /> {t("Wieder sperren")}
           </Button>
         ) : (
           <Button variant="outline" className="border-warning/60 text-warning" onClick={() => setOpen(true)}>
-            <TriangleAlert size={13} /> Mainnet freischalten…
+            <TriangleAlert size={13} /> {t("Mainnet freischalten…")}
           </Button>
         )}
       </SettingRow>
       {open && (
-        <Dialog title="Mainnet freischalten" onClose={close} width={440}>
+        <Dialog title={t("Mainnet freischalten")} onClose={close} width={440}>
           <div className="flex flex-col gap-3 text-data text-secondary">
             <div className="flex gap-2 rounded-control border border-warning/40 bg-warning/10 p-3 text-warning">
               <TriangleAlert size={16} className="mt-0.5 shrink-0" />
-              <span>Auf Mainnet handelst du mit echtem Geld. Verluste sind real und lassen sich nicht rückgängig machen.</span>
+              <span>{t("Auf Mainnet handelst du mit echtem Geld. Verluste sind real und lassen sich nicht rückgängig machen.")}</span>
             </div>
-            <span>Diese Risikolimits gelten für jede Order und lassen sich unter Handel → Risikolimits ändern:</span>
+            <span>{t("Diese Risikolimits gelten für jede Order und lassen sich unter Handel → Risikolimits ändern:")}</span>
             <div className="grid grid-cols-3 gap-2">
-              <StatTile label="Max. Ordergröße" value={`${s.risk.maxOrderUsd} USD`} />
-              <StatTile label="Max. Hebel" value={`${s.risk.maxLeverage}x`} />
-              <StatTile label="Max. Abweichung" value={`${s.risk.maxPriceDeviationPct} %`} />
+              <StatTile label={t("Max. Ordergröße")} value={`${s.risk.maxOrderUsd} USD`} />
+              <StatTile label={t("Max. Hebel")} value={`${s.risk.maxLeverage}x`} />
+              <StatTile label={t("Max. Abweichung")} value={`${s.risk.maxPriceDeviationPct} %`} />
             </div>
-            <Checkbox checked={ack} onChange={setAck} label="Ich verstehe, dass Mainnet-Orders echtes Geld bewegen." />
+            <Checkbox checked={ack} onChange={setAck} label={t("Ich verstehe, dass Mainnet-Orders echtes Geld bewegen.")} />
             <label className="flex flex-col gap-1">
-              <span className="text-label text-muted">Zur Bestätigung MAINNET eintippen</span>
+              <span className="text-label text-muted">{t("Zur Bestätigung MAINNET eintippen")}</span>
               <input
                 value={phrase}
                 onChange={(e) => setPhrase(e.target.value)}
@@ -76,7 +77,7 @@ function MainnetCard() {
             </label>
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="ghost" onClick={close}>
-                Abbrechen
+                {t("Abbrechen")}
               </Button>
               <Button
                 variant="outline"
@@ -86,13 +87,13 @@ function MainnetCard() {
                   void setMainnet(true, phrase).then(
                     () => {
                       close();
-                      ok("Mainnet", "Freigeschaltet. Oben unter Aktives Netz umschalten.");
+                      ok("Mainnet", t("Freigeschaltet. Oben unter Aktives Netz umschalten."));
                     },
                     (e) => fail("Mainnet", e),
                   )
                 }
               >
-                Freischalten
+                {t("Freischalten")}
               </Button>
             </div>
           </div>
@@ -112,32 +113,32 @@ export function NetworkSection() {
     <>
       <div className="mb-3 grid grid-cols-3 gap-3">
         <StatTile
-          label="Verbindung"
-          value={conn.status === "connected" ? (conn.stale ? "Veraltet" : "Verbunden") : conn.status === "connecting" ? "Verbinde…" : "Getrennt"}
+          label={t("Verbindung")}
+          value={conn.status === "connected" ? (conn.stale ? t("Veraltet") : t("Verbunden")) : conn.status === "connecting" ? t("Verbinde…") : t("Getrennt")}
           tone={conn.status === "connected" && !conn.stale ? "good" : conn.status === "disconnected" ? "bad" : "warn"}
         />
-        <StatTile label="Latenz (WebSocket)" value={conn.latencyMs != null ? `${conn.latencyMs} ms` : "–"} />
+        <StatTile label={t("Latenz (WebSocket)")} value={conn.latencyMs != null ? `${conn.latencyMs} ms` : "–"} />
         <StatTile label="Reconnects" value={conn.reconnects} />
       </div>
       <div className="mb-4 grid grid-cols-3 gap-3">
-        <StatTile label="Letzte Order gesamt" value={last ? `${last.totalMs} ms` : "–"} tone={last ? "info" : undefined} />
-        <StatTile label="Davon Core" value={last ? fmtCore(last.coreUs) : "–"} />
+        <StatTile label={t("Letzte Order gesamt")} value={last ? `${last.totalMs} ms` : "–"} tone={last ? "info" : undefined} />
+        <StatTile label={t("Davon Core")} value={last ? fmtCore(last.coreUs) : "–"} />
         <StatTile label="Transport" value={last ? (last.viaWs ? "WebSocket" : "HTTPS") : "–"} />
       </div>
-      <SettingCard title="Netz">
+      <SettingCard title={t("Netz")}>
         <SettingRow
-          title="Aktives Netz"
+          title={t("Aktives Netz")}
           description={
             s.mainnetUnlocked
-              ? "Mainnet ist freigeschaltet. Beim Wechsel werden Verbindung, Märkte und Konto neu geladen."
-              : "Mainnet ist gesperrt. Unten bewusst freischalten."
+              ? t("Mainnet ist freigeschaltet. Beim Wechsel werden Verbindung, Märkte und Konto neu geladen.")
+              : t("Mainnet ist gesperrt. Unten bewusst freischalten.")
           }
         >
           <Segmented
             className="w-52"
             value={s.network}
             onChange={(v) =>
-              void save({ network: v }).then(() => ok("Netz", v === "mainnet" ? "Mainnet aktiv: echtes Geld" : "Testnet aktiv"))
+              void save({ network: v }).then(() => ok(t("Netz"), v === "mainnet" ? t("Mainnet aktiv: echtes Geld") : t("Testnet aktiv")))
             }
             options={[
               { id: "testnet", label: "Testnet" },
@@ -146,8 +147,8 @@ export function NetworkSection() {
           />
         </SettingRow>
         <SettingRow
-          title="Erlaubte Verbindungen"
-          description="api.hyperliquid.xyz, api.hyperliquid-testnet.xyz, das WalletConnect-Relay und für Phantom nur 127.0.0.1."
+          title={t("Erlaubte Verbindungen")}
+          description={t("api.hyperliquid.xyz, api.hyperliquid-testnet.xyz, das WalletConnect-Relay und für Phantom nur 127.0.0.1.")}
         />
       </SettingCard>
       <MainnetCard />
@@ -164,19 +165,19 @@ export function TradingSection() {
   if (!s) return null;
   return (
     <>
-      <SettingCard title="Order-Eingabe">
-        <SettingRow title="One-Click-Modus" description="Orders ohne Bestätigungsdialog senden. Die Risiko-Prüfung läuft trotzdem immer." warn={s.oneClick}>
-          <Toggle checked={s.oneClick} onChange={(v) => void save({ oneClick: v })} label="One-Click-Modus" />
+      <SettingCard title={t("Order-Eingabe")}>
+        <SettingRow title={t("One-Click-Modus")} description={t("Orders ohne Bestätigungsdialog senden. Die Risiko-Prüfung läuft trotzdem immer.")} warn={s.oneClick}>
+          <Toggle checked={s.oneClick} onChange={(v) => void save({ oneClick: v })} label={t("One-Click-Modus")} />
         </SettingRow>
-        <SettingRow title="Slippage für Market-Orders" description="Grenzpreis der IOC-Order relativ zum aktuellen Preis.">
+        <SettingRow title={t("Slippage für Market-Orders")} description={t("Grenzpreis der IOC-Order relativ zum aktuellen Preis.")}>
           <NumberInput className="w-28" value={slip} onChange={setSlip} suffix="%" />
-          <Button variant="outline" className="h-input" onClick={() => void save({ slippagePct: slip || "1" }).then(() => ok("Handel", "Slippage gespeichert"))}>
-            Speichern
+          <Button variant="outline" className="h-input" onClick={() => void save({ slippagePct: slip || "1" }).then(() => ok(t("Handel"), t("Slippage gespeichert")))}>
+            {t("Speichern")}
           </Button>
         </SettingRow>
       </SettingCard>
-      <SettingCard title="Marktdaten">
-        <SettingRow title="Orderbuch-Tiefe" description="Stufen je Seite, die der Core an die Oberfläche liefert.">
+      <SettingCard title={t("Marktdaten")}>
+        <SettingRow title={t("Orderbuch-Tiefe")} description={t("Stufen je Seite, die der Core an die Oberfläche liefert.")}>
           <Segmented
             className="w-44"
             value={String(s.bookDepth)}
@@ -185,8 +186,8 @@ export function TradingSection() {
           />
         </SettingRow>
         <SettingRow
-          title="Bildrate"
-          description="Wie oft Orderbuch, Tape und Kerze neu gezeichnet werden. 60 fps wirkt flüssiger, 30 fps spart Akku."
+          title={t("Bildrate")}
+          description={t("Wie oft Orderbuch, Tape und Kerze neu gezeichnet werden. 60 fps wirkt flüssiger, 30 fps spart Akku.")}
         >
           <Segmented
             className="w-44"
@@ -195,27 +196,27 @@ export function TradingSection() {
             options={["30", "60"].map((v) => ({ id: v, label: `${v} fps` }))}
           />
         </SettingRow>
-        <SettingRow title="Tape-Mindestgröße" description="Kleinere Trades ausblenden. Das CVD zählt sie trotzdem.">
+        <SettingRow title={t("Tape-Mindestgröße")} description={t("Kleinere Trades ausblenden. Das CVD zählt sie trotzdem.")}>
           <NumberInput className="w-32" value={tape} onChange={setTape} suffix="USD" />
-          <Button variant="outline" className="h-input" onClick={() => void save({ tapeMinUsd: tape || "0" }).then(() => ok("Handel", "Tape-Filter gespeichert"))}>
-            Speichern
+          <Button variant="outline" className="h-input" onClick={() => void save({ tapeMinUsd: tape || "0" }).then(() => ok(t("Handel"), t("Tape-Filter gespeichert")))}>
+            {t("Speichern")}
           </Button>
         </SettingRow>
       </SettingCard>
-      <SettingCard title="Absicherung">
+      <SettingCard title={t("Absicherung")}>
         <SettingRow
-          title="Dead-Man-Switch"
-          description="LTX erneuert laufend eine geplante Stornierung. Bricht die Verbindung ab, storniert Hyperliquid alle offenen Orders nach Ablauf."
+          title={t("Dead-Man-Switch")}
+          description={t("LTX erneuert laufend eine geplante Stornierung. Bricht die Verbindung ab, storniert Hyperliquid alle offenen Orders nach Ablauf.")}
         >
           {s.deadManSecs != null && <NumberInput className="w-24" value={secs} onChange={setSecs} suffix="s" />}
           <Toggle
             checked={s.deadManSecs != null}
-            label="Dead-Man-Switch"
+            label={t("Dead-Man-Switch")}
             onChange={(v) =>
               void ipc
                 .setDeadMan(v ? Math.max(10, Number(secs) || 60) : null)
                 .then((next) => useSettings.setState({ s: next }))
-                .catch((e) => fail("Dead-Man-Switch", e))
+                .catch((e) => fail(t("Dead-Man-Switch"), e))
             }
           />
         </SettingRow>
@@ -234,31 +235,31 @@ export function RiskSection() {
   const dirty = maxUsd !== s.risk.maxOrderUsd || maxLev !== String(s.risk.maxLeverage) || dev !== s.risk.maxPriceDeviationPct;
   return (
     <SettingCard
-      title="Grenzen je Order"
+      title={t("Grenzen je Order")}
       footer={
         <div className="flex items-center justify-between">
-          <span className="text-label text-muted">Gilt für jede Order, auch per Hotkey, One-Click und Chart.</span>
+          <span className="text-label text-muted">{t("Gilt für jede Order, auch per Hotkey, One-Click und Chart.")}</span>
           <Button
             variant="primary"
             disabled={!dirty}
             onClick={() =>
               void save({ risk: { maxOrderUsd: maxUsd || "0", maxLeverage: Math.max(1, Number(maxLev) || 1), maxPriceDeviationPct: dev || "1" } }).then(() =>
-                ok("Risikolimits", "Gespeichert"),
+                ok(t("Risikolimits"), t("Gespeichert")),
               )
             }
           >
-            Speichern
+            {t("Speichern")}
           </Button>
         </div>
       }
     >
-      <SettingRow title="Maximale Ordergröße" description="Summe der nicht reduzierenden Orders in USD. Schließen ist immer erlaubt.">
+      <SettingRow title={t("Maximale Ordergröße")} description={t("Summe der nicht reduzierenden Orders in USD. Schließen ist immer erlaubt.")}>
         <NumberInput className="w-36" value={maxUsd} onChange={setMaxUsd} suffix="USD" />
       </SettingRow>
-      <SettingRow title="Maximaler Hebel" description="Zusätzlich zum Maximum des Markts.">
+      <SettingRow title={t("Maximaler Hebel")} description={t("Zusätzlich zum Maximum des Markts.")}>
         <NumberInput className="w-36" value={maxLev} onChange={setMaxLev} suffix="x" />
       </SettingRow>
-      <SettingRow title="Maximale Preisabweichung" description="Wie weit ein Preis ungünstig vom Mark-Preis abweichen darf.">
+      <SettingRow title={t("Maximale Preisabweichung")} description={t("Wie weit ein Preis ungünstig vom Mark-Preis abweichen darf.")}>
         <NumberInput className="w-36" value={dev} onChange={setDev} suffix="%" />
       </SettingRow>
     </SettingCard>
@@ -272,62 +273,62 @@ export function LayoutSection() {
   if (!s) return null;
   return (
     <>
-      <SettingCard title="Vorlage">
+      <SettingCard title={t("Vorlage")}>
         <div className="grid grid-cols-5 gap-2 p-3">
           {PRESETS.map((p) => (
             <button
               key={p.id}
               onClick={() => l.applyPreset(p.id)}
-              title={p.hint}
+              title={t(p.hint)}
               className={`rounded-control border px-2 py-2 text-data ${l.preset === p.id ? "border-accent text-primary" : "border-hairline text-secondary hover:border-strong"}`}
             >
-              {p.name}
+              {t(p.name)}
             </button>
           ))}
         </div>
       </SettingCard>
-      <SettingCard title="Trade-Seite">
-        <SettingRow title="Order-Panel" description="Auf welcher Seite die Ordermaske sitzt.">
+      <SettingCard title={t("Trade-Seite")}>
+        <SettingRow title={t("Order-Panel")} description={t("Auf welcher Seite die Ordermaske sitzt.")}>
           <Segmented
             className="w-44"
             value={l.panelSide}
             onChange={(v) => l.set({ panelSide: v })}
             options={[
-              { id: "left", label: "Links" },
-              { id: "right", label: "Rechts" },
+              { id: "left", label: t("Links") },
+              { id: "right", label: t("Rechts") },
             ]}
           />
         </SettingRow>
-        <SettingRow title="Orderbuch und Trades" description="Gestapelt, als Tabs oder nebeneinander.">
+        <SettingRow title={t("Orderbuch und Trades")} description={t("Gestapelt, als Tabs oder nebeneinander.")}>
           <Segmented
             className="w-72"
             value={l.bookMode}
             onChange={(v) => l.set({ bookMode: v })}
             options={[
-              { id: "stack", label: "Gestapelt" },
+              { id: "stack", label: t("Gestapelt") },
               { id: "tabs", label: "Tabs" },
-              { id: "split", label: "Nebeneinander" },
+              { id: "split", label: t("Nebeneinander") },
             ]}
           />
         </SettingRow>
-        <SettingRow title="Orderbuch">
-          <Toggle checked={l.showBook} onChange={(v) => l.set({ showBook: v })} label="Orderbuch" />
+        <SettingRow title={t("Orderbuch")}>
+          <Toggle checked={l.showBook} onChange={(v) => l.set({ showBook: v })} label={t("Orderbuch")} />
         </SettingRow>
         <SettingRow title="Trades">
           <Toggle checked={l.showTrades} onChange={(v) => l.set({ showTrades: v })} label="Trades" />
         </SettingRow>
-        <SettingRow title="Konto-Übersicht">
-          <Toggle checked={l.showAccount} onChange={(v) => l.set({ showAccount: v })} label="Konto-Übersicht" />
+        <SettingRow title={t("Konto-Übersicht")}>
+          <Toggle checked={l.showAccount} onChange={(v) => l.set({ showAccount: v })} label={t("Konto-Übersicht")} />
         </SettingRow>
-        <SettingRow title="Positionen und Orders">
-          <Toggle checked={l.showBottom} onChange={(v) => l.set({ showBottom: v })} label="Positionen und Orders" />
+        <SettingRow title={t("Positionen und Orders")}>
+          <Toggle checked={l.showBottom} onChange={(v) => l.set({ showBottom: v })} label={t("Positionen und Orders")} />
         </SettingRow>
-        <SettingRow title="Favoriten-Leiste" description="Unter der Navigation. Ohne Favoriten zeigt sie die Top-Märkte.">
-          <Toggle checked={s.showTicker} onChange={(v) => void save({ showTicker: v })} label="Favoriten-Leiste" />
+        <SettingRow title={t("Favoriten-Leiste")} description={t("Unter der Navigation. Ohne Favoriten zeigt sie die Top-Märkte.")}>
+          <Toggle checked={s.showTicker} onChange={(v) => void save({ showTicker: v })} label={t("Favoriten-Leiste")} />
         </SettingRow>
       </SettingCard>
       <Button variant="ghost" onClick={l.reset}>
-        <RotateCcw size={14} strokeWidth={1.75} /> Layout zurücksetzen
+        <RotateCcw size={14} strokeWidth={1.75} /> {t("Layout zurücksetzen")}
       </Button>
     </>
   );
@@ -336,25 +337,25 @@ export function LayoutSection() {
 export function AppearanceSection() {
   return (
     <>
-      <SettingCard title="Sprache">
-        <SettingRow title="Sprache der App" description="Automatisch folgt der Sprache von macOS.">
+      <SettingCard title={t("Sprache")}>
+        <SettingRow title={t("Sprache der App")} description={t("Automatisch folgt der Sprache von macOS.")}>
           <LanguagePicker />
         </SettingRow>
       </SettingCard>
-      <SettingCard title="Design und Farbe">
+      <SettingCard title={t("Design und Farbe")}>
         <div className="p-4">
           <ThemePicker columns={3} />
         </div>
       </SettingCard>
-      <SettingCard title="Einführung">
-        <SettingRow title="Onboarding" description="Die Einrichtung mit Design, Layout, Wallet und Sicherheit erneut durchgehen.">
+      <SettingCard title={t("Einführung")}>
+        <SettingRow title="Onboarding" description={t("Die Einrichtung mit Design, Layout, Wallet und Sicherheit erneut durchgehen.")}>
           <Button variant="outline" onClick={() => useOnboarding.getState().set(true)}>
-            <Sparkles size={14} strokeWidth={1.75} /> Starten
+            <Sparkles size={14} strokeWidth={1.75} /> {t("Starten")}
           </Button>
         </SettingRow>
-        <SettingRow title="Geführte Tour" description="In einer Minute zeigen lassen, wo im Terminal was ist.">
+        <SettingRow title={t("Geführte Tour")} description={t("In einer Minute zeigen lassen, wo im Terminal was ist.")}>
           <Button variant="outline" onClick={() => useTour.getState().start()}>
-            <Compass size={14} strokeWidth={1.75} /> Starten
+            <Compass size={14} strokeWidth={1.75} /> {t("Starten")}
           </Button>
         </SettingRow>
       </SettingCard>
@@ -367,18 +368,18 @@ export function NotificationsSection() {
   const save = useSettings((x) => x.save);
   if (!s) return null;
   return (
-    <SettingCard title="Hinweise">
-      <SettingRow title="Ton bei Fills" description="Kurzer Ton, höher bei Kauf, tiefer bei Verkauf.">
-        <Toggle checked={s.fillSound} onChange={(v) => void save({ fillSound: v })} label="Ton bei Fills" />
+    <SettingCard title={t("Hinweise")}>
+      <SettingRow title={t("Ton bei Fills")} description={t("Kurzer Ton, höher bei Kauf, tiefer bei Verkauf.")}>
+        <Toggle checked={s.fillSound} onChange={(v) => void save({ fillSound: v })} label={t("Ton bei Fills")} />
       </SettingRow>
-      <SettingRow title="Benachrichtigung bei Fills" description="macOS-Mitteilung, auch wenn LTX im Hintergrund ist.">
-        <Toggle checked={s.fillNotify} onChange={(v) => void save({ fillNotify: v })} label="Benachrichtigung bei Fills" />
+      <SettingRow title={t("Benachrichtigung bei Fills")} description={t("macOS-Mitteilung, auch wenn LTX im Hintergrund ist.")}>
+        <Toggle checked={s.fillNotify} onChange={(v) => void save({ fillNotify: v })} label={t("Benachrichtigung bei Fills")} />
       </SettingRow>
-      <SettingRow title="Preisalarme" description="macOS-Mitteilung, wenn ein Alarm auslöst.">
-        <Toggle checked={s.alertNotify} onChange={(v) => void save({ alertNotify: v })} label="Preisalarme" />
+      <SettingRow title={t("Preisalarme")} description={t("macOS-Mitteilung, wenn ein Alarm auslöst.")}>
+        <Toggle checked={s.alertNotify} onChange={(v) => void save({ alertNotify: v })} label={t("Preisalarme")} />
       </SettingRow>
-      <SettingRow title="Neue Listings" description="Mitteilung, sobald Hyperliquid einen neuen Markt listet.">
-        <Toggle checked={s.listingNotify} onChange={(v) => void save({ listingNotify: v })} label="Neue Listings" />
+      <SettingRow title={t("Neue Listings")} description={t("Mitteilung, sobald Hyperliquid einen neuen Markt listet.")}>
+        <Toggle checked={s.listingNotify} onChange={(v) => void save({ listingNotify: v })} label={t("Neue Listings")} />
       </SettingRow>
     </SettingCard>
   );
@@ -386,18 +387,18 @@ export function NotificationsSection() {
 
 export function CacheSection() {
   return (
-    <SettingCard title="Lokale Daten">
-      <SettingRow title="Kerzen-Cache" description="Zwischengespeicherte Kerzen für schnellen Chart-Start. Wird bei Bedarf neu geladen.">
-        <Button variant="outline" onClick={() => ipc.clearCache().then(() => ok("Cache", "Kerzen-Cache geleert")).catch((e) => fail("Cache", e))}>
-          <Trash2 size={14} strokeWidth={1.75} /> Leeren
+    <SettingCard title={t("Lokale Daten")}>
+      <SettingRow title={t("Kerzen-Cache")} description={t("Zwischengespeicherte Kerzen für schnellen Chart-Start. Wird bei Bedarf neu geladen.")}>
+        <Button variant="outline" onClick={() => ipc.clearCache().then(() => ok("Cache", t("Kerzen-Cache geleert"))).catch((e) => fail("Cache", e))}>
+          <Trash2 size={14} strokeWidth={1.75} /> {t("Leeren")}
         </Button>
       </SettingRow>
-      <SettingRow title="Marktliste" description="Alle Perps und Spot-Paare jetzt neu von Hyperliquid laden.">
-        <Button variant="outline" onClick={() => ipc.refreshUniverse().then(() => ok("Märkte", "Neu geladen")).catch((e) => fail("Märkte", e))}>
-          <RefreshCw size={14} strokeWidth={1.75} /> Neu laden
+      <SettingRow title={t("Marktliste")} description={t("Alle Perps und Spot-Paare jetzt neu von Hyperliquid laden.")}>
+        <Button variant="outline" onClick={() => ipc.refreshUniverse().then(() => ok(t("Märkte"), t("Neu geladen"))).catch((e) => fail(t("Märkte"), e))}>
+          <RefreshCw size={14} strokeWidth={1.75} /> {t("Neu laden")}
         </Button>
       </SettingRow>
-      <SettingRow title="Was lokal liegt" description="Märkte, Kerzen, Favoriten, Alarme, Einstellungen und Layouts in SQLite. Keys liegen nur in der macOS-Keychain." />
+      <SettingRow title={t("Was lokal liegt")} description={t("Märkte, Kerzen, Favoriten, Alarme, Einstellungen und Layouts in SQLite. Keys liegen nur in der macOS-Keychain.")} />
     </SettingCard>
   );
 }
@@ -408,17 +409,16 @@ export function AboutSection() {
       <div className="mb-4 flex flex-col items-start gap-3 rounded-panel border border-hairline bg-panel p-5">
         <LogoFull height={28} />
         <p className="text-data leading-5 text-secondary">
-          Privates, lokales Trading-Terminal für Hyperliquid. Kein Server, keine Telemetrie. Private Keys liegen nur im Rust-Core und in der
-          macOS-Keychain.
+          {t("Privates, lokales Trading-Terminal für Hyperliquid. Kein Server, keine Telemetrie. Private Keys liegen nur im Rust-Core und in der macOS-Keychain.")}
         </p>
         <span className="rounded-full bg-elevated px-2 py-0.5 text-label tnum text-secondary">Version {__APP_VERSION__}</span>
       </div>
-      <SettingCard title="Drittkomponenten">
+      <SettingCard title={t("Drittkomponenten")}>
         <SettingRow title="TradingView Lightweight Charts™" description="Apache-2.0 · Copyright © 2025 TradingView, Inc. · https://www.tradingview.com/" />
-        <SettingRow title="Coin-Icons" description="web3icons, MIT-Lizenz" />
-        <SettingRow title="Schrift Inter" description="SIL Open Font License 1.1" />
-        <SettingRow title="Icons" description="Lucide, ISC-Lizenz" />
-        <SettingRow title="Weitere" description="Tauri, React, Zustand, Tailwind CSS, alloy, tokio, rust_decimal, resvg und andere Open-Source-Pakete" />
+        <SettingRow title={t("Coin-Icons")} description={t("web3icons, MIT-Lizenz")} />
+        <SettingRow title={t("Schrift Inter")} description="SIL Open Font License 1.1" />
+        <SettingRow title="Icons" description={t("Lucide, ISC-Lizenz")} />
+        <SettingRow title={t("Weitere")} description={t("Tauri, React, Zustand, Tailwind CSS, alloy, tokio, rust_decimal, resvg und andere Open-Source-Pakete")} />
       </SettingCard>
     </>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMarkets } from "../../stores/markets";
 import { useTrade } from "../../stores/trade";
 import { arrow, fmtCompact, fmtNum, fmtPct, signClass } from "../../lib/format";
+import { t } from "../../lib/i18n";
 import { SymbolSelector } from "./SymbolSelector";
 import { ProTools } from "./ProTools";
 
@@ -55,8 +56,8 @@ export function MarketHeader({ kind }: { kind: "perp" | "spot" }) {
       {kind === "perp" && <Stat label="Mark" value={fmtNum(ctx?.markPx)} />}
       {kind === "perp" && <Stat label="Oracle" value={fmtNum(ctx?.oraclePx)} />}
       <Stat label="24h" value={`${arrow(ctx?.changePct)}${fmtPct(ctx?.changePct)}`} className={signClass(ctx?.changePct)} />
-      <Stat label="24h Volumen" value={fmtCompact(ctx?.dayNtlVlm, "$")} />
-      {kind === "perp" && <Stat label="Open Interest" value={fmtCompact(ctx?.oiUsd, "$")} />}
+      <Stat label={t("24h Volumen")} value={fmtCompact(ctx?.dayNtlVlm, "$")} />
+      {kind === "perp" && <Stat label={t("Open Interest")} value={fmtCompact(ctx?.oiUsd, "$")} />}
       {kind === "perp" && (
         <Stat
           label="Funding / Countdown"

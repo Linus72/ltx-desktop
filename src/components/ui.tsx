@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { Inbox, X } from "lucide-react";
+import { t } from "../lib/i18n";
 
 const DEC = /^\d*\.?\d*$/;
 
@@ -54,7 +55,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumProps>(function Numbe
         />
         {suffix && <span className="shrink-0 text-label text-secondary">{suffix}</span>}
       </div>
-      {differs && <span className="text-right text-label text-warning tnum">gerundet: {rounded}</span>}
+      {differs && <span className="text-right text-label text-warning tnum">{t("gerundet: {value}", { value: rounded ?? "" })}</span>}
     </label>
   );
 });
@@ -212,7 +213,7 @@ export function Dialog({
       <div ref={box} role="dialog" aria-modal="true" aria-label={title} style={{ width }} className="flex flex-col rounded-panel border border-strong bg-elevated">
         <div className="flex h-10 items-center justify-between px-4 hairline-b">
           <span className="text-nav font-semibold">{title}</span>
-          <button onClick={onClose} aria-label="Schließen" className="text-secondary hover:text-primary">
+          <button onClick={onClose} aria-label={t("Schließen")} className="text-secondary hover:text-primary">
             <X size={16} strokeWidth={1.75} />
           </button>
         </div>
@@ -224,7 +225,7 @@ export function Dialog({
 
 export function ConfirmButton({
   children,
-  confirmLabel = "Wirklich?",
+  confirmLabel = t("Wirklich?"),
   onConfirm,
   variant = "ghost",
   className = "",

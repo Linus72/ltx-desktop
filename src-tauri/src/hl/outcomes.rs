@@ -1,3 +1,4 @@
+use crate::tr;
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -12,7 +13,11 @@ fn when(s: &str) -> String {
     if d.len() != 8 {
         return s.to_string();
     }
-    let mut out = format!("{}.{}.", &d[6..8], &d[4..6]);
+    let mut out = if crate::i18n::english() {
+        format!("{}/{}", &d[4..6], &d[6..8])
+    } else {
+        format!("{}.{}.", &d[6..8], &d[4..6])
+    };
     if t.len() == 4 && t != "0000" {
         out.push_str(&format!(" {}:{} UTC", &t[0..2], &t[2..4]));
     } else if t == "0000" {
@@ -45,12 +50,12 @@ fn question_title(q: &Value) -> String {
     let f = fields(desc(q));
     match template(q) {
         "sportsContestResult" => format!("{} – {}", f.get("participantA").unwrap_or(&"?"), f.get("participantB").unwrap_or(&"?")),
-        "sportsTournamentWinner" => f.get("competition").map(|c| c.to_string()).unwrap_or_else(|| "Turnier".into()),
-        "policyRateDecision" => format!("Zinsentscheid {}", f.get("decisionLabel").unwrap_or(&"")).trim().to_string(),
+        "sportsTournamentWinner" => f.get("competition").map(|c| c.to_string()).unwrap_or_else(|| tr!("Turnier")),
+        "policyRateDecision" => tr!("Zinsentscheid {}", f.get("decisionLabel").unwrap_or(&"")).trim().to_string(),
         "Recurring" => {
             let a = asset(&f);
             match f.get("expiry") {
-                Some(e) => format!("{a} am {}", when(e)),
+                Some(e) => tr!("{} am {}", a, when(e)),
                 None => a,
             }
         }
@@ -62,9 +67,9 @@ fn bucket(q: &Value, index: usize) -> Option<String> {
     let f = fields(desc(q));
     let t: Vec<&str> = f.get("priceThresholds")?.split(',').collect();
     Some(if index == 0 {
-        format!("unter {}", t[0])
+        tr!("unter {}", t[0])
     } else if index >= t.len() {
-        format!("über {}", t[t.len() - 1])
+        tr!("über {}", t[t.len() - 1])
     } else {
         format!("{}–{}", t[index - 1], t[index])
     })
@@ -73,8 +78,8 @@ fn bucket(q: &Value, index: usize) -> Option<String> {
 fn clean_side(s: &str) -> String {
     let s = s.trim_start_matches("template:");
     match s {
-        "Yes" => "Ja".into(),
-        "No" => "Nein".into(),
+        "Yes" => tr!("Ja"),
+        "No" => tr!("Nein"),
         _ => s.to_string(),
     }
 }
@@ -90,30 +95,30 @@ pub fn label(o: &Value, q: Option<&Value>) -> (String, String) {
     let qt = q.map(question_title);
     let get = |k: &str| f.get(k).copied().unwrap_or("?");
     let (title, side) = match template(o) {
-        "priceTouch" => (format!("{} erreicht {} bis {}", asset(&f), get("target"), when(get("time"))), "Ja".into()),
+        "priceTouch" => (tr!("{} erreicht {} bis {}", asset(&f), get("target"), when(get("time"))), tr!("Ja")),
         "binaryPrice" | "binaryPriceExternal" => {
-            (format!("{} über {} am {}", asset(&f), get("threshold"), when(get("time"))), "Ja".into())
+            (tr!("{} über {} am {}", asset(&f), get("threshold"), when(get("time"))), tr!("Ja"))
         }
-        "scalarPrice" => (format!("{} {}–{} am {}", asset(&f), get("low"), get("high"), when(get("time"))), "Long".into()),
+        "scalarPrice" => (tr!("{} {}–{} am {}", asset(&f), get("low"), get("high"), when(get("time"))), "Long".into()),
         "Recurring" if f.get("class") == Some(&"priceBinary") => {
-            (format!("{} über {} am {}", asset(&f), get("targetPrice"), when(get("expiry"))), "Ja".into())
+            (tr!("{} über {} am {}", asset(&f), get("targetPrice"), when(get("expiry"))), tr!("Ja"))
         }
         "Recurring Named Outcome" => {
             let idx = f.get("index").and_then(|i| i.parse().ok()).unwrap_or(0);
-            let b = q.and_then(|q| bucket(q, idx)).unwrap_or_else(|| format!("Bereich {}", idx + 1));
-            (qt.clone().unwrap_or_else(|| "Preisbereich".into()), b)
+            let b = q.and_then(|q| bucket(q, idx)).unwrap_or_else(|| tr!("Bereich {}", idx + 1));
+            (qt.clone().unwrap_or_else(|| tr!("Preisbereich")), b)
         }
         "sportsContestWinner" => {
             let (a, b) = (get("participantA"), get("participantB"));
-            (format!("{a} – {b}"), format!("Sieg {a}"))
+            (format!("{a} – {b}"), tr!("Sieg {}", a))
         }
-        "sportsContestParticipant2" => (qt.clone().unwrap_or_default(), format!("Sieg {}", get("participant"))),
-        "sportsContestDraw2" => (qt.clone().unwrap_or_default(), "Unentschieden".into()),
-        "sportsTournamentParticipant" => (qt.clone().unwrap_or_else(|| "Turnier".into()), get("participant").to_string()),
-        "policyRateDecrease" => (qt.clone().unwrap_or_else(|| "Zinsentscheid".into()), "Senkung".into()),
-        "policyRateIncrease" => (qt.clone().unwrap_or_else(|| "Zinsentscheid".into()), "Erhöhung".into()),
-        "policyRateNoChange" => (qt.clone().unwrap_or_else(|| "Zinsentscheid".into()), "Keine Änderung".into()),
-        "template fallback" | "Recurring Fallback" => (qt.clone().unwrap_or_else(|| "Outcome".into()), "Sonstiges".into()),
+        "sportsContestParticipant2" => (qt.clone().unwrap_or_default(), tr!("Sieg {}", get("participant"))),
+        "sportsContestDraw2" => (qt.clone().unwrap_or_default(), tr!("Unentschieden")),
+        "sportsTournamentParticipant" => (qt.clone().unwrap_or_else(|| tr!("Turnier")), get("participant").to_string()),
+        "policyRateDecrease" => (qt.clone().unwrap_or_else(|| tr!("Zinsentscheid")), tr!("Senkung")),
+        "policyRateIncrease" => (qt.clone().unwrap_or_else(|| tr!("Zinsentscheid")), tr!("Erhöhung")),
+        "policyRateNoChange" => (qt.clone().unwrap_or_else(|| tr!("Zinsentscheid")), tr!("Keine Änderung")),
+        "template fallback" | "Recurring Fallback" => (qt.clone().unwrap_or_else(|| "Outcome".into()), tr!("Sonstiges")),
         other => {
             let t = f.get("shortName").map(|s| s.to_string()).unwrap_or_else(|| other.to_string());
             (t, clean_side(side0))

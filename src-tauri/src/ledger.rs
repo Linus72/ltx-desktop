@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::error::{AppError, Result};
 use crate::network::Network;
 use alloy::dyn_abi::TypedData;
@@ -36,10 +37,10 @@ fn transport_text(e: &Transport) -> String {
         Transport::BadRetcode(code) => status_text(*code as u16),
         Transport::UnknownAPDUCode(code) => status_text(*code),
         Transport::NativeTransportError(NativeTransportError::DeviceNotFound) => {
-            "Kein Ledger gefunden. Per USB anschließen, entsperren und die Ethereum-App öffnen.".into()
+            tr!("Kein Ledger gefunden. Per USB anschließen, entsperren und die Ethereum-App öffnen.")
         }
         Transport::NativeTransportError(NativeTransportError::CantOpen(_)) => {
-            "Der Ledger ist belegt. Bitte Ledger Wallet (Ledger Live) schließen und erneut versuchen.".into()
+            tr!("Der Ledger ist belegt. Bitte Ledger Wallet (Ledger Live) schließen und erneut versuchen.")
         }
         other => format!("Ledger: {other}"),
     }
@@ -47,18 +48,18 @@ fn transport_text(e: &Transport) -> String {
 
 fn status_text(code: u16) -> String {
     match code {
-        0x6985 => "Auf dem Ledger abgelehnt.".into(),
-        0x6a80 => "Der Ledger lehnt die Signatur ab. In der Ethereum-App unter Einstellungen „Blind signing“ einschalten und erneut versuchen.".into(),
-        0x5515 | 0x6804 | 0x6982 | 0x6b0c => "Der Ledger ist gesperrt. Bitte entsperren und die Ethereum-App öffnen.".into(),
-        0x6d00 | 0x6e00 | 0x6e01 | 0x6511 | 0x6d02 => "Bitte auf dem Ledger die Ethereum-App öffnen.".into(),
-        c => format!("Ledger meldet Fehler {c:#06x}. Ethereum-App öffnen und erneut versuchen."),
+        0x6985 => tr!("Auf dem Ledger abgelehnt."),
+        0x6a80 => tr!("Der Ledger lehnt die Signatur ab. In der Ethereum-App unter Einstellungen „Blind signing“ einschalten und erneut versuchen."),
+        0x5515 | 0x6804 | 0x6982 | 0x6b0c => tr!("Der Ledger ist gesperrt. Bitte entsperren und die Ethereum-App öffnen."),
+        0x6d00 | 0x6e00 | 0x6e01 | 0x6511 | 0x6d02 => tr!("Bitte auf dem Ledger die Ethereum-App öffnen."),
+        c => tr!("Ledger meldet Fehler {}. Ethereum-App öffnen und erneut versuchen.", format!("{c:#06x}")),
     }
 }
 
 fn ledger_text(e: &LedgerError) -> String {
     match e {
         LedgerError::LedgerError(t) => transport_text(t),
-        LedgerError::UnsupportedAppVersion(v) => format!("Bitte die Ethereum-App auf dem Ledger aktualisieren (mindestens {v})."),
+        LedgerError::UnsupportedAppVersion(v) => tr!("Bitte die Ethereum-App auf dem Ledger aktualisieren (mindestens {}).", v),
         other => format!("Ledger: {other}"),
     }
 }
@@ -119,12 +120,12 @@ pub async fn deposit(signer: &LedgerSigner, rpc: &crate::arbitrum::Rpc, dep: &cr
     let from = format!("{from_addr:#x}");
     let chain = rpc.chain_id().await?;
     if chain != dep.chain_id {
-        return Err(AppError::Other(format!("Arbitrum-RPC meldet Chain {chain}, erwartet {}", dep.chain_id)));
+        return Err(AppError::Other(tr!("Arbitrum-RPC meldet Chain {}, erwartet {}", chain, dep.chain_id)));
     }
     let usdc = rpc.token_balance(&dep.to, &from).await?;
     if usdc < units {
         let have = Decimal::from(usdc.min(u64::MAX as u128) as u64) / Decimal::from(1_000_000u64);
-        return Err(AppError::Invalid(format!("Zu wenig USDC auf Arbitrum: {} USDC an {from}", have.normalize())));
+        return Err(AppError::Invalid(tr!("Zu wenig USDC auf Arbitrum: {} USDC an {}", have.normalize(), from)));
     }
     let gas = rpc.estimate_gas(&from, &dep.to, &dep.data).await? * 12 / 10 + 5_000;
     let prio = rpc.priority_fee().await;
@@ -132,13 +133,14 @@ pub async fn deposit(signer: &LedgerSigner, rpc: &crate::arbitrum::Rpc, dep: &cr
     let cost = u128::from(gas) * max_fee;
     if rpc.eth_balance(&from).await? < cost {
         let eth = Decimal::from(cost.min(u64::MAX as u128) as u64) / Decimal::from(1_000_000_000_000_000_000u64);
-        return Err(AppError::Invalid(format!(
-            "Zu wenig ETH auf Arbitrum für die Netzwerkgebühr (bis zu {} ETH). Bitte etwas ETH auf Arbitrum an {from} senden.",
-            eth.round_dp(6).normalize()
+        return Err(AppError::Invalid(tr!(
+            "Zu wenig ETH auf Arbitrum für die Netzwerkgebühr (bis zu {} ETH). Bitte etwas ETH auf Arbitrum an {} senden.",
+            eth.round_dp(6).normalize(),
+            from
         )));
     }
-    let to = dep.to.parse().map_err(|_| AppError::Other("USDC-Adresse ungültig".into()))?;
-    let input = hex::decode(dep.data.trim_start_matches("0x")).map_err(|_| AppError::Other("Transaktionsdaten ungültig".into()))?;
+    let to = dep.to.parse().map_err(|_| AppError::Other(tr!("USDC-Adresse ungültig")))?;
+    let input = hex::decode(dep.data.trim_start_matches("0x")).map_err(|_| AppError::Other(tr!("Transaktionsdaten ungültig")))?;
     let mut tx = TxEip1559 {
         chain_id: chain,
         nonce: rpc.nonce(&from).await?,
@@ -155,7 +157,7 @@ pub async fn deposit(signer: &LedgerSigner, rpc: &crate::arbitrum::Rpc, dep: &cr
         .recover_address_from_prehash(&tx.signature_hash())
         .map_err(|e| AppError::Signing(e.to_string()))?;
     if who != from_addr {
-        return Err(AppError::Signing("Ledger-Signatur passt nicht zur Adresse".into()));
+        return Err(AppError::Signing(tr!("Ledger-Signatur passt nicht zur Adresse")));
     }
     let env: TxEnvelope = tx.into_signed(sig).into();
     let hash = rpc.send_raw(&format!("0x{}", hex::encode(env.encoded_2718()))).await?;
@@ -164,7 +166,7 @@ pub async fn deposit(signer: &LedgerSigner, rpc: &crate::arbitrum::Rpc, dep: &cr
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         match rpc.receipt_status(&hash).await? {
             Some(true) => return Ok(hash),
-            Some(false) => return Err(AppError::Other(format!("Einzahlung auf Arbitrum fehlgeschlagen (Tx {hash})"))),
+            Some(false) => return Err(AppError::Other(tr!("Einzahlung auf Arbitrum fehlgeschlagen (Tx {})", hash))),
             None => {}
         }
     }

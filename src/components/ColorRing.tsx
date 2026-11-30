@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isHex } from "../lib/themes";
+import { t } from "../lib/i18n";
 
 type Hsv = [number, number, number];
 
@@ -127,7 +128,7 @@ export function ColorRing({
         onPointerUp={onUp}
         onPointerCancel={onUp}
         role="application"
-        aria-label="Farbring: außen Farbton, innen Sättigung und Helligkeit"
+        aria-label={t("Farbring: außen Farbton, innen Sättigung und Helligkeit")}
       >
         <div
           className="absolute inset-0 cursor-pointer rounded-full"
@@ -173,7 +174,7 @@ export function ColorRing({
             } else setText(hex);
           }}
           spellCheck={false}
-          aria-label="Hex-Farbwert"
+          aria-label={t("Hex-Farbwert")}
           className="h-input w-24 rounded-control border border-hairline bg-base px-2 text-data uppercase tnum text-primary outline-none focus:border-accent"
         />
       </div>

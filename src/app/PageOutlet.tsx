@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { useNav, type PageId } from "../stores/nav";
 import { TradePage } from "../pages/TradePage";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { t } from "../lib/i18n";
 
 const MarketsPage = lazy(() => import("../pages/MarketsPage").then((m) => ({ default: m.MarketsPage })));
 const PortfolioPage = lazy(() => import("../pages/PortfolioPage").then((m) => ({ default: m.PortfolioPage })));
@@ -32,8 +33,8 @@ const pages: Record<PageId, () => ReactNode> = {
 export function PageOutlet() {
   const page = useNav((s) => s.page);
   return (
-    <Suspense fallback={<div className="flex h-full items-center justify-center text-data text-muted">Lade…</div>}>
-      <ErrorBoundary key={page} label="Diese Seite">
+    <Suspense fallback={<div className="flex h-full items-center justify-center text-data text-muted">{t("Lade…")}</div>}>
+      <ErrorBoundary key={page} label={t("Diese Seite")}>
         {pages[page]()}
       </ErrorBoundary>
     </Suspense>

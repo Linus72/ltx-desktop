@@ -1,3 +1,4 @@
+use crate::tr;
 use super::parse;
 use crate::error::Result;
 use crate::hl::wire::dec;
@@ -82,7 +83,7 @@ pub async fn ledger(hl: &Hyperliquid, user: &str, start: i64, end: i64) -> Resul
                     d.get("token").and_then(|x| x.as_str()).unwrap_or(""),
                     d.get("destination").and_then(|x| x.as_str()).unwrap_or("")
                 ),
-                "withdraw" => format!("Gebühr {}", d.get("fee").and_then(|x| x.as_str()).unwrap_or("0")),
+                "withdraw" => tr!("Gebühr {}", d.get("fee").and_then(|x| x.as_str()).unwrap_or("0")),
                 "vaultDeposit" | "vaultWithdraw" | "vaultCreate" | "vaultDistribution" => {
                     d.get("vault").and_then(|x| x.as_str()).unwrap_or("").to_string()
                 }

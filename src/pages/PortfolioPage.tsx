@@ -7,12 +7,13 @@ import { T, alpha } from "../lib/theme";
 import { useAccount } from "../stores/account";
 import { BalancesTable, PositionsTable } from "../components/trade/AccountTables";
 import { Empty, Row, Segmented } from "../components/ui";
+import { t } from "../lib/i18n";
 
 const PERIODS = [
   { id: "day", label: "24h" },
   { id: "week", label: "7T" },
   { id: "month", label: "30T" },
-  { id: "allTime", label: "Gesamt" },
+  { id: "allTime", label: "Gesamt||range" },
 ] as const;
 type PeriodId = (typeof PERIODS)[number]["id"];
 
@@ -77,7 +78,7 @@ export function PortfolioPage() {
     };
   }, [user]);
 
-  if (!snap.active) return <Empty>Kein Konto verbunden</Empty>;
+  if (!snap.active) return <Empty>{t("Kein Konto verbunden")}</Empty>;
   const sm = snap.summary;
   const key = perpOnly ? `perp${period[0]!.toUpperCase()}${period.slice(1)}` : period;
   const data = periods.find((p) => p.name === key);
@@ -87,12 +88,12 @@ export function PortfolioPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-px overflow-y-auto bg-hairline">
       <div className="flex gap-px">
-        <Card label="Kontowert gesamt" value={`$${fmtNum(sm.totalValue, 2)}`} />
+        <Card label={t("Kontowert gesamt")} value={`$${fmtNum(sm.totalValue, 2)}`} />
         <Card label="Perps" value={`$${fmtNum(sm.perpValue, 2)}`} />
         <Card label="Spot" value={`$${fmtNum(sm.spotValue, 2)}`} />
-        <Card label="Unrealisierter PnL" value={fmtNum(sm.unrealizedPnl, 2)} className={signClass(sm.unrealizedPnl)} />
-        <Card label="Margin-Auslastung" value={sm.marginUsagePct != null ? fmtPct(sm.marginUsagePct, 2, false) : "–"} />
-        <Card label="Auszahlbar" value={`$${fmtNum(sm.withdrawable, 2)}`} />
+        <Card label={t("Unrealisierter PnL")} value={fmtNum(sm.unrealizedPnl, 2)} className={signClass(sm.unrealizedPnl)} />
+        <Card label={t("Margin-Auslastung")} value={sm.marginUsagePct != null ? fmtPct(sm.marginUsagePct, 2, false) : "–"} />
+        <Card label={t("Auszahlbar")} value={`$${fmtNum(sm.withdrawable, 2)}`} />
       </div>
       <div className="flex h-80 shrink-0 gap-px">
         <div className="flex min-w-0 flex-1 flex-col bg-panel">
@@ -101,7 +102,7 @@ export function PortfolioPage() {
               className="w-64"
               value={period}
               onChange={setPeriod}
-              options={PERIODS.map((p) => ({ id: p.id, label: p.label }))}
+              options={PERIODS.map((p) => ({ id: p.id, label: t(p.label) }))}
             />
             <Segmented
               className="w-44"
@@ -109,7 +110,7 @@ export function PortfolioPage() {
               onChange={setMetric}
               options={[
                 { id: "pnl", label: "PnL" },
-                { id: "value", label: "Kontowert" },
+                { id: "value", label: t("Kontowert") },
               ]}
             />
             <Segmented
@@ -117,8 +118,8 @@ export function PortfolioPage() {
               value={perpOnly ? "perp" : "all"}
               onChange={(v) => setPerpOnly(v === "perp")}
               options={[
-                { id: "all", label: "Gesamt" },
-                { id: "perp", label: "Nur Perps" },
+                { id: "all", label: t("Gesamt||range") },
+                { id: "perp", label: t("Nur Perps") },
               ]}
             />
             <span className={`ml-auto text-nav tnum ${signClass(pnlNow)}`}>PnL {fmtNum(pnlNow, 2)}</span>
@@ -128,31 +129,31 @@ export function PortfolioPage() {
           </div>
         </div>
         <div className="flex w-72 flex-col gap-2 bg-panel p-3">
-          <span className="text-data text-primary">Gebührenstufe</span>
+          <span className="text-data text-primary">{t("Gebührenstufe")}</span>
           {fees ? (
             <>
               <Row label="Perp Taker" value={`${fmtNum(String(Number(fees.taker) * 10000), 2)} bp`} />
               <Row label="Perp Maker" value={`${fmtNum(String(Number(fees.maker) * 10000), 2)} bp`} />
               <Row label="Spot Taker" value={`${fmtNum(String(Number(fees.spotTaker) * 10000), 2)} bp`} />
               <Row label="Spot Maker" value={`${fmtNum(String(Number(fees.spotMaker) * 10000), 2)} bp`} />
-              <Row label="Volumen 14 Tage" value={`$${fmtNum(fees.volume14d, 0)}`} />
+              <Row label={t("Volumen 14 Tage")} value={`$${fmtNum(fees.volume14d, 0)}`} />
             </>
           ) : (
-            <span className="text-data text-muted">Lade…</span>
+            <span className="text-data text-muted">{t("Lade…")}</span>
           )}
           <span className="mt-2 text-data text-primary">Margin</span>
           {snap.margins.map((m) => (
             <Row key={m.dex || "main"} label={m.dex || "Hyperliquid"} value={`$${fmtNum(m.accountValue, 2)} / ${fmtNum(m.marginUsed, 2)}`} />
           ))}
-          {data && <Row label="Volumen im Zeitraum" value={`$${fmtNum(data.volume, 0)}`} />}
+          {data && <Row label={t("Volumen im Zeitraum")} value={`$${fmtNum(data.volume, 0)}`} />}
         </div>
       </div>
       <div className="flex min-h-64 flex-col bg-panel">
-        <div className="flex h-8 items-center px-3 text-data hairline-b">Positionen</div>
+        <div className="flex h-8 items-center px-3 text-data hairline-b">{t("Positionen")}</div>
         <PositionsTable />
       </div>
       <div className="flex min-h-48 flex-col bg-panel">
-        <div className="flex h-8 items-center px-3 text-data hairline-b">Spot-Guthaben</div>
+        <div className="flex h-8 items-center px-3 text-data hairline-b">{t("Spot-Guthaben")}</div>
         <BalancesTable />
       </div>
     </div>

@@ -7,6 +7,7 @@ import { useAccount } from "../stores/account";
 import { ipc } from "../lib/ipc";
 import { act } from "../lib/actions";
 import { buildDraft } from "../components/trade/draft";
+import { t } from "../lib/i18n";
 
 export const ACTION_LABELS: Record<string, string> = {
   palette: "Befehlspalette",
@@ -64,10 +65,10 @@ function run(action: string) {
     const f = useOrderForm.getState();
     const pv = side === "buy" ? f.previews.buy : f.previews.sell;
     if (!pv || pv.errors.length) return;
-    void act("Order (Hotkey)", () => ipc.placeOrder(buildDraft(f, marketId, side)));
+    void act(t("Order (Hotkey)"), () => ipc.placeOrder(buildDraft(f, marketId, side)));
   }
-  if (action === "order.cancelAll") void act("Storno (Hotkey)", () => ipc.cancelAll(marketId));
-  if (action === "order.closePosition") void act("Schließen (Hotkey)", () => ipc.closePosition(marketId, "100"));
+  if (action === "order.cancelAll") void act(t("Storno (Hotkey)"), () => ipc.cancelAll(marketId));
+  if (action === "order.closePosition") void act(t("Schließen (Hotkey)"), () => ipc.closePosition(marketId, "100"));
 }
 
 export function runAction(action: string) {

@@ -1,3 +1,4 @@
+use crate::tr;
 use super::signing::Sig;
 use crate::error::{AppError, Result};
 use crate::network::Network;
@@ -48,7 +49,7 @@ impl ExchangeApi {
                     tracing::warn!("Keine Antwort über WebSocket, sende identisch per HTTPS");
                     return match self.send_http(&body).await {
                         Err(AppError::Exchange(m)) if m.to_lowercase().contains("nonce") => Err(AppError::Exchange(
-                            "Status unklar: Die Aktion wurde vermutlich bereits über den WebSocket verarbeitet. Bitte offene Orders prüfen.".into(),
+                            tr!("Status unklar: Die Aktion wurde vermutlich bereits über den WebSocket verarbeitet. Bitte offene Orders prüfen."),
                         )),
                         r => r.map(|v| (v, false)),
                     };
@@ -61,7 +62,7 @@ impl ExchangeApi {
     fn parse_ws(resp: Value) -> Result<Value> {
         let payload = resp.get("payload").cloned().unwrap_or(Value::Null);
         if resp.get("type").and_then(|t| t.as_str()) == Some("error") {
-            return Err(AppError::Exchange(humanize(payload.as_str().unwrap_or("Unbekannter Fehler"))));
+            return Err(AppError::Exchange(humanize(payload.as_str().unwrap_or(crate::i18n::text("Unbekannter Fehler")))));
         }
         match payload.get("status").and_then(|s| s.as_str()) {
             Some("ok") => Ok(payload.get("response").cloned().unwrap_or(Value::Null)),
@@ -92,29 +93,29 @@ impl ExchangeApi {
 pub fn humanize(msg: &str) -> String {
     let m = msg.to_lowercase();
     let hint = if m.contains("insufficient margin") || m.contains("perpmargin") {
-        "Nicht genug Margin für diese Order."
+        tr!("Nicht genug Margin für diese Order.")
     } else if m.contains("reduce only") || m.contains("reduceonly") {
-        "Reduce-only: Die Order würde die Position vergrößern oder es gibt keine Position."
+        tr!("Reduce-only: Die Order würde die Position vergrößern oder es gibt keine Position.")
     } else if m.contains("tick") {
-        "Preis passt nicht zur Tick-Größe."
+        tr!("Preis passt nicht zur Tick-Größe.")
     } else if m.contains("minimum value") || m.contains("mintradentl") {
-        "Order unter dem Mindestwert von 10 USD."
+        tr!("Order unter dem Mindestwert von 10 USD.")
     } else if m.contains("post only") || m.contains("alo") {
-        "Post-only-Order hätte sofort ausgeführt."
+        tr!("Post-only-Order hätte sofort ausgeführt.")
     } else if m.contains("could not immediately match") || m.contains("ioc") {
-        "Keine sofortige Ausführung möglich (IOC/Market ohne Liquidität)."
+        tr!("Keine sofortige Ausführung möglich (IOC/Market ohne Liquidität).")
     } else if m.contains("does not exist") && m.contains("user") || m.contains("must deposit") {
-        "Diese Adresse hat auf Hyperliquid noch kein Guthaben. Zuerst mindestens 5 USDC einzahlen, dann erneut verbinden."
+        tr!("Diese Adresse hat auf Hyperliquid noch kein Guthaben. Zuerst mindestens 5 USDC einzahlen, dann erneut verbinden.")
     } else if m.contains("nonce") {
-        "Nonce ungültig. Systemzeit prüfen."
+        tr!("Nonce ungültig. Systemzeit prüfen.")
     } else if m.contains("open interest") {
-        "Open-Interest-Grenze des Markts erreicht."
+        tr!("Open-Interest-Grenze des Markts erreicht.")
     } else if m.contains("leverage") {
-        "Hebel nicht zulässig."
+        tr!("Hebel nicht zulässig.")
     } else if m.contains("api wallet") || m.contains("agent") {
-        "API-Wallet nicht (mehr) freigegeben."
+        tr!("API-Wallet nicht (mehr) freigegeben.")
     } else {
-        ""
+        String::new()
     };
     if hint.is_empty() {
         msg.to_string()

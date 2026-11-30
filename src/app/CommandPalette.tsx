@@ -8,6 +8,7 @@ import { useAccount } from "../stores/account";
 import { ipc } from "../lib/ipc";
 import { act } from "../lib/actions";
 import { registerAction } from "./hotkeys";
+import { t } from "../lib/i18n";
 
 interface Item {
   id: string;
@@ -39,12 +40,12 @@ export function CommandPalette() {
 
   const items = useMemo<Item[]>(() => {
     const needle = q.trim().toLowerCase();
-    const pages: Item[] = PAGES.map((p) => ({ id: `page:${p.id}`, group: "Seite", label: p.label, run: () => go(p.id) }));
+    const pages: Item[] = PAGES.map((p) => ({ id: `page:${p.id}`, group: "Seite", label: t(p.label), run: () => go(p.id) }));
     const actions: Item[] = [
-      { id: "a:cancel", group: "Aktion", label: "Alle Orders stornieren", run: () => void act("Storno", () => ipc.cancelAll(null)) },
-      { id: "a:kill", group: "Aktion", label: "Kill-Switch öffnen (Kopfzeile)", run: () => go("perps") },
-      { id: "a:refresh", group: "Aktion", label: "Märkte neu laden", run: () => void ipc.refreshUniverse().then(() => useMarkets.getState().reload()) },
-      { id: "a:wallet", group: "Aktion", label: "Wallet verbinden", run: () => go("settings") },
+      { id: "a:cancel", group: "Aktion", label: t("Alle Orders stornieren"), run: () => void act(t("Storno"), () => ipc.cancelAll(null)) },
+      { id: "a:kill", group: "Aktion", label: t("Kill-Switch öffnen (Kopfzeile)"), run: () => go("perps") },
+      { id: "a:refresh", group: "Aktion", label: t("Märkte neu laden"), run: () => void ipc.refreshUniverse().then(() => useMarkets.getState().reload()) },
+      { id: "a:wallet", group: "Aktion", label: t("Wallet verbinden"), run: () => go("settings") },
     ].filter((a) => canTrade || !a.id.startsWith("a:cancel")) as Item[];
     const syms: Item[] = markets
       .filter((m) => !m.delisted)
@@ -74,7 +75,7 @@ export function CommandPalette() {
   };
   return (
     <div className="fixed inset-0 z-[150] flex justify-center bg-base/60 pt-24" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-      <div role="dialog" aria-label="Befehlspalette" className="flex h-fit max-h-[480px] w-[560px] flex-col rounded-panel border border-strong bg-elevated">
+      <div role="dialog" aria-label={t("Befehlspalette")} className="flex h-fit max-h-[480px] w-[560px] flex-col rounded-panel border border-strong bg-elevated">
         <div className="flex items-center gap-2 px-3 py-2 hairline-b">
           <Search size={16} strokeWidth={1.75} className="text-muted" />
           <input
@@ -94,7 +95,7 @@ export function CommandPalette() {
                 setCursor((c) => Math.max(0, c - 1));
               } else if (e.key === "Enter") choose(items[cursor]);
             }}
-            placeholder="Symbol, Seite oder Aktion"
+            placeholder={t("Symbol, Seite oder Aktion")}
             className="h-8 flex-1 bg-transparent text-input outline-none placeholder:text-muted"
           />
           <span className="text-label text-muted">esc</span>
@@ -109,13 +110,13 @@ export function CommandPalette() {
               onClick={() => choose(it)}
               className={`flex h-row w-full items-center gap-3 px-3 text-data ${i === cursor ? "bg-hover text-primary" : "text-secondary"}`}
             >
-              <span className="w-12 text-label text-muted">{it.group}</span>
+              <span className="w-12 text-label text-muted">{t(`${it.group}||palette`)}</span>
               {it.coin && <CoinIcon symbol={it.coin} size={16} />}
               <span className="flex-1 text-left">{it.label}</span>
               {it.hint && <span className="text-label text-muted">{it.hint}</span>}
             </button>
           ))}
-          {items.length === 0 && <div className="p-4 text-center text-data text-muted">Nichts gefunden</div>}
+          {items.length === 0 && <div className="p-4 text-center text-data text-muted">{t("Nichts gefunden")}</div>}
         </div>
       </div>
     </div>

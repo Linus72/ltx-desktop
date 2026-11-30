@@ -1,3 +1,4 @@
+use crate::tr;
 use super::preview::{self, slippage_px, Inputs};
 use super::{guard, rules};
 use crate::types::TradeIntent;
@@ -115,8 +116,8 @@ pub fn inputs<'a>(env: &'a Env<'a>, m: &'a Market, side: Side, snap: &'a Account
 fn build(m: &Market, d: &OrderDraft, p: &OrderPreview) -> Result<(Vec<Value>, &'static str)> {
     let is_buy = d.side.is_buy();
     let a = m.asset_id;
-    let sz = p.sz.ok_or_else(|| AppError::Invalid("Größe fehlt".into()))?;
-    let need = |x: Option<Decimal>, what: &str| x.ok_or_else(|| AppError::Invalid(format!("{what} fehlt")));
+    let sz = p.sz.ok_or_else(|| AppError::Invalid(tr!("Größe fehlt")))?;
+    let need = |x: Option<Decimal>, what: &'static str| x.ok_or_else(|| AppError::Invalid(tr!("{} fehlt", crate::i18n::text(what))));
     let mut orders = Vec::new();
     match d.kind {
         OrderKind::Market => orders.push(wire(a, is_buy, need(p.px, "Preis")?, sz, d.reduce_only, limit_t(Tif::Ioc))),
@@ -137,7 +138,7 @@ fn build(m: &Market, d: &OrderDraft, p: &OrderPreview) -> Result<(Vec<Value>, &'
             }
             return Ok((orders, "na"));
         }
-        OrderKind::Twap => return Err(AppError::Invalid("TWAP wird separat gesendet".into())),
+        OrderKind::Twap => return Err(AppError::Invalid(tr!("TWAP wird separat gesendet"))),
     }
     let mut grouping = "na";
     if m.kind == MarketKind::Perp && !d.kind.is_trigger() && (p.tp.is_some() || p.sl.is_some()) {
@@ -163,7 +164,7 @@ pub struct Sent {
 pub async fn send_l1(hl: &Hyperliquid, acc: &AccountManager, action: Value) -> Result<Sent> {
     let started = std::time::Instant::now();
     if hl.network().is_mainnet() && !crate::network::mainnet_unlocked() {
-        return Err(AppError::NotPermitted("Mainnet ist noch nicht freigeschaltet".into()));
+        return Err(AppError::NotPermitted(tr!("Mainnet ist noch nicht freigeschaltet")));
     }
     let (signer, vault, nonces, _) = acc.trading_ctx()?;
     let nonce = nonces.next();
@@ -213,10 +214,10 @@ fn parse_statuses(sent: &Sent) -> OrderResult {
         let filled = statuses.iter().filter(|s| matches!(s, OrderStatusView::Filled { .. })).count();
         let resting = statuses.iter().filter(|s| matches!(s, OrderStatusView::Resting { .. })).count();
         match (filled, resting) {
-            (0, 0) => "Gesendet".into(),
-            (f, 0) => format!("{f} ausgeführt"),
-            (0, r) => format!("{r} im Buch"),
-            (f, r) => format!("{f} ausgeführt, {r} im Buch"),
+            (0, 0) => tr!("Gesendet"),
+            (f, 0) => tr!("{} ausgeführt", f),
+            (0, r) => tr!("{} im Buch", r),
+            (f, r) => tr!("{} ausgeführt, {} im Buch", f, r),
         }
     } else {
         errors.join("; ")
@@ -293,11 +294,11 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<OrderResult> {
         }
     };
     if d.kind == OrderKind::Twap {
-        let tw = d.twap.as_ref().ok_or_else(|| AppError::Invalid("TWAP-Parameter fehlen".into()))?;
+        let tw = d.twap.as_ref().ok_or_else(|| AppError::Invalid(tr!("TWAP-Parameter fehlen")))?;
         if !(5..=10080).contains(&tw.minutes) {
-            return Err(AppError::Invalid("TWAP-Dauer 5 Minuten bis 7 Tage".into()));
+            return Err(AppError::Invalid(tr!("TWAP-Dauer 5 Minuten bis 7 Tage")));
         }
-        let sz = p.sz.ok_or_else(|| AppError::Invalid("Größe fehlt".into()))?;
+        let sz = p.sz.ok_or_else(|| AppError::Invalid(tr!("Größe fehlt")))?;
         let action = json!({
             "type": "twapOrder",
             "twap": { "a": m.asset_id, "b": d.side.is_buy(), "s": to_wire(sz), "r": d.reduce_only, "m": tw.minutes, "t": tw.randomize }
@@ -317,7 +318,7 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<OrderResult> {
 }
 
 fn find_order(snap: &AccountSnapshot, oid: u64) -> Result<OpenOrder> {
-    snap.open_orders.iter().find(|o| o.oid == oid).cloned().ok_or_else(|| AppError::Invalid("Order nicht gefunden".into()))
+    snap.open_orders.iter().find(|o| o.oid == oid).cloned().ok_or_else(|| AppError::Invalid(tr!("Order nicht gefunden")))
 }
 
 pub async fn cancel_checked(env: &Env<'_>, oids: &[u64]) -> Result<OrderResult> {
@@ -332,7 +333,7 @@ pub async fn cancel_checked(env: &Env<'_>, oids: &[u64]) -> Result<OrderResult> 
                     .map(|o| o.oid)
                     .collect();
                 if !stops.is_empty() && stops.iter().all(|s| oids.contains(s)) {
-                    return Err(AppError::Risk(format!(
+                    return Err(AppError::Risk(tr!(
                         "Stop-Loss ist Pflicht: Der letzte Stop von {} bleibt. Position schließen oder den Stop verschieben.",
                         p.coin
                     )));
@@ -352,10 +353,10 @@ pub async fn cancel(env: &Env<'_>, oids: &[u64]) -> Result<OrderResult> {
         cancels.push(json!({ "a": m.asset_id, "o": oid }));
     }
     if cancels.is_empty() {
-        return Ok(OrderResult { statuses: vec![], ok: true, message: "Keine Orders".into(), ..Default::default() });
+        return Ok(OrderResult { statuses: vec![], ok: true, message: tr!("Keine Orders"), ..Default::default() });
     }
     let r = parse_statuses(&send_l1(env.hl, env.acc, json!({ "type": "cancel", "cancels": cancels })).await?);
-    Ok(OrderResult { message: if r.ok { format!("{} storniert", oids.len()) } else { r.message.clone() }, ..r })
+    Ok(OrderResult { message: if r.ok { tr!("{} storniert", oids.len()) } else { r.message.clone() }, ..r })
 }
 
 pub async fn cancel_all(env: &Env<'_>, market_id: Option<&str>) -> Result<OrderResult> {
@@ -408,21 +409,21 @@ pub async fn modify(env: &Env<'_>, oid: u64, px: Option<Decimal>, trigger_px: Op
     let order = wire(m.asset_id, o.is_buy, new_px, sz, o.reduce_only, t);
     let action = json!({ "type": "batchModify", "modifies": [{ "oid": oid, "order": order }] });
     let r = parse_statuses(&send_l1(env.hl, env.acc, action).await?);
-    Ok(OrderResult { message: if r.ok { "Order geändert".into() } else { r.message.clone() }, ..r })
+    Ok(OrderResult { message: if r.ok { tr!("Order geändert") } else { r.message.clone() }, ..r })
 }
 
 pub async fn set_leverage(env: &Env<'_>, market_id: &str, leverage: u32, cross: bool) -> Result<()> {
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     if m.kind != MarketKind::Perp {
-        return Err(AppError::Invalid("Hebel nur für Perps".into()));
+        return Err(AppError::Invalid(tr!("Hebel nur für Perps")));
     }
     if cross && m.margin_rule != crate::types::MarginRule::Normal {
-        return Err(AppError::Invalid("Dieser Markt erlaubt nur isolierte Margin".into()));
+        return Err(AppError::Invalid(tr!("Dieser Markt erlaubt nur isolierte Margin")));
     }
     let max = m.max_leverage.unwrap_or(1);
     let cap = env.settings.risk.max_leverage.min(max);
     if leverage == 0 || leverage > cap {
-        return Err(AppError::Risk(format!("Hebel muss zwischen 1 und {cap} liegen")));
+        return Err(AppError::Risk(tr!("Hebel muss zwischen 1 und {} liegen", cap)));
     }
     let action = json!({ "type": "updateLeverage", "asset": m.asset_id, "isCross": cross, "leverage": leverage });
     send_l1(env.hl, env.acc, action).await?;
@@ -432,21 +433,21 @@ pub async fn set_leverage(env: &Env<'_>, market_id: &str, leverage: u32, cross: 
 pub async fn adjust_margin(env: &Env<'_>, market_id: &str, usd: Decimal) -> Result<()> {
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     if usd.is_sign_negative() && m.margin_rule == crate::types::MarginRule::StrictIsolated {
-        return Err(AppError::Invalid("Bei diesem Markt lässt sich Margin nicht entnehmen".into()));
+        return Err(AppError::Invalid(tr!("Bei diesem Markt lässt sich Margin nicht entnehmen")));
     }
     let snap = env.snapshot();
-    let pos = snap.positions.iter().find(|p| p.market_id == m.id).ok_or_else(|| AppError::Invalid("Keine Position".into()))?;
+    let pos = snap.positions.iter().find(|p| p.market_id == m.id).ok_or_else(|| AppError::Invalid(tr!("Keine Position")))?;
     if pos.is_cross {
-        return Err(AppError::Invalid("Nur für isolierte Positionen".into()));
+        return Err(AppError::Invalid(tr!("Nur für isolierte Positionen")));
     }
-    let ntli = (usd * dec!(1000000)).round().to_i64().ok_or_else(|| AppError::Invalid("Betrag ungültig".into()))?;
+    let ntli = (usd * dec!(1000000)).round().to_i64().ok_or_else(|| AppError::Invalid(tr!("Betrag ungültig")))?;
     let action = json!({ "type": "updateIsolatedMargin", "asset": m.asset_id, "isBuy": true, "ntli": ntli });
     send_l1(env.hl, env.acc, action).await?;
     Ok(())
 }
 
 fn position_of(snap: &AccountSnapshot, market_id: &str) -> Result<Position> {
-    snap.positions.iter().find(|p| p.market_id == market_id).cloned().ok_or_else(|| AppError::Invalid("Keine offene Position".into()))
+    snap.positions.iter().find(|p| p.market_id == market_id).cloned().ok_or_else(|| AppError::Invalid(tr!("Keine offene Position")))
 }
 
 pub async fn close_position(env: &Env<'_>, market_id: &str, pct: Decimal, limit_px: Option<Decimal>) -> Result<OrderResult> {
@@ -456,14 +457,14 @@ pub async fn close_position(env: &Env<'_>, market_id: &str, pct: Decimal, limit_
     let pct = pct.clamp(Decimal::ZERO, Decimal::ONE_HUNDRED);
     let sz = if pct == Decimal::ONE_HUNDRED { pos.size } else { round_sz(&m, pos.size * pct / Decimal::ONE_HUNDRED) };
     if sz.is_zero() {
-        return Err(AppError::Invalid("Größe zu klein".into()));
+        return Err(AppError::Invalid(tr!("Größe zu klein")));
     }
     let is_buy = !pos.is_long;
     let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px.or(c.mid_px));
     let (px, t, is_market) = match limit_px {
         Some(lp) => (round_px(&m, lp, RoundingStrategy::MidpointNearestEven), limit_t(Tif::Gtc), false),
         None => {
-            let reference = env.book.and_then(|b| b.mid()).or(mark).ok_or_else(|| AppError::Invalid("Kein Preis verfügbar".into()))?;
+            let reference = env.book.and_then(|b| b.mid()).or(mark).ok_or_else(|| AppError::Invalid(tr!("Kein Preis verfügbar")))?;
             (slippage_px(&m, reference, is_buy, env.settings.slippage_pct), limit_t(Tif::Ioc), true)
         }
     };
@@ -484,7 +485,7 @@ pub async fn reverse_position(env: &Env<'_>, market_id: &str) -> Result<OrderRes
     let is_buy = !pos.is_long;
     let sz = round_sz(&m, pos.size * Decimal::TWO);
     let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px.or(c.mid_px));
-    let reference = env.book.and_then(|b| b.mid()).or(mark).ok_or_else(|| AppError::Invalid("Kein Preis verfügbar".into()))?;
+    let reference = env.book.and_then(|b| b.mid()).or(mark).ok_or_else(|| AppError::Invalid(tr!("Kein Preis verfügbar")))?;
     let px = slippage_px(&m, reference, is_buy, env.settings.slippage_pct);
     let ctx = risk::Context {
         limits: &env.settings.risk,
@@ -515,15 +516,15 @@ pub async fn set_position_tpsl(env: &Env<'_>, market_id: &str, tp: Option<Decima
     let sl = sl.map(|x| round_px(&m, x, RoundingStrategy::MidpointNearestEven));
     if let Some(mk) = mark {
         if tp.map(|t| if pos.is_long { t <= mk } else { t >= mk }).unwrap_or(false) {
-            return Err(AppError::Invalid("Take-Profit liegt auf der falschen Seite des Mark-Preises".into()));
+            return Err(AppError::Invalid(tr!("Take-Profit liegt auf der falschen Seite des Mark-Preises")));
         }
         if sl.map(|s| if pos.is_long { s >= mk } else { s <= mk }).unwrap_or(false) {
-            return Err(AppError::Invalid("Stop-Loss liegt auf der falschen Seite des Mark-Preises".into()));
+            return Err(AppError::Invalid(tr!("Stop-Loss liegt auf der falschen Seite des Mark-Preises")));
         }
     }
     if let Some((g, net, user)) = env.guard() {
         if sl.is_none() && g.rules().require_stop {
-            return Err(AppError::Risk("Stop-Loss ist Pflicht: Die Position braucht einen Stop. Zum Entfernen die Position schließen.".into()));
+            return Err(AppError::Risk(tr!("Stop-Loss ist Pflicht: Die Position braucht einen Stop. Zum Entfernen die Position schließen.")));
         }
         let old_sl = snap
             .open_orders
@@ -551,7 +552,7 @@ pub async fn set_position_tpsl(env: &Env<'_>, market_id: &str, tp: Option<Decima
         orders.push(wire(m.asset_id, is_buy, trigger_worst_px(&m, s, is_buy), pos.size, true, trigger_t(true, s, false)));
     }
     if orders.is_empty() {
-        return Ok(OrderResult { statuses: vec![], ok: true, message: "TP/SL entfernt".into(), ..Default::default() });
+        return Ok(OrderResult { statuses: vec![], ok: true, message: tr!("TP/SL entfernt"), ..Default::default() });
     }
     let action = json!({ "type": "order", "orders": orders, "grouping": "positionTpsl" });
     parse_statuses_send(env, action).await
@@ -561,7 +562,7 @@ pub async fn twap_cancel(env: &Env<'_>, market_id: &str, twap_id: u64) -> Result
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     let action = json!({ "type": "twapCancel", "a": m.asset_id, "t": twap_id });
     let r = parse_statuses(&send_l1(env.hl, env.acc, action).await?);
-    Ok(OrderResult { message: if r.ok { "TWAP gestoppt".into() } else { r.message.clone() }, ..r })
+    Ok(OrderResult { message: if r.ok { tr!("TWAP gestoppt") } else { r.message.clone() }, ..r })
 }
 
 pub async fn schedule_cancel(hl: &Hyperliquid, acc: &AccountManager, time: Option<u64>) -> Result<()> {

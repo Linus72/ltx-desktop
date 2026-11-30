@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Bell, OctagonX, Timer } from "lucide-react";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
+import { t } from "../../lib/i18n";
 import { useAccount } from "../../stores/account";
 import { useSettings } from "../../stores/settings";
 import { useMarkets } from "../../stores/markets";
@@ -29,8 +30,8 @@ export function ProTools({ marketId }: { marketId: string }) {
       <Button
         variant="ghost"
         className="h-7"
-        title="Preisalarm"
-        aria-label="Preisalarm anlegen"
+        title={t("Preisalarm")}
+        aria-label={t("Preisalarm anlegen")}
         onClick={() => {
           setPrice(mark ?? "");
           setAlert(true);
@@ -41,8 +42,8 @@ export function ProTools({ marketId }: { marketId: string }) {
       <Button
         variant="ghost"
         className={`h-7 ${dead ? "text-warning" : ""}`}
-        title={dead ? `Dead-Man-Switch aktiv (${dead} s)` : "Dead-Man-Switch"}
-        aria-label="Dead-Man-Switch"
+        title={dead ? t("Dead-Man-Switch aktiv ({dead} s)", { dead }) : t("Dead-Man-Switch")}
+        aria-label={t("Dead-Man-Switch")}
         disabled={!canTrade}
         onClick={() => setDm(true)}
       >
@@ -53,35 +54,34 @@ export function ProTools({ marketId }: { marketId: string }) {
         variant="outline"
         className="h-7 border-short text-short"
         disabled={!canTrade}
-        title="Kill-Switch: alle Orders stornieren und alle Positionen schließen"
+        title={t("Kill-Switch: alle Orders stornieren und alle Positionen schließen")}
         onClick={() => setKill(true)}
       >
         <OctagonX size={16} strokeWidth={1.75} /> Kill
       </Button>
       {kill && (
-        <Dialog title="Kill-Switch" onClose={() => setKill(false)}>
+        <Dialog title={t("Kill-Switch")} onClose={() => setKill(false)}>
           <p className="text-data text-secondary">
-            Storniert alle {nOrders} offenen Orders und schließt alle {nPositions} Positionen per Market-Order.
+            {t("Storniert alle {nOrders} offenen Orders und schließt alle {nPositions} Positionen per Market-Order.", { nOrders, nPositions })}
           </p>
           <Button
             variant="short"
             autoFocus
             onClick={() => {
               setKill(false);
-              void act("Kill-Switch", () => ipc.killSwitch());
+              void act(t("Kill-Switch"), () => ipc.killSwitch());
             }}
           >
-            Alles schließen
+            {t("Alles schließen")}
           </Button>
         </Dialog>
       )}
       {dm && (
-        <Dialog title="Dead-Man-Switch" onClose={() => setDm(false)}>
+        <Dialog title={t("Dead-Man-Switch")} onClose={() => setDm(false)}>
           <p className="text-data text-secondary">
-            LTX erneuert laufend eine geplante Stornierung. Bricht die App oder Verbindung ab, storniert Hyperliquid nach Ablauf alle
-            offenen Orders. Höchstens 10 Auslösungen pro Tag.
+            {t("LTX erneuert laufend eine geplante Stornierung. Bricht die App oder Verbindung ab, storniert Hyperliquid nach Ablauf alle offenen Orders. Höchstens 10 Auslösungen pro Tag.")}
           </p>
-          <NumberInput label="Sekunden" value={secs} onChange={setSecs} />
+          <NumberInput label={t("Sekunden")} value={secs} onChange={setSecs} />
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="outline"
@@ -91,7 +91,7 @@ export function ProTools({ marketId }: { marketId: string }) {
                 if (s) useSettings.setState({ s });
               }}
             >
-              Ausschalten
+              {t("Ausschalten")}
             </Button>
             <Button
               variant="primary"
@@ -101,18 +101,18 @@ export function ProTools({ marketId }: { marketId: string }) {
                 if (s) useSettings.setState({ s });
               }}
             >
-              Aktivieren
+              {t("Aktivieren")}
             </Button>
           </div>
         </Dialog>
       )}
       {alert && (
-        <Dialog title={`Preisalarm · ${name}`} onClose={() => setAlert(false)}>
-          <NumberInput label="Preis" value={price} onChange={setPrice} />
+        <Dialog title={t("Preisalarm · {name}", { name })} onClose={() => setAlert(false)}>
+          <NumberInput label={t("Preis")} value={price} onChange={setPrice} />
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Notiz (optional)"
+            placeholder={t("Notiz (optional)")}
             className="h-input rounded-control border border-hairline bg-elevated px-2 text-input outline-none focus:border-accent"
           />
           <Button
@@ -120,14 +120,14 @@ export function ProTools({ marketId }: { marketId: string }) {
             onClick={async () => {
               try {
                 await ipc.addAlert(marketId, price, note);
-                useNotices.getState().push({ level: "success", title: "Preisalarm", body: `${name} bei ${price}` });
+                useNotices.getState().push({ level: "success", title: t("Preisalarm"), body: t("{name} bei {price}", { name, price }) });
                 setAlert(false);
               } catch (e) {
-                useNotices.getState().push({ level: "error", title: "Preisalarm", body: String(e) });
+                useNotices.getState().push({ level: "error", title: t("Preisalarm"), body: String(e) });
               }
             }}
           >
-            Anlegen
+            {t("Anlegen")}
           </Button>
         </Dialog>
       )}

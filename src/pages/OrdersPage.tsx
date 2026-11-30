@@ -10,6 +10,7 @@ import { Tabs } from "../components/Panel";
 import { Button, Empty, Segmented } from "../components/ui";
 import { FillsTable, FundingTable, OpenOrdersTable, Table, Td, Th } from "../components/trade/AccountTables";
 import { orderActions } from "../components/trade/PositionActions";
+import { t } from "../lib/i18n";
 
 type Tab = "open" | "history" | "fills" | "funding" | "twap" | "ledger";
 const RANGES = [
@@ -73,29 +74,29 @@ export function OrdersPage() {
   }, [open, data, q, side, range, name]);
 
   const exportCsv = async () => {
-    const t = (ms: number) => new Date(ms).toISOString();
+    const iso = (ms: number) => new Date(ms).toISOString();
     const rows: string[][] =
       tab === "open"
-        ? [["Zeit", "Symbol", "Typ", "Seite", "Preis", "Größe", "Gefüllt", "Trigger", "Reduce-only", "OID"],
-           ...view.open.map((o) => [t(o.timestamp), name(o.marketId, o.coin), o.orderType, o.isBuy ? "Kauf" : "Verkauf", o.limitPx, o.origSz, o.filledSz, o.triggerPx ?? "", String(o.reduceOnly), String(o.oid)])]
+        ? [[t("Zeit"), "Symbol", t("Typ"), t("Seite"), t("Preis"), t("Größe"), t("Gefüllt"), "Trigger", "Reduce-only", "OID"],
+           ...view.open.map((o) => [iso(o.timestamp), name(o.marketId, o.coin), o.orderType, o.isBuy ? t("Kauf") : t("Verkauf"), o.limitPx, o.origSz, o.filledSz, o.triggerPx ?? "", String(o.reduceOnly), String(o.oid)])]
         : tab === "history"
-          ? [["Zeit", "Symbol", "Typ", "Seite", "Preis", "Größe", "Status", "OID"],
-             ...view.history.map((h) => [t(h.statusTime), name(h.order.marketId, h.order.coin), h.order.orderType, h.order.isBuy ? "Kauf" : "Verkauf", h.order.limitPx, h.order.origSz, h.status, String(h.order.oid)])]
+          ? [[t("Zeit"), "Symbol", t("Typ"), t("Seite"), t("Preis"), t("Größe"), "Status", "OID"],
+             ...view.history.map((h) => [iso(h.statusTime), name(h.order.marketId, h.order.coin), h.order.orderType, h.order.isBuy ? t("Kauf") : t("Verkauf"), h.order.limitPx, h.order.origSz, h.status, String(h.order.oid)])]
           : tab === "fills" || tab === "twap"
-            ? [["Zeit", "Symbol", "Richtung", "Preis", "Größe", "Wert", "Gebühr", "Gebühren-Token", "PnL", "Hash"],
-               ...(tab === "fills" ? view.fills : view.twap).map((f) => [t(f.time), name(f.marketId, f.coin), f.dir, f.px, f.sz, f.notional, f.fee, f.feeToken, f.closedPnl, f.hash])]
+            ? [[t("Zeit"), "Symbol", t("Richtung"), t("Preis"), t("Größe"), t("Wert"), t("Gebühr"), t("Gebühren-Token"), "PnL", "Hash"],
+               ...(tab === "fills" ? view.fills : view.twap).map((f) => [iso(f.time), name(f.marketId, f.coin), f.dir, f.px, f.sz, f.notional, f.fee, f.feeToken, f.closedPnl, f.hash])]
             : tab === "funding"
-              ? [["Zeit", "Coin", "Positionsgröße", "Rate", "Zahlung USDC"], ...view.funding.map((f) => [t(f.time), f.coin, f.szi, f.rate, f.usdc])]
-              : [["Zeit", "Art", "USDC", "Details", "Hash"], ...view.ledger.map((l) => [t(l.time), l.kind, l.usdc ?? "", l.detail, l.hash])];
+              ? [[t("Zeit"), "Coin", t("Positionsgröße"), "Rate", t("Zahlung USDC")], ...view.funding.map((f) => [iso(f.time), f.coin, f.szi, f.rate, f.usdc])]
+              : [[t("Zeit"), t("Art"), "USDC", "Details", "Hash"], ...view.ledger.map((l) => [iso(l.time), l.kind, l.usdc ?? "", l.detail, l.hash])];
     try {
       const path = await ipc.exportCsv(`ltx-${tab}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
-      if (path) useNotices.getState().push({ level: "success", title: "CSV-Export", body: path });
+      if (path) useNotices.getState().push({ level: "success", title: t("CSV-Export"), body: path });
     } catch (e) {
-      useNotices.getState().push({ level: "error", title: "CSV-Export", body: errorText(e) });
+      useNotices.getState().push({ level: "error", title: t("CSV-Export"), body: errorText(e) });
     }
   };
 
-  if (!active) return <Empty>Kein Konto verbunden</Empty>;
+  if (!active) return <Empty>{t("Kein Konto verbunden")}</Empty>;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-panel">
@@ -103,19 +104,19 @@ export function OrdersPage() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: "open", label: "Offene Orders", badge: open.length },
-          { id: "history", label: "Order-Historie" },
-          { id: "fills", label: "Trade-Historie" },
-          { id: "funding", label: "Funding-Zahlungen" },
-          { id: "twap", label: "TWAP-Historie" },
-          { id: "ledger", label: "Ein- und Auszahlungen" },
+          { id: "open", label: t("Offene Orders"), badge: open.length },
+          { id: "history", label: t("Order-Historie") },
+          { id: "fills", label: t("Trade-Historie") },
+          { id: "funding", label: t("Funding-Zahlungen") },
+          { id: "twap", label: t("TWAP-Historie") },
+          { id: "ledger", label: t("Ein- und Auszahlungen") },
         ]}
       />
       <div className="flex items-center gap-3 px-3 py-2 hairline-b">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={tab === "ledger" ? "Art filtern" : "Symbol filtern"}
+          placeholder={tab === "ledger" ? t("Art filtern") : t("Symbol filtern")}
           className="h-input w-48 rounded-control border border-hairline bg-elevated px-2 text-input outline-none focus:border-accent"
         />
         {tab !== "funding" && tab !== "ledger" && (
@@ -124,14 +125,14 @@ export function OrdersPage() {
             value={side}
             onChange={setSide}
             options={[
-              { id: "all", label: "Alle" },
-              { id: "buy", label: "Kauf" },
-              { id: "sell", label: "Verkauf" },
+              { id: "all", label: t("Alle") },
+              { id: "buy", label: t("Kauf") },
+              { id: "sell", label: t("Verkauf") },
             ]}
           />
         )}
-        {tab !== "open" && <Segmented className="w-80" value={range} onChange={setRange} options={RANGES.map((r) => ({ id: r.id, label: r.label }))} />}
-        {loading && <span className="text-label text-muted">Lade…</span>}
+        {tab !== "open" && <Segmented className="w-80" value={range} onChange={setRange} options={RANGES.map((r) => ({ id: r.id, label: t(r.label) }))} />}
+        {loading && <span className="text-label text-muted">{t("Lade…")}</span>}
         <Button variant="outline" className="ml-auto" onClick={exportCsv}>
           <Download size={14} strokeWidth={1.75} /> CSV
         </Button>
@@ -141,15 +142,15 @@ export function OrdersPage() {
         {!err && tab === "open" && <OpenOrdersTable rows={view.open} actions={active.canTrade ? orderActions : undefined} />}
         {!err && tab === "history" && (
           <Table
-            empty={!loading && view.history.length === 0 && "Keine Orders im Zeitraum"}
+            empty={!loading && view.history.length === 0 && t("Keine Orders im Zeitraum")}
             head={
               <>
-                <Th>Zeit</Th>
+                <Th>{t("Zeit")}</Th>
                 <Th>Symbol</Th>
-                <Th>Typ</Th>
-                <Th>Seite</Th>
-                <Th right>Preis</Th>
-                <Th right>Größe</Th>
+                <Th>{t("Typ")}</Th>
+                <Th>{t("Seite")}</Th>
+                <Th right>{t("Preis")}</Th>
+                <Th right>{t("Größe")}</Th>
                 <Th>Status</Th>
               </>
             }
@@ -159,7 +160,7 @@ export function OrdersPage() {
                 <Td className="text-secondary">{fmtDateTime(h.statusTime)}</Td>
                 <Td>{name(h.order.marketId, h.order.coin)}</Td>
                 <Td>{h.order.orderType}</Td>
-                <Td className={h.order.isBuy ? "text-long" : "text-short"}>{h.order.isBuy ? "Kauf" : "Verkauf"}</Td>
+                <Td className={h.order.isBuy ? "text-long" : "text-short"}>{h.order.isBuy ? t("Kauf") : t("Verkauf")}</Td>
                 <Td right>{fmtNum(h.order.limitPx)}</Td>
                 <Td right>{fmtNum(h.order.origSz)}</Td>
                 <Td className="text-secondary">{h.status}</Td>
@@ -172,11 +173,11 @@ export function OrdersPage() {
         {!err && tab === "funding" && <FundingTable rows={view.funding} />}
         {!err && tab === "ledger" && (
           <Table
-            empty={!loading && view.ledger.length === 0 && "Keine Ein- oder Auszahlungen im Zeitraum"}
+            empty={!loading && view.ledger.length === 0 && t("Keine Ein- oder Auszahlungen im Zeitraum")}
             head={
               <>
-                <Th>Zeit</Th>
-                <Th>Art</Th>
+                <Th>{t("Zeit")}</Th>
+                <Th>{t("Art")}</Th>
                 <Th right>USDC</Th>
                 <Th>Details</Th>
               </>

@@ -1,2 +1,1 @@
-
 export type UserAction = { "kind": "usdClassTransfer", amount: string, toPerp: boolean, } | { "kind": "sendAsset", sourceDex: string, destinationDex: string, token: string, amount: string, } | { "kind": "withdraw", destination: string, amount: string, } | { "kind": "tokenDelegate", validator: string, amount: string, isUndelegate: boolean, } | { "kind": "stakingDeposit", amount: string, } | { "kind": "stakingWithdraw", amount: string, } | { "kind": "vaultTransfer", vault: string, isDeposit: boolean, usd: string, };

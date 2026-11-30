@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::error::{AppError, Result};
 use crate::network::Network;
 use alloy::primitives::{keccak256, Address, B256, U256};
@@ -155,7 +156,7 @@ pub fn action_hash(action: &Value, nonce: u64, vault: Option<&str>, expires_afte
         None => data.push(0x00),
         Some(v) => {
             data.push(0x01);
-            let a: Address = v.parse().map_err(|_| AppError::Signing("Vault-Adresse ungültig".into()))?;
+            let a: Address = v.parse().map_err(|_| AppError::Signing(tr!("Vault-Adresse ungültig")))?;
             data.extend_from_slice(a.as_slice());
         }
     }
@@ -203,9 +204,9 @@ pub fn user_domain(chain_id: u64) -> Domain {
 }
 
 pub fn parse_wallet_sig(hex_sig: &str, digest: &B256, expected: &str) -> Result<Sig> {
-    let raw = hex::decode(hex_sig.trim().trim_start_matches("0x")).map_err(|_| AppError::Signing("Signatur ist kein Hex".into()))?;
+    let raw = hex::decode(hex_sig.trim().trim_start_matches("0x")).map_err(|_| AppError::Signing(tr!("Signatur ist kein Hex")))?;
     if raw.len() != 65 {
-        return Err(AppError::Signing("Signatur muss 65 Byte lang sein".into()));
+        return Err(AppError::Signing(tr!("Signatur muss 65 Byte lang sein")));
     }
     let mut v = raw[64];
     if v < 27 {
@@ -215,9 +216,9 @@ pub fn parse_wallet_sig(hex_sig: &str, digest: &B256, expected: &str) -> Result<
     let who = sig
         .recover_address_from_prehash(digest)
         .map_err(|e| AppError::Signing(e.to_string()))?;
-    let exp: Address = expected.parse().map_err(|_| AppError::Signing("Adresse ungültig".into()))?;
+    let exp: Address = expected.parse().map_err(|_| AppError::Signing(tr!("Adresse ungültig")))?;
     if who != exp {
-        return Err(AppError::Signing("Signatur stammt nicht von der verbundenen Wallet".into()));
+        return Err(AppError::Signing(tr!("Signatur stammt nicht von der verbundenen Wallet")));
     }
     Ok(Sig { r: format!("0x{}", hex::encode(&raw[..32])), s: format!("0x{}", hex::encode(&raw[32..64])), v })
 }

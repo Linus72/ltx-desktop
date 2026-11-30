@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { ACCENTS, THEMES, applyAppearance, themeById, type ThemeDef } from "../../lib/themes";
+import { t } from "../../lib/i18n";
 import { ColorRing } from "../ColorRing";
 import { LogoMark } from "../Logo";
 import { useSettings } from "../../stores/settings";
@@ -61,8 +62,8 @@ export function AccentPicker({ compact = false }: { compact?: boolean }) {
         <div className="flex items-center gap-3">
           <LogoMark size={28} />
           <div className="flex flex-col">
-            <span className="text-data font-semibold text-primary">Akzentfarbe</span>
-            <span className="text-label text-muted">Gilt für Logo, Buttons, Hervorhebungen und das App-Icon im Dock.</span>
+            <span className="text-data font-semibold text-primary">{t("Akzentfarbe")}</span>
+            <span className="text-label text-muted">{t("Gilt für Logo, Buttons, Hervorhebungen und das App-Icon im Dock.")}</span>
           </div>
         </div>
       )}
@@ -70,16 +71,16 @@ export function AccentPicker({ compact = false }: { compact?: boolean }) {
         {ACCENTS.map((a) => (
           <button
             key={a.hex}
-            title={a.name}
-            aria-label={`Akzent ${a.name}`}
+            title={t(a.name)}
+            aria-label={t("Akzent {name}", { name: t(a.name) })}
             onClick={() => void save({ accent: a.hex })}
             className="relative size-7 rounded-full border border-strong transition-transform hover:scale-110"
             style={{ background: a.hex, boxShadow: current === a.hex ? `0 0 0 2px var(--color-panel), 0 0 0 4px ${a.hex}` : undefined }}
           />
         ))}
         <button
-          title="Eigene Farbe"
-          aria-label="Eigene Akzentfarbe wählen"
+          title={t("Eigene Farbe")}
+          aria-label={t("Eigene Akzentfarbe wählen")}
           aria-expanded={custom}
           onClick={() => setCustom((v) => !v)}
           className="relative size-7 rounded-full border border-strong transition-transform hover:scale-110"
@@ -90,7 +91,7 @@ export function AccentPicker({ compact = false }: { compact?: boolean }) {
         />
         {s.accent && (
           <button onClick={() => void save({ accent: null })} className="ml-1 text-label text-muted hover:text-primary">
-            Farbe vom Design
+            {t("Farbe vom Design")}
           </button>
         )}
       </div>
@@ -115,23 +116,23 @@ export function ThemePicker({ columns = 5 }: { columns?: number }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-        {THEMES.map((t) => {
-          const on = s.theme === t.id;
+        {THEMES.map((th) => {
+          const on = s.theme === th.id;
           return (
             <button
-              key={t.id}
-              onClick={() => void save({ theme: t.id })}
+              key={th.id}
+              onClick={() => void save({ theme: th.id })}
               className={`group flex flex-col gap-2 rounded-panel border p-2 text-left transition-all ${
                 on ? "border-accent" : "border-hairline hover:border-strong"
               }`}
               style={on ? { boxShadow: "0 0 0 1px var(--color-accent), 0 0 24px color-mix(in srgb, var(--color-accent) 25%, transparent)" } : undefined}
             >
-              <ThemePreview t={t} upRed={s.upRed} />
+              <ThemePreview t={th} upRed={s.upRed} />
               <div className="flex items-center justify-between">
-                <span className="text-data font-semibold text-primary">{t.name}</span>
+                <span className="text-data font-semibold text-primary">{t(th.name)}</span>
                 {on && <Check size={14} className="text-accent" />}
               </div>
-              <span className="text-label text-muted">{t.hint}</span>
+              <span className="text-label text-muted">{t(th.hint)}</span>
             </button>
           );
         })}
@@ -139,19 +140,19 @@ export function ThemePicker({ columns = 5 }: { columns?: number }) {
       <AccentPicker />
       <div className="flex flex-wrap items-center gap-6">
         <div className="flex items-center gap-2">
-          <span className="text-label text-muted">Dichte</span>
+          <span className="text-label text-muted">{t("Dichte")}</span>
           <Segmented
             className="w-60"
             value={s.density}
             onChange={(v) => void save({ density: v })}
             options={[
-              { id: "kompakt", label: "Kompakt" },
-              { id: "komfort", label: "Komfortabel" },
+              { id: "kompakt", label: t("Kompakt") },
+              { id: "komfort", label: t("Komfortabel") },
             ]}
           />
         </div>
-        <Checkbox checked={s.upRed} onChange={(v) => void save({ upRed: v })} label="Rot für steigende Kurse" />
-        <Checkbox checked={s.showTicker} onChange={(v) => void save({ showTicker: v })} label="Favoriten-Leiste" />
+        <Checkbox checked={s.upRed} onChange={(v) => void save({ upRed: v })} label={t("Rot für steigende Kurse")} />
+        <Checkbox checked={s.showTicker} onChange={(v) => void save({ showTicker: v })} label={t("Favoriten-Leiste")} />
       </div>
     </div>
   );

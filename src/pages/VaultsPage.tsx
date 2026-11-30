@@ -6,6 +6,7 @@ import { fmtCompact, fmtNum, fmtPct, shortAddr, signClass } from "../lib/format"
 import { runUserAction, userSignBlocker } from "../lib/walletActions";
 import { useAccount } from "../stores/account";
 import { Button, Empty, NumberInput, Row } from "../components/ui";
+import { t } from "../lib/i18n";
 
 const EXTRA_KEY = "vaults:extra";
 
@@ -68,7 +69,7 @@ export function VaultsPage() {
           <input
             value={add}
             onChange={(e) => setAdd(e.target.value)}
-            placeholder="Vault-Adresse hinzufügen"
+            placeholder={t("Vault-Adresse hinzufügen")}
             spellCheck={false}
             className="h-input w-96 rounded-control border border-hairline bg-elevated px-2 text-input outline-none focus:border-accent"
           />
@@ -83,15 +84,15 @@ export function VaultsPage() {
               void load(ex);
             }}
           >
-            Hinzufügen
+            {t("Hinzufügen")}
           </Button>
-          <Button variant="ghost" className="ml-auto" aria-label="Aktualisieren" onClick={() => void load()}>
+          <Button variant="ghost" className="ml-auto" aria-label={t("Aktualisieren")} onClick={() => void load()}>
             <RefreshCw size={14} strokeWidth={1.75} />
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
           {err && <Empty>{err}</Empty>}
-          {!err && !loading && list.length === 0 && <Empty>Keine Vaults gefunden. Adresse oben hinzufügen.</Empty>}
+          {!err && !loading && list.length === 0 && <Empty>{t("Keine Vaults gefunden. Adresse oben hinzufügen.")}</Empty>}
           {!err && list.length > 0 && (
             <table className="w-full text-data">
               <thead className="sticky top-0 bg-panel text-label text-muted">
@@ -100,7 +101,7 @@ export function VaultsPage() {
                   <th className="px-3 text-left font-normal">Leader</th>
                   <th className="px-3 text-right font-normal">APR</th>
                   <th className="px-3 text-right font-normal">TVL</th>
-                  <th className="px-3 text-right font-normal">Mein Anteil</th>
+                  <th className="px-3 text-right font-normal">{t("Mein Anteil")}</th>
                   <th className="px-3 text-left font-normal">Status</th>
                 </tr>
               </thead>
@@ -112,7 +113,7 @@ export function VaultsPage() {
                     <td className={`px-3 text-right tnum ${signClass(v.aprPct)}`}>{fmtPct(v.aprPct)}</td>
                     <td className="px-3 text-right tnum">{fmtCompact(v.tvl, "$")}</td>
                     <td className="px-3 text-right tnum">{v.userEquity ? `$${fmtNum(v.userEquity, 2)}` : "–"}</td>
-                    <td className="px-3 text-secondary">{v.isClosed ? "geschlossen" : v.allowDeposits ? "offen" : "keine Einzahlungen"}</td>
+                    <td className="px-3 text-secondary">{v.isClosed ? t("geschlossen") : v.allowDeposits ? t("offen") : t("keine Einzahlungen")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -122,20 +123,21 @@ export function VaultsPage() {
       </div>
       <div className="flex w-96 flex-col gap-3 overflow-y-auto bg-panel p-4">
         {!sel ? (
-          <Empty>Vault auswählen</Empty>
+          <Empty>{t("Vault auswählen")}</Empty>
         ) : (
           <>
             <span className="text-nav font-semibold">{sel.name}</span>
             <span className="tnum text-label text-muted">{sel.address}</span>
             {sel.description && <p className="text-data text-secondary">{sel.description}</p>}
             <Row label="APR" value={fmtPct(sel.aprPct)} />
-            <Row label="Follower" value={sel.followers} />
-            <Row label="Mein Anteil" value={sel.userEquity ? `$${fmtNum(sel.userEquity, 2)}` : "–"} />
-            <Row label="Max. auszahlbar" value={sel.maxWithdrawable ? `$${fmtNum(sel.maxWithdrawable, 2)}` : "–"} />
+            <Row label={t("Follower")} value={sel.followers} />
+            <Row label={t("Mein Anteil")} value={sel.userEquity ? `$${fmtNum(sel.userEquity, 2)}` : "–"} />
+            <Row label={t("Max. auszahlbar")} value={sel.maxWithdrawable ? `$${fmtNum(sel.maxWithdrawable, 2)}` : "–"} />
             {block && <p className="text-label text-warning">{block}</p>}
             <p className="text-label text-muted">
-              Vault-Transfers sind L1-Aktionen des Hauptkontos. Die Wallet signiert dafür eine Nachricht mit Chain-ID 1337; manche Wallets
-              lehnen das ab.
+              {t(
+                "Vault-Transfers sind L1-Aktionen des Hauptkontos. Die Wallet signiert dafür eine Nachricht mit Chain-ID 1337; manche Wallets lehnen das ab.",
+              )}
             </p>
             <NumberInput label="USDC" value={amt} onChange={setAmt} />
             <div className="grid grid-cols-2 gap-2">
@@ -149,7 +151,7 @@ export function VaultsPage() {
                   }
                 }}
               >
-                Einzahlen
+                {t("Einzahlen")}
               </Button>
               <Button
                 variant="outline"
@@ -161,7 +163,7 @@ export function VaultsPage() {
                   }
                 }}
               >
-                Abziehen
+                {t("Abziehen")}
               </Button>
             </div>
           </>

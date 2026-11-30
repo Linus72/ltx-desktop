@@ -1,5 +1,6 @@
 pub mod stats;
 
+use crate::tr;
 use crate::db::Db;
 use crate::error::Result;
 use crate::exchange::Exchange;
@@ -420,7 +421,7 @@ impl Journal {
 
     pub fn update(&self, id: i64, setup: Option<String>, note: String) -> Result<()> {
         let Some((net, acc, mut row)) = self.load_row(id) else {
-            return Err(crate::error::AppError::Invalid("Trade nicht gefunden".into()));
+            return Err(crate::error::AppError::Invalid(tr!("Trade nicht gefunden")));
         };
         row.t.setup = setup.filter(|s| !s.trim().is_empty());
         row.t.note = note;
@@ -455,7 +456,7 @@ impl Journal {
     pub fn add_setup(&self, name: &str) -> Result<()> {
         let n = name.trim();
         if n.is_empty() {
-            return Err(crate::error::AppError::Invalid("Name fehlt".into()));
+            return Err(crate::error::AppError::Invalid(tr!("Name fehlt")));
         }
         self.db.with(|c| c.execute("INSERT OR IGNORE INTO setups (name, created_at) VALUES (?1, ?2)", params![n, now_ms()]))?;
         Ok(())

@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::types::{EquityPoint, HeatCell, JournalStats, JournalTrade, SetupRow};
 use chrono::{Datelike, Local, TimeZone, Timelike};
 use rust_decimal::Decimal;
@@ -106,7 +107,7 @@ fn when(ms: i64) -> String {
 }
 
 fn duration(t: &JournalTrade) -> String {
-    let Some(c) = t.closed_at else { return "offen".into() };
+    let Some(c) = t.closed_at else { return tr!("offen") };
     let m = (c - t.opened_at) / 60_000;
     if m >= 60 {
         format!("{}h {}m", m / 60, m % 60)
@@ -124,8 +125,8 @@ fn csv_field(s: &str) -> String {
 }
 
 pub fn to_csv(trades: &[&JournalTrade]) -> String {
-    let mut out = String::from(
-        "id,markt,seite,groesse,einstieg,ausstieg,stop,ziel,risiko_usd,ergebnis_usd,r,gebuehren,funding,eroeffnet,geschlossen,dauer,mae_usd,mfe_usd,ausstiegsgrund,setup,tilt,notiz\n",
+    let mut out = tr!(
+        "id,markt,seite,groesse,einstieg,ausstieg,stop,ziel,risiko_usd,ergebnis_usd,r,gebuehren,funding,eroeffnet,geschlossen,dauer,mae_usd,mfe_usd,ausstiegsgrund,setup,tilt,notiz\n"
     );
     for t in trades {
         let row = [
@@ -167,27 +168,30 @@ fn r_str(d: Option<Decimal>) -> String {
 }
 
 pub fn to_markdown(title: &str, s: &JournalStats, trades: &[&JournalTrade]) -> String {
-    let mut md = format!("# {title}\n\nZeitraum: {} bis {}, Datenbasis: {} Trades ({} mit R)\n\n", when(s.from.max(0)), when(s.to), s.count, s.with_r);
-    md.push_str("| Kennzahl | Wert |\n|---|---|\n");
-    md.push_str(&format!("| Trades | {} |\n| Trefferquote | {} |\n", s.count, pct(s.win_rate)));
-    md.push_str(&format!("| Ø Gewinn | {} |\n| Ø Verlust | {} |\n", r_str(s.avg_win_r), r_str(s.avg_loss_r)));
-    md.push_str(&format!("| Erwartungswert | {} |\n| Summe | {} R / {} USD |\n", r_str(s.expectancy_r), s.total_r.round_dp(2), s.total_usd));
-    md.push_str(&format!("| Max. Drawdown | {} R |\n\n", s.max_dd_r.round_dp(2)));
+    let mut md = format!(
+        "# {title}\n\n{}\n\n",
+        tr!("Zeitraum: {} bis {}, Datenbasis: {} Trades ({} mit R)", when(s.from.max(0)), when(s.to), s.count, s.with_r)
+    );
+    md.push_str(&tr!("| Kennzahl | Wert |\n|---|---|\n"));
+    md.push_str(&tr!("| Trades | {} |\n| Trefferquote | {} |\n", s.count, pct(s.win_rate)));
+    md.push_str(&tr!("| Ø Gewinn | {} |\n| Ø Verlust | {} |\n", r_str(s.avg_win_r), r_str(s.avg_loss_r)));
+    md.push_str(&tr!("| Erwartungswert | {} |\n| Summe | {} R / {} USD |\n", r_str(s.expectancy_r), s.total_r.round_dp(2), s.total_usd));
+    md.push_str(&tr!("| Max. Drawdown | {} R |\n\n", s.max_dd_r.round_dp(2)));
     if !s.setups.is_empty() {
-        md.push_str("## Nach Setup\n\n| Setup | Trades | Treffer | Erwartungswert | Summe R |\n|---|---|---|---|---|\n");
+        md.push_str(&tr!("## Nach Setup\n\n| Setup | Trades | Treffer | Erwartungswert | Summe R |\n|---|---|---|---|---|\n"));
         for r in &s.setups {
             md.push_str(&format!("| {} | {} | {} | {} | {} |\n", r.setup, r.count, pct(r.win_rate), r_str(r.exp_r), r.total_r.round_dp(2)));
         }
         md.push('\n');
     }
-    md.push_str("## Trades\n\n| Zeit | Markt | Seite | Ergebnis | R | Grund | Setup | Notiz |\n|---|---|---|---|---|---|---|---|\n");
+    md.push_str(&tr!("## Trades\n\n| Zeit | Markt | Seite | Ergebnis | R | Grund | Setup | Notiz |\n|---|---|---|---|---|---|---|---|\n"));
     for t in trades {
         md.push_str(&format!(
             "| {} | {} | {} | {} USD | {} | {} | {} | {} |\n",
             when(t.opened_at),
             t.coin,
             if t.is_long { "Long" } else { "Short" },
-            t.pnl_usd.map(|p| p.round_dp(2).to_string()).unwrap_or_else(|| "offen".into()),
+            t.pnl_usd.map(|p| p.round_dp(2).to_string()).unwrap_or_else(|| tr!("offen")),
             r_str(t.r),
             t.exit_reason.clone().unwrap_or_default(),
             t.setup.clone().unwrap_or_default(),
@@ -198,10 +202,10 @@ pub fn to_markdown(title: &str, s: &JournalStats, trades: &[&JournalTrade]) -> S
 }
 
 pub fn session_report(day: &str, s: &JournalStats, trades: &[&JournalTrade], notes: &[String]) -> String {
-    let mut md = to_markdown(&format!("Sitzungsbericht {day}"), s, trades);
+    let mut md = to_markdown(&tr!("Sitzungsbericht {}", day), s, trades);
     let tilts: Vec<String> = trades.iter().flat_map(|t| t.tilt.iter().map(move |x| format!("{}: {x}", t.coin))).collect();
     if !tilts.is_empty() || !notes.is_empty() {
-        md.push_str("\n## Hinweise\n\n");
+        md.push_str(&tr!("\n## Hinweise\n\n"));
         for n in notes.iter().chain(tilts.iter()) {
             md.push_str(&format!("- {n}\n"));
         }

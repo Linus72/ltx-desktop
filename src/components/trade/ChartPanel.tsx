@@ -13,6 +13,7 @@ import {
 import { ChevronDown, Minus, PenLine, Square, Trash2 } from "lucide-react";
 import type { Candle, IndicatorSpec } from "../../bindings";
 import { ipc } from "../../lib/ipc";
+import { t } from "../../lib/i18n";
 import { decimalsOf } from "../../lib/format";
 import { useAppearance } from "../../lib/themes";
 import { T, alpha } from "../../lib/theme";
@@ -258,14 +259,14 @@ export function ChartPanel({ marketId }: { marketId: string }) {
             onClick={() => setMenu((m) => !m)}
             className="flex h-6 items-center gap-1 rounded-control px-1.5 text-label text-secondary hover:text-primary"
           >
-            Indikatoren{specs.length ? ` (${specs.length})` : ""} <ChevronDown size={12} />
+            {t("Indikatoren")}{specs.length ? ` (${specs.length})` : ""} <ChevronDown size={12} />
           </button>
           {menu && (
             <div
               className="absolute left-0 top-7 z-30 flex w-48 flex-col gap-1.5 rounded-panel border border-strong bg-elevated p-2"
               onMouseLeave={() => setMenu(false)}
             >
-              <Checkbox checked={showVol} onChange={setShowVol} label="Volumen" />
+              <Checkbox checked={showVol} onChange={setShowVol} label={t("Volumen")} />
               {PRESETS.map((p) => (
                 <Checkbox key={p.spec.id} checked={specs.some((s) => s.id === p.spec.id)} onChange={() => toggle(p.spec)} label={p.label} />
               ))}
@@ -273,12 +274,12 @@ export function ChartPanel({ marketId }: { marketId: string }) {
           )}
         </div>
         <span className="mx-1 h-4 w-px bg-hairline" />
-        {toolBtn("hline", <Minus size={14} strokeWidth={1.75} />, "Horizontale Linie")}
-        {toolBtn("trend", <PenLine size={14} strokeWidth={1.75} />, "Trendlinie")}
-        {toolBtn("rect", <Square size={14} strokeWidth={1.75} />, "Rechteck")}
+        {toolBtn("hline", <Minus size={14} strokeWidth={1.75} />, t("Horizontale Linie"))}
+        {toolBtn("trend", <PenLine size={14} strokeWidth={1.75} />, t("Trendlinie"))}
+        {toolBtn("rect", <Square size={14} strokeWidth={1.75} />, t("Rechteck"))}
         <button
-          aria-label="Zeichnungen löschen"
-          title="Zeichnungen löschen"
+          aria-label={t("Zeichnungen löschen")}
+          title={t("Zeichnungen löschen")}
           onClick={() => setClearSeq((n) => n + 1)}
           className="flex size-6 items-center justify-center rounded-control text-secondary hover:text-primary"
         >
@@ -288,14 +289,14 @@ export function ChartPanel({ marketId }: { marketId: string }) {
         <button
           onClick={() => setLogScale((v) => !v)}
           aria-pressed={logScale}
-          title="Logarithmische Preisskala"
+          title={t("Logarithmische Preisskala")}
           className={`h-6 rounded-control px-1.5 text-label ${logScale ? "bg-hover text-primary" : "text-secondary hover:text-primary"}`}
         >
           Log
         </button>
         <div className="flex-1" />
-        <span className="text-label text-muted">⌥-Klick: Preis übernehmen</span>
-        {loading && <span className="ml-2 text-label text-muted">Lade…</span>}
+        <span className="text-label text-muted">{t("⌥-Klick: Preis übernehmen")}</span>
+        {loading && <span className="ml-2 text-label text-muted">{t("Lade…")}</span>}
       </div>
       <div className="relative min-h-0 flex-1" onClick={onClick}>
         <div ref={el} className="absolute inset-0" />

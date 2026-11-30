@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Copy } from "lucide-react";
 import { errorText, ipc } from "../../lib/ipc";
+import { t } from "../../lib/i18n";
 import { Button, Dialog } from "../ui";
 import { useAccount } from "../../stores/account";
 
@@ -49,29 +50,30 @@ export function WalletConnectDialog({ projectId, label, onClose }: { projectId: 
   }, [projectId, label]);
 
   return (
-    <Dialog title="Mit WalletConnect verbinden" onClose={onClose} width={340}>
-      {step === "init" && <p className="text-data text-secondary">Verbindung wird vorbereitet…</p>}
+    <Dialog title={t("Mit WalletConnect verbinden")} onClose={onClose} width={340}>
+      {step === "init" && <p className="text-data text-secondary">{t("Verbindung wird vorbereitet…")}</p>}
       {step === "scan" && (
         <>
-          <p className="text-data text-secondary">QR-Code mit der Wallet scannen oder den Link in die Wallet kopieren.</p>
-          {qr && <img src={qr} alt="WalletConnect-QR-Code" className="mx-auto rounded-control" width={240} height={240} />}
+          <p className="text-data text-secondary">{t("QR-Code mit der Wallet scannen oder den Link in die Wallet kopieren.")}</p>
+          {qr && <img src={qr} alt={t("WalletConnect-QR-Code")} className="mx-auto rounded-control" width={240} height={240} />}
           <Button variant="outline" onClick={() => void navigator.clipboard.writeText(uri)}>
-            <Copy size={14} strokeWidth={1.75} /> Link kopieren
+            <Copy size={14} strokeWidth={1.75} /> {t("Link kopieren")}
           </Button>
         </>
       )}
       {step === "sign" && (
         <p className="text-data text-secondary">
-          Bitte in der Wallet bestätigen: {msg || "API-Wallet freigeben"}. LTX erzeugt dafür lokal einen neuen Agent-Key, der in der
-          macOS-Keychain bleibt.
+          {t("Bitte in der Wallet bestätigen: {action}. LTX erzeugt dafür lokal einen neuen Agent-Key, der in der macOS-Keychain bleibt.", {
+            action: msg || t("API-Wallet freigeben"),
+          })}
         </p>
       )}
-      {step === "submit" && <p className="text-data text-secondary">Freigabe wird an Hyperliquid gesendet…</p>}
+      {step === "submit" && <p className="text-data text-secondary">{t("Freigabe wird an Hyperliquid gesendet…")}</p>}
       {step === "done" && (
         <>
-          <p className="text-data text-long">Verbunden. LTX kann jetzt Orders für dieses Konto signieren.</p>
+          <p className="text-data text-long">{t("Verbunden. LTX kann jetzt Orders für dieses Konto signieren.")}</p>
           <Button variant="primary" onClick={onClose}>
-            Fertig
+            {t("Fertig")}
           </Button>
         </>
       )}
@@ -79,7 +81,7 @@ export function WalletConnectDialog({ projectId, label, onClose }: { projectId: 
         <>
           <p className="text-data text-short">{msg}</p>
           <Button variant="outline" onClick={onClose}>
-            Schließen
+            {t("Schließen")}
           </Button>
         </>
       )}

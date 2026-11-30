@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::db::Db;
 use crate::exchange::Exchange;
 use crate::hl::Hyperliquid;
@@ -69,10 +70,10 @@ impl Core {
                 let settings: crate::types::Settings = db2.get("settings").ok().flatten().unwrap_or_default();
                 if settings.listing_notify && !listed.is_empty() {
                     let body = listed.iter().map(|id| id.split_once(':').map(|x| x.1).unwrap_or(id)).collect::<Vec<_>>().join(", ");
-                    crate::notify::send(&app2, "Neue Märkte gelistet", &body);
+                    crate::notify::send(&app2, &tr!("Neue Märkte gelistet"), &body);
                     hub_diff.emit(AppEvent::Notice(Notice {
                         level: NoticeLevel::Info,
-                        title: "Neue Märkte".into(),
+                        title: tr!("Neue Märkte"),
                         body,
                     }));
                 }
@@ -86,17 +87,17 @@ impl Core {
                 if !fired.is_empty() {
                     let settings: crate::types::Settings = db3.get("settings").ok().flatten().unwrap_or_default();
                     for a in &fired {
-                        let body = format!(
-                            "{} {} {}{}",
-                            a.market_id.split(':').skip(1).collect::<Vec<_>>().join(":"),
-                            if a.above { "über" } else { "unter" },
-                            a.price,
-                            if a.note.is_empty() { String::new() } else { format!(" · {}", a.note) }
-                        );
+                        let name = a.market_id.split(':').skip(1).collect::<Vec<_>>().join(":");
+                        let note = if a.note.is_empty() { String::new() } else { format!(" · {}", a.note) };
+                        let body = if a.above {
+                            tr!("{} über {}{}", name, a.price, note)
+                        } else {
+                            tr!("{} unter {}{}", name, a.price, note)
+                        };
                         if settings.alert_notify {
-                            crate::notify::send(&app3, "Preisalarm", &body);
+                            crate::notify::send(&app3, &tr!("Preisalarm"), &body);
                         }
-                        hub_alert.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: "Preisalarm".into(), body }));
+                        hub_alert.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: tr!("Preisalarm"), body }));
                     }
                     hub_alert.emit(AppEvent::AlertsChanged);
                 }
@@ -108,8 +109,8 @@ impl Core {
             move |err| {
                 hub_err.emit(AppEvent::Notice(Notice {
                     level: NoticeLevel::Warning,
-                    title: "Märkte nicht ladbar".into(),
-                    body: format!("{err}. Es werden die zwischengespeicherten Märkte genutzt."),
+                    title: tr!("Märkte nicht ladbar"),
+                    body: tr!("{}. Es werden die zwischengespeicherten Märkte genutzt.", err),
                 }));
             },
         );

@@ -33,7 +33,6 @@ alloy = { version = "1", default-features = false, features = ["std", "signer-lo
 rmp-serde = "1"
 rusqlite = { version = "0.32", features = ["bundled"] }
 keyring = { version = "3", features = ["apple-native"] }
-thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 tracing-appender = "0.2"

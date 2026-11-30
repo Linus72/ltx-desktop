@@ -3,6 +3,7 @@ import type { AccountSnapshot, OpenOrder } from "../../bindings";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
 import { T } from "../../lib/theme";
+import { t } from "../../lib/i18n";
 
 interface OrderLine {
   order: OpenOrder;
@@ -75,7 +76,7 @@ export class TradeLines {
     }
     for (const o of orders) {
       const price = Number(o.isTrigger && o.triggerPx ? o.triggerPx : o.limitPx);
-      const label = o.isTrigger ? (o.orderType.toLowerCase().includes("take") ? "TP" : "SL") : o.isBuy ? "Kauf" : "Verkauf";
+      const label = o.isTrigger ? (o.orderType.toLowerCase().includes("take") ? "TP" : "SL") : o.isBuy ? t("Kauf") : t("Verkauf");
       const line = this.series.createPriceLine({
         price,
         color: o.isBuy ? T.long : T.short,
@@ -135,7 +136,7 @@ export class TradeLines {
     this.chart.applyOptions({ handleScroll: true, handleScale: true });
     const px = String(d.price);
     this.sig = "";
-    void act("Order ändern", () =>
+    void act(t("Order ändern"), () =>
       ipc.modifyOrder(d.order.oid, d.order.isTrigger ? { triggerPx: px } : { px }),
     );
   };

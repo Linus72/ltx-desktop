@@ -9,6 +9,7 @@ import { useNav } from "../stores/nav";
 import { useTrade } from "../stores/trade";
 import { fmtCompact, fmtNum, fmtPct, signClass } from "../lib/format";
 import { MarketBadges } from "../components/trade/SymbolSelector";
+import { t } from "../lib/i18n";
 
 type SortKey = "name" | "price" | "change" | "volume" | "oi" | "funding";
 type Filter = "all" | "fav" | "perp" | "spot" | "outcome" | "new" | "hip3" | `cat:${string}`;
@@ -113,12 +114,12 @@ export function MarketsPage() {
     </button>
   );
   const filters: { id: Filter; label: string }[] = [
-    { id: "all", label: "Alle" },
-    { id: "fav", label: "Favoriten" },
+    { id: "all", label: t("Alle") },
+    { id: "fav", label: t("Favoriten") },
     { id: "perp", label: "Perps" },
     { id: "spot", label: "Spot" },
     { id: "outcome", label: "Outcomes" },
-    { id: "new", label: "Neu" },
+    { id: "new", label: t("Neu") },
     { id: "hip3", label: "HIP-3" },
     ...categories.map((c) => ({ id: `cat:${c}` as Filter, label: categoryLabel(c) })),
   ];
@@ -126,15 +127,15 @@ export function MarketsPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-px bg-hairline">
       <div className="flex gap-px">
-        <Mini title="Gewinner 24h" rows={movers.gainers} onPick={open} />
-        <Mini title="Verlierer 24h" rows={movers.losers} onPick={open} />
-        <Mini title="Neue Listings" rows={movers.fresh} onPick={open} />
+        <Mini title={t("Gewinner 24h")} rows={movers.gainers} onPick={open} />
+        <Mini title={t("Verlierer 24h")} rows={movers.losers} onPick={open} />
+        <Mini title={t("Neue Listings")} rows={movers.fresh} onPick={open} />
       </div>
       <div className="flex min-h-0 flex-1 flex-col bg-panel">
         <div className="flex items-center gap-3 px-3 py-2 hairline-b">
           <div className="flex h-input w-64 items-center gap-2 rounded-control border border-hairline bg-elevated px-2 focus-within:border-accent">
             <Search size={14} className="text-muted" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen" className="flex-1 bg-transparent text-input outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Suchen")} className="flex-1 bg-transparent text-input outline-none" />
           </div>
           <div className="flex gap-1 overflow-x-auto">
             {filters.map((f) => (
@@ -147,19 +148,19 @@ export function MarketsPage() {
               </button>
             ))}
           </div>
-          <span className="ml-auto text-label text-muted tnum">{rows.length} Märkte</span>
+          <span className="ml-auto text-label text-muted tnum">{t("{count} Märkte", { count: rows.length })}</span>
         </div>
         <div className={`grid ${COLS} gap-2 px-3 py-1 text-label text-muted`}>
           <span />
           {head("name", "Symbol", false)}
-          {head("price", "Preis")}
+          {head("price", t("Preis"))}
           {head("change", "24h")}
-          {head("volume", "Volumen 24h")}
+          {head("volume", t("Volumen 24h"))}
           {head("oi", "Open Interest")}
           {head("funding", "Funding 1h")}
         </div>
-        {!loaded && <div className="p-6 text-center text-data text-muted">Lade Märkte…</div>}
-        {loaded && rows.length === 0 && <div className="p-6 text-center text-data text-muted">Keine Märkte für diesen Filter</div>}
+        {!loaded && <div className="p-6 text-center text-data text-muted">{t("Lade Märkte…")}</div>}
+        {loaded && rows.length === 0 && <div className="p-6 text-center text-data text-muted">{t("Keine Märkte für diesen Filter")}</div>}
         <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
           <div style={{ height: virt.getTotalSize(), position: "relative" }}>
             {virt.getVirtualItems().map((vi) => {
@@ -173,7 +174,7 @@ export function MarketsPage() {
                   className={`grid ${COLS} items-center gap-2 px-3 text-data hover:bg-hover`}
                 >
                   <button
-                    aria-label="Favorit"
+                    aria-label={t("Favorit")}
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleFavorite(m.id);

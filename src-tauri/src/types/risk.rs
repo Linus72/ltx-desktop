@@ -1,3 +1,4 @@
+use crate::tr;
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
 use serde::{Deserialize, Serialize};
@@ -60,10 +61,10 @@ impl Default for RiskRules {
             tilt_pause_min: 15,
             checklist_on: false,
             checklist: vec![
-                "Trend auf dem höheren Zeitrahmen geprüft".into(),
-                "Stop an einer logischen Marke".into(),
-                "Chance zu Risiko mindestens 2".into(),
-                "Keine wichtigen Termine in den nächsten 30 Minuten".into(),
+                tr!("Trend auf dem höheren Zeitrahmen geprüft"),
+                tr!("Stop an einer logischen Marke"),
+                tr!("Chance zu Risiko mindestens 2"),
+                tr!("Keine wichtigen Termine in den nächsten 30 Minuten"),
             ],
             day_start_hour: 0,
         }

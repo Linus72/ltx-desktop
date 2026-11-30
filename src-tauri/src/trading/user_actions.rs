@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::account::AccountManager;
 use crate::error::{AppError, Result};
 use crate::hl::signing::{self, Field, Typed};
@@ -29,16 +30,16 @@ pub struct UserSigner {
 }
 
 fn addr(s: &str) -> Result<Address> {
-    s.trim().parse().map_err(|_| AppError::Invalid("Adresse ungültig".into()))
+    s.trim().parse().map_err(|_| AppError::Invalid(tr!("Adresse ungültig")))
 }
 
 fn wei(amount: Decimal) -> Result<u64> {
-    (amount * dec!(100000000)).trunc().to_u64().ok_or_else(|| AppError::Invalid("Betrag ungültig".into()))
+    (amount * dec!(100000000)).trunc().to_u64().ok_or_else(|| AppError::Invalid(tr!("Betrag ungültig")))
 }
 
 fn positive(a: Decimal) -> Result<Decimal> {
     if a <= Decimal::ZERO {
-        return Err(AppError::Invalid("Betrag muss größer als 0 sein".into()));
+        return Err(AppError::Invalid(tr!("Betrag muss größer als 0 sein")));
     }
     Ok(a.normalize())
 }
@@ -47,16 +48,16 @@ impl UserSigner {
     pub fn prepare(&self, hl: &Hyperliquid, acc: &AccountManager, chain_id: u64, a: &UserAction) -> Result<SignRequest> {
         let net = hl.network();
         if net.is_mainnet() && !crate::network::mainnet_unlocked() {
-            return Err(AppError::NotPermitted("Mainnet ist noch nicht freigeschaltet".into()));
+            return Err(AppError::NotPermitted(tr!("Mainnet ist noch nicht freigeschaltet")));
         }
         let active = acc.active().ok_or(AppError::NoAccount)?;
         if !matches!(active.account.mode, WalletMode::WalletConnect | WalletMode::Phantom | WalletMode::Ledger) {
             return Err(AppError::NotPermitted(
-                "Diese Aktion muss das Hauptkonto signieren. Das geht nur mit WalletConnect, Phantom oder Ledger.".into(),
+                tr!("Diese Aktion muss das Hauptkonto signieren. Das geht nur mit WalletConnect, Phantom oder Ledger."),
             ));
         }
         if active.sub_account.is_some() {
-            return Err(AppError::NotPermitted("Bitte zum Hauptkonto wechseln".into()));
+            return Err(AppError::NotPermitted(tr!("Bitte zum Hauptkonto wechseln")));
         }
         let main = active.account.address.clone();
         let chain = signing::hyperliquid_chain(net);
@@ -78,7 +79,7 @@ impl UserSigner {
             }
             UserAction::SendAsset { source_dex, destination_dex, token, amount } => {
                 let amt = to_wire(positive(*amount)?);
-                let id = hl.token_ids.read().get(token).cloned().ok_or_else(|| AppError::Invalid(format!("Token {token} unbekannt")))?;
+                let id = hl.token_ids.read().get(token).cloned().ok_or_else(|| AppError::Invalid(tr!("Token {} unbekannt", token)))?;
                 let tok = format!("{token}:{id}");
                 (
                     Typed {
@@ -102,7 +103,7 @@ impl UserSigner {
             UserAction::Withdraw { destination, amount } => {
                 let amt = to_wire(positive(*amount)?);
                 if *amount <= Decimal::ONE {
-                    return Err(AppError::Invalid("Betrag muss über der Gebühr von 1 USDC liegen".into()));
+                    return Err(AppError::Invalid(tr!("Betrag muss über der Gebühr von 1 USDC liegen")));
                 }
                 let dest = format!("{:#x}", addr(destination)?);
                 (
@@ -111,7 +112,7 @@ impl UserSigner {
                         fields: vec![hc(), ("destination", Field::Str(dest.clone())), ("amount", Field::Str(amt.clone())), ("time", Field::U64(nonce))],
                     },
                     json!({ "type": "withdraw3", "signatureChainId": sig_chain, "hyperliquidChain": chain, "destination": dest, "amount": amt, "time": nonce }),
-                    format!("{amt} USDC an {dest} auszahlen (Arbitrum, 1 USDC Gebühr)"),
+                    tr!("{} USDC an {} auszahlen (Arbitrum, 1 USDC Gebühr)", amt, dest),
                     false,
                 )
             }
@@ -123,7 +124,11 @@ impl UserSigner {
                         fields: vec![hc(), ("validator", Field::Addr(addr(validator)?)), ("wei", Field::U64(w)), ("isUndelegate", Field::Bool(*is_undelegate)), ("nonce", Field::U64(nonce))],
                     },
                     json!({ "type": "tokenDelegate", "signatureChainId": sig_chain, "hyperliquidChain": chain, "validator": validator.to_lowercase(), "wei": w, "isUndelegate": is_undelegate, "nonce": nonce }),
-                    format!("{} HYPE {} {validator}", amount.normalize(), if *is_undelegate { "abziehen von" } else { "delegieren an" }),
+                    if *is_undelegate {
+                        tr!("{} HYPE abziehen von {}", amount.normalize(), validator)
+                    } else {
+                        tr!("{} HYPE delegieren an {}", amount.normalize(), validator)
+                    },
                     false,
                 )
             }
@@ -134,12 +139,16 @@ impl UserSigner {
                 (
                     Typed { primary: prim.into(), fields: vec![hc(), ("wei", Field::U64(w)), ("nonce", Field::U64(nonce))] },
                     json!({ "type": ty, "signatureChainId": sig_chain, "hyperliquidChain": chain, "wei": w, "nonce": nonce }),
-                    format!("{} HYPE {}", amount.normalize(), if dep { "auf das Staking-Konto" } else { "vom Staking-Konto (7 Tage)" }),
+                    if dep {
+                        tr!("{} HYPE auf das Staking-Konto", amount.normalize())
+                    } else {
+                        tr!("{} HYPE vom Staking-Konto (7 Tage)", amount.normalize())
+                    },
                     false,
                 )
             }
             UserAction::VaultTransfer { vault, is_deposit, usd } => {
-                let micro = (positive(*usd)? * dec!(1000000)).round().to_i64().ok_or_else(|| AppError::Invalid("Betrag ungültig".into()))?;
+                let micro = (positive(*usd)? * dec!(1000000)).round().to_i64().ok_or_else(|| AppError::Invalid(tr!("Betrag ungültig")))?;
                 let action = json!({ "type": "vaultTransfer", "vaultAddress": vault.to_lowercase(), "isDeposit": is_deposit, "usd": micro });
                 let cid = signing::action_hash(&action, nonce, None, None)?;
                 (
@@ -148,7 +157,11 @@ impl UserSigner {
                         fields: vec![("source", Field::Str(if net.is_mainnet() { "a" } else { "b" }.into())), ("connectionId", Field::B32(cid))],
                     },
                     action,
-                    format!("{} USDC {} Vault {vault}", usd.normalize(), if *is_deposit { "einzahlen in" } else { "abziehen aus" }),
+                    if *is_deposit {
+                        tr!("{} USDC einzahlen in Vault {}", usd.normalize(), vault)
+                    } else {
+                        tr!("{} USDC abziehen aus Vault {}", usd.normalize(), vault)
+                    },
                     true,
                 )
             }
@@ -162,7 +175,7 @@ impl UserSigner {
     }
 
     pub async fn submit(&self, hl: &Hyperliquid, request_id: &str, signature: &str) -> Result<()> {
-        let p = self.pending.lock().remove(request_id).ok_or_else(|| AppError::Invalid("Anfrage abgelaufen".into()))?;
+        let p = self.pending.lock().remove(request_id).ok_or_else(|| AppError::Invalid(tr!("Anfrage abgelaufen")))?;
         let sig = signing::parse_wallet_sig(signature, &p.digest, &p.main)?;
         hl.api.post(&p.action, p.nonce, &sig, None, None).await?;
         Ok(())
@@ -171,21 +184,21 @@ impl UserSigner {
 
 pub fn deposit_tx(net: Network, amount: Decimal) -> Result<DepositTx> {
     if amount < dec!(5) {
-        return Err(AppError::Invalid("Mindesteinzahlung 5 USDC. Kleinere Beträge gehen verloren.".into()));
+        return Err(AppError::Invalid(tr!("Mindesteinzahlung 5 USDC. Kleinere Beträge gehen verloren.")));
     }
     let (bridge, usdc, chain_id) = match net {
         Network::Mainnet => ("0x2df1c51e09aecf9cacb7bc98cb1742757f163df7", "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", 42161u64),
         Network::Testnet => ("0x08cfc1B6b2dCF36A1480b99353A354AA8AC56f89", "0x1baAbB04529D43a73232B713C0FE471f7c7334d5", 421614u64),
     };
-    let units = (amount * dec!(1000000)).trunc().to_u128().ok_or_else(|| AppError::Invalid("Betrag ungültig".into()))?;
-    let to: Address = bridge.parse().map_err(|_| AppError::Other("Bridge-Adresse".into()))?;
+    let units = (amount * dec!(1000000)).trunc().to_u128().ok_or_else(|| AppError::Invalid(tr!("Betrag ungültig")))?;
+    let to: Address = bridge.parse().map_err(|_| AppError::Other(tr!("Bridge-Adresse")))?;
     let data = format!("0xa9059cbb{}{:064x}", hex::encode(B256::left_padding_from(to.as_slice())), units);
     Ok(DepositTx {
         to: usdc.to_string(),
         data,
         value: "0x0".into(),
         chain_id,
-        summary: format!("{} USDC über die Arbitrum-Bridge einzahlen", amount.normalize()),
+        summary: tr!("{} USDC über die Arbitrum-Bridge einzahlen", amount.normalize()),
     })
 }
 
@@ -263,7 +276,7 @@ async fn vault_details_raw(hl: &Hyperliquid, address: &str, user: Option<&str>) 
 pub async fn vault_details(hl: &Hyperliquid, address: &str, user: Option<&str>) -> Result<VaultInfo> {
     let v = vault_details_raw(hl, address, user).await?;
     let eq = v.get("followerState").and_then(|f| f.get("vaultEquity")).and_then(dec);
-    vault_from(&v, eq).ok_or_else(|| AppError::Invalid("Vault nicht gefunden".into()))
+    vault_from(&v, eq).ok_or_else(|| AppError::Invalid(tr!("Vault nicht gefunden")))
 }
 
 pub async fn staking(hl: &Hyperliquid, user: Option<&str>) -> Result<StakingState> {

@@ -16,6 +16,7 @@ import { useMarketFeed } from "../components/trade/useMarketFeed";
 import { useMarkets } from "../stores/markets";
 import { ipc } from "../lib/ipc";
 import { CancelAllButton, orderActions, usePositionActions } from "../components/trade/PositionActions";
+import { t } from "../lib/i18n";
 
 const MIN = { book: 220, panel: 260, bottom: 120 };
 
@@ -44,7 +45,7 @@ function BookColumn({ marketId }: { marketId: string }) {
               onClick={() => setTab(id)}
               className={`relative flex items-center gap-1.5 text-data ${tab === id ? "text-primary" : "text-secondary hover:text-primary"}`}
             >
-              <Icon size={13} strokeWidth={1.75} /> {label}
+              <Icon size={13} strokeWidth={1.75} /> {t(label)}
               {tab === id && <span className="absolute inset-x-0 bottom-0 h-px bg-accent" />}
             </button>
           ))}

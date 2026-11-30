@@ -4,6 +4,7 @@ import type { OpenOrder, Position } from "../../bindings";
 import { Tabs } from "../Panel";
 import { Empty } from "../ui";
 import { useAccount } from "../../stores/account";
+import { t } from "../../lib/i18n";
 import {
   BalancesTable,
   FillsTable,
@@ -47,18 +48,18 @@ export function BottomPanel({
   const tabs = (
     kind === "perp"
       ? [
-          { id: "positions", label: "Positionen", badge: snap.positions.length, icon: Layers },
-          { id: "open", label: "Offene Orders", badge: orders.length, icon: ListChecks },
-          { id: "history", label: "Order-Historie", icon: History },
+          { id: "positions", label: t("Positionen"), badge: snap.positions.length, icon: Layers },
+          { id: "open", label: t("Offene Orders"), badge: orders.length, icon: ListChecks },
+          { id: "history", label: t("Order-Historie"), icon: History },
           { id: "fills", label: "Trades", icon: Clock },
           { id: "twap", label: "TWAP", badge: snap.twaps.length, icon: Timer },
           { id: "funding", label: "Funding", icon: Percent },
-          { id: "balances", label: "Guthaben", icon: Wallet },
+          { id: "balances", label: t("Guthaben"), icon: Wallet },
         ]
       : [
-          { id: "balances", label: "Guthaben", icon: Wallet },
-          { id: "open", label: "Offene Orders", badge: orders.length, icon: ListChecks },
-          { id: "history", label: "Order-Historie", icon: History },
+          { id: "balances", label: t("Guthaben"), icon: Wallet },
+          { id: "open", label: t("Offene Orders"), badge: orders.length, icon: ListChecks },
+          { id: "history", label: t("Order-Historie"), icon: History },
           { id: "fills", label: "Trades", icon: Clock },
         ]
   ) as { id: Tab; label: string; badge?: number; icon?: typeof Layers }[];
@@ -72,13 +73,13 @@ export function BottomPanel({
         {marketId && (
           <label className="flex h-8 items-center gap-1.5 px-3 text-label text-secondary hairline-b">
             <input type="checkbox" checked={onlyThis} onChange={(e) => setOnlyThis(e.target.checked)} className="size-3 accent-[var(--color-accent)]" />
-            Nur dieser Markt
+            {t("Nur dieser Markt")}
           </label>
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {!snap.active ? (
-          <Empty>Kein Konto verbunden</Empty>
+          <Empty>{t("Kein Konto verbunden")}</Empty>
         ) : (
           <>
             {tab === "positions" && <PositionsTable actions={positionActions} rows={snap.positions} />}

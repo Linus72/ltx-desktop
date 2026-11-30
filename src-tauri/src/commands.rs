@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::core::Core;
 use crate::error::{AppError, Result};
 use crate::market::feed::{self, FeedParams, FeedShared};
@@ -129,7 +130,7 @@ pub async fn update_market(
     min_usd: Option<Decimal>,
 ) -> Result<()> {
     let feeds = state.feeds.lock();
-    let f = feeds.get(&sub_id).ok_or_else(|| AppError::Invalid("Abo unbekannt".into()))?;
+    let f = feeds.get(&sub_id).ok_or_else(|| AppError::Invalid(tr!("Abo unbekannt")))?;
     f.params.send_modify(|p| {
         p.interval = interval;
         if let Some(d) = depth {
@@ -186,7 +187,7 @@ pub async fn save_settings(state: S<'_>, settings: Settings) -> Result<Settings>
 #[tauri::command]
 pub async fn set_mainnet_unlocked(state: S<'_>, unlock: bool, confirm: String) -> Result<Settings> {
     if unlock && confirm.trim() != "MAINNET" {
-        return Err(AppError::Invalid("Zur Bestätigung MAINNET eintippen".into()));
+        return Err(AppError::Invalid(tr!("Zur Bestätigung MAINNET eintippen")));
     }
     let mut s = state.settings();
     s.mainnet_unlocked = unlock;
@@ -284,7 +285,7 @@ pub async fn import_api_wallet(state: S<'_>, main_address: String, label: String
 #[tauri::command]
 pub async fn wc_prepare_agent(state: S<'_>, main_address: String, chain_id: u64, label: String) -> Result<SignRequest> {
     if state.settings().reown_project_id.as_deref().unwrap_or("").is_empty() {
-        return Err(AppError::NotPermitted("WalletConnect braucht eine Reown-Project-ID in den Einstellungen".into()));
+        return Err(AppError::NotPermitted(tr!("WalletConnect braucht eine Reown-Project-ID in den Einstellungen")));
     }
     state.accounts.prepare_agent(state.core().net, &main_address, chain_id, &label, crate::types::WalletMode::WalletConnect)
 }
@@ -592,7 +593,7 @@ pub async fn submit_user_action(state: S<'_>, request_id: String, signature: Str
 pub async fn deposit_tx(state: S<'_>, amount: Decimal) -> Result<crate::types::DepositTx> {
     let net = state.core().net;
     if net.is_mainnet() && !crate::network::mainnet_unlocked() {
-        return Err(AppError::NotPermitted("Mainnet ist noch nicht freigeschaltet".into()));
+        return Err(AppError::NotPermitted(tr!("Mainnet ist noch nicht freigeschaltet")));
     }
     crate::trading::user_actions::deposit_tx(net, amount)
 }
@@ -621,7 +622,7 @@ pub async fn phantom_connect(state: S<'_>, label: String) -> Result<AccountInfo>
     let job = crate::bridge::Job::Agent { label };
     match crate::bridge::run(job, core.hl.clone(), state.accounts.clone(), state.user_signer.clone(), &state.bridge_cancel).await? {
         crate::bridge::Outcome::Account(a) => Ok(a),
-        crate::bridge::Outcome::Done(_) => Err(AppError::Other("Unerwartetes Ergebnis".into())),
+        crate::bridge::Outcome::Done(_) => Err(AppError::Other(tr!("Unerwartetes Ergebnis"))),
     }
 }
 
@@ -631,7 +632,7 @@ pub async fn phantom_user_action(state: S<'_>, action: crate::types::UserAction)
     let job = crate::bridge::Job::User(action);
     match crate::bridge::run(job, core.hl.clone(), state.accounts.clone(), state.user_signer.clone(), &state.bridge_cancel).await? {
         crate::bridge::Outcome::Done(m) => Ok(m),
-        crate::bridge::Outcome::Account(_) => Err(AppError::Other("Unerwartetes Ergebnis".into())),
+        crate::bridge::Outcome::Account(_) => Err(AppError::Other(tr!("Unerwartetes Ergebnis"))),
     }
 }
 
@@ -655,7 +656,7 @@ pub async fn ledger_connect(state: S<'_>, label: String, index: u32) -> Result<A
     let _device = crate::ledger::LOCK.lock().await;
     let core = state.core();
     if core.net.is_mainnet() && !crate::network::mainnet_unlocked() {
-        return Err(AppError::NotPermitted("Mainnet ist noch nicht freigeschaltet".into()));
+        return Err(AppError::NotPermitted(tr!("Mainnet ist noch nicht freigeschaltet")));
     }
     let signer = crate::ledger::open(index, true).await?;
     let address = format!("{:#x}", alloy::signers::Signer::address(&signer));
@@ -678,13 +679,13 @@ pub async fn ledger_user_action(state: S<'_>, action: crate::types::UserAction) 
     let signer = crate::ledger::open(index, false).await?;
     if format!("{:#x}", alloy::signers::Signer::address(&signer)) != main {
         return Err(AppError::Signing(
-            "Am Ledger ist ein anderes Konto aktiv als in LTX. Richtigen Ledger anschließen oder das Konto neu verbinden.".into(),
+            tr!("Am Ledger ist ein anderes Konto aktiv als in LTX. Richtigen Ledger anschließen oder das Konto neu verbinden."),
         ));
     }
     let req = state.user_signer.prepare(&core.hl, &state.accounts, crate::ledger::chain_id(core.net), &action)?;
     let sig = crate::ledger::sign_typed(&signer, &req.typed_data).await?;
     state.user_signer.submit(&core.hl, &req.request_id, &sig).await?;
-    Ok("Auf dem Ledger bestätigt und gesendet".into())
+    Ok(tr!("Auf dem Ledger bestätigt und gesendet"))
 }
 
 #[tauri::command]
@@ -692,7 +693,7 @@ pub async fn ledger_deposit(state: S<'_>, index: Option<u32>, amount: Decimal) -
     let _device = crate::ledger::LOCK.lock().await;
     let core = state.core();
     if core.net.is_mainnet() && !crate::network::mainnet_unlocked() {
-        return Err(AppError::NotPermitted("Mainnet ist noch nicht freigeschaltet".into()));
+        return Err(AppError::NotPermitted(tr!("Mainnet ist noch nicht freigeschaltet")));
     }
     let dep = crate::trading::user_actions::deposit_tx(core.net, amount)?;
     let index = match index {
@@ -700,18 +701,18 @@ pub async fn ledger_deposit(state: S<'_>, index: Option<u32>, amount: Decimal) -
         None => {
             let active = state.accounts.active().ok_or(AppError::NoAccount)?;
             if active.account.mode != crate::types::WalletMode::Ledger {
-                return Err(AppError::NotPermitted("Aktives Konto ist kein Ledger-Konto".into()));
+                return Err(AppError::NotPermitted(tr!("Aktives Konto ist kein Ledger-Konto")));
             }
             let main = active.account.address.to_lowercase();
             state.db.get(&format!("ledger_index:{main}"))?.unwrap_or(0)
         }
     };
     let units = rust_decimal::prelude::ToPrimitive::to_u128(&(amount * rust_decimal_macros::dec!(1000000)).trunc())
-        .ok_or_else(|| AppError::Invalid("Betrag ungültig".into()))?;
+        .ok_or_else(|| AppError::Invalid(tr!("Betrag ungültig")))?;
     let signer = crate::ledger::open(index, false).await?;
     let rpc = crate::arbitrum::Rpc::new(core.net, core.hl.info.http().clone());
     let hash = crate::ledger::deposit(&signer, &rpc, &dep, units).await?;
-    Ok(format!(
+    Ok(tr!(
         "Einzahlung über Arbitrum gesendet (Tx {}…{}). Hyperliquid schreibt sie in etwa einer Minute gut.",
         &hash[..10],
         &hash[hash.len().saturating_sub(6)..]
@@ -725,11 +726,11 @@ pub async fn apply_app_icon(state: S<'_>, accent: Option<String>) -> Result<()> 
 }
 
 fn engine() -> Result<Arc<crate::trading::guard::RiskEngine>> {
-    crate::trading::guard::engine().ok_or_else(|| AppError::Other("Risiko-Engine nicht bereit".into()))
+    crate::trading::guard::engine().ok_or_else(|| AppError::Other(tr!("Risiko-Engine nicht bereit")))
 }
 
 fn journal() -> Result<Arc<crate::journal::Journal>> {
-    crate::journal::get().ok_or_else(|| AppError::Other("Journal nicht bereit".into()))
+    crate::journal::get().ok_or_else(|| AppError::Other(tr!("Journal nicht bereit")))
 }
 
 fn range_bounds(range: &str, day_start_hour: u8) -> (i64, i64) {
@@ -785,12 +786,12 @@ pub async fn risk_size(
     let risk = risk.unwrap_or(r.risk_usd);
     let mut out = crate::types::SizeCalc { risk_usd: risk, ..Default::default() };
     let Some(entry) = entry.or_else(|| core.universe.ctx(&m.id).and_then(|c| c.mark_px.or(c.mid_px))) else {
-        out.errors.push("Kein Einstiegspreis".into());
+        out.errors.push(tr!("Kein Einstiegspreis"));
         return Ok(out);
     };
     out.entry = Some(entry);
     if !rules::stop_side_ok(is_buy, entry, stop) {
-        out.errors.push(if is_buy { "Stop muss unter dem Einstieg liegen" } else { "Stop muss über dem Einstieg liegen" }.into());
+        out.errors.push(if is_buy { tr!("Stop muss unter dem Einstieg liegen") } else { tr!("Stop muss über dem Einstieg liegen") });
         return Ok(out);
     }
     let dist = (entry - stop).abs();
@@ -800,7 +801,7 @@ pub async fn risk_size(
         if good {
             out.rr = Some(((t - entry).abs() / dist).round_dp(2));
         } else {
-            out.errors.push("Ziel liegt auf der falschen Seite".into());
+            out.errors.push(tr!("Ziel liegt auf der falschen Seite"));
         }
     }
     match rules::size_for_risk(&m, risk, entry, stop) {
@@ -812,10 +813,10 @@ pub async fn risk_size(
             let lev = snap.asset.as_ref().filter(|a| a.coin == m.coin).map(|a| a.leverage).unwrap_or(1).max(1);
             out.margin = Some((notional / Decimal::from(lev)).round_dp(2));
             if r.max_lev && lev > r.max_leverage {
-                out.errors.push(format!("Hebel {lev}x über der Regel von {}x", r.max_leverage));
+                out.errors.push(tr!("Hebel {}x über der Regel von {}x", lev, r.max_leverage));
             }
         }
-        None => out.errors.push("Risiko zu klein für die kleinste Größe dieses Markts".into()),
+        None => out.errors.push(tr!("Risiko zu klein für die kleinste Größe dieses Markts")),
     }
     Ok(out)
 }
@@ -895,9 +896,9 @@ pub async fn journal_report(state: S<'_>) -> Result<String> {
     let now = crate::market::universe::now_ms();
     let (from, _, day) = crate::trading::rules::day_bounds(now, r.day_start_hour);
     let net = state.core().net;
-    let md = session_report_md(&state.db, net, &a.user, &day, from, now, &g);
+    let (md, _) = session_report_md(&state.db, net, &a.user, &day, from, now, &g);
     journal()?.save_report(net, &a.user, &day, &md)?;
-    let path = export_dir(&state)?.join(format!("LTX-Sitzungsbericht-{day}.md"));
+    let path = export_dir(&state)?.join(tr!("LTX-Sitzungsbericht-{}.md", day));
     std::fs::write(&path, md).map_err(|e| AppError::Other(e.to_string()))?;
     Ok(path.display().to_string())
 }
@@ -910,19 +911,19 @@ fn session_report_md(
     from: i64,
     to: i64,
     g: &crate::trading::guard::RiskEngine,
-) -> String {
+) -> (String, u32) {
     let trades = crate::journal::Journal::trades(db, net, user, from, to);
     let closed = crate::journal::stats::closed_in(&trades, from, to);
     let s = crate::journal::stats::compute(&trades, "heute", from, to);
     let mut notes = Vec::new();
     if let Some(l) = g.lock(net, user) {
-        notes.push(format!("Sperre: {}", l.reason));
+        notes.push(tr!("Sperre: {}", l.reason));
     }
     let open = trades.iter().filter(|t| t.open).count();
     if open > 0 {
-        notes.push(format!("{open} Trade(s) noch offen"));
+        notes.push(tr!("{} Trade(s) noch offen", open));
     }
-    crate::journal::stats::session_report(day, &s, &closed, &notes)
+    (crate::journal::stats::session_report(day, &s, &closed, &notes), s.count)
 }
 
 pub fn spawn_session_reports(accounts: Arc<crate::account::AccountManager>, db: Arc<crate::db::Db>, hub: Arc<crate::hub::Hub>) {
@@ -938,13 +939,13 @@ pub fn spawn_session_reports(accounts: Arc<crate::account::AccountManager>, db: 
             let last: Option<(String, i64, i64)> = db.get(&k).ok().flatten();
             match last {
                 Some((day, from, to)) if day != key => {
-                    let md = session_report_md(&db, net, &a.user, &day, from, to, &g);
-                    if !md.contains("Datenbasis: 0 Trades") {
+                    let (md, count) = session_report_md(&db, net, &a.user, &day, from, to, &g);
+                    if count > 0 {
                         let _ = j.save_report(net, &a.user, &day, &md);
                         hub.emit(crate::types::AppEvent::Notice(crate::types::Notice {
                             level: crate::types::NoticeLevel::Info,
-                            title: "Sitzungsbericht".into(),
-                            body: format!("Bericht für {day} gespeichert (Risiko & Journal)."),
+                            title: tr!("Sitzungsbericht"),
+                            body: tr!("Bericht für {} gespeichert (Risiko & Journal).", day),
                         }));
                     }
                     let _ = db.set(&k, &(key, start, end));

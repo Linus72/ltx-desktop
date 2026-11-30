@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::error::{AppError, Result};
 use crate::types::{Market, MarketKind, OrderDraft, OrderKind, OrderPreview, Position, RiskLimits};
 use rust_decimal::Decimal;
@@ -24,14 +25,14 @@ pub struct Context<'a> {
 pub fn check(c: &Context, orders: &[Check]) -> Result<()> {
     let fail = |m: String| Err(AppError::Risk(m));
     if c.market.kind == MarketKind::Outcome {
-        return fail("Outcome-Märkte sind nicht handelbar".into());
+        return fail(tr!("Outcome-Märkte sind nicht handelbar"));
     }
     if c.market.delisted && orders.iter().any(|o| !o.reduce_only) {
-        return fail("Markt ist delistet, nur reduzierende Orders erlaubt".into());
+        return fail(tr!("Markt ist delistet, nur reduzierende Orders erlaubt"));
     }
     let opening: Decimal = orders.iter().filter(|o| !o.reduce_only).map(|o| o.px * o.sz).sum();
     if !c.closing && opening > c.limits.max_order_usd {
-        return fail(format!(
+        return fail(tr!(
             "Ordergröße {} USD über dem Limit von {} USD",
             opening.round_dp(2),
             c.limits.max_order_usd
@@ -41,7 +42,7 @@ pub fn check(c: &Context, orders: &[Check]) -> Result<()> {
         if let Some(lev) = c.leverage {
             let cap = c.limits.max_leverage.min(c.market.max_leverage.unwrap_or(c.limits.max_leverage));
             if lev > cap && orders.iter().any(|o| !o.reduce_only) {
-                return fail(format!("Hebel {lev}x über dem Limit von {cap}x"));
+                return fail(tr!("Hebel {}x über dem Limit von {}x", lev, cap));
             }
         }
     }
@@ -51,28 +52,29 @@ pub fn check(c: &Context, orders: &[Check]) -> Result<()> {
             let adverse = if o.is_buy { o.px > mark } else { o.px < mark };
             let limit = c.limits.max_price_deviation_pct;
             if adverse && dev > limit {
-                return fail(format!(
-                    "Preis weicht {}% vom Mark-Preis ab (Limit {limit}%)",
-                    dev.round_dp(2)
+                return fail(tr!(
+                    "Preis weicht {}% vom Mark-Preis ab (Limit {}%)",
+                    dev.round_dp(2),
+                    limit
                 ));
             }
             if !adverse && !o.is_market && dev > limit * Decimal::TEN && !o.reduce_only {
-                return fail(format!("Limitpreis {}% vom Mark entfernt, bitte prüfen", dev.round_dp(2)));
+                return fail(tr!("Limitpreis {}% vom Mark entfernt, bitte prüfen", dev.round_dp(2)));
             }
         }
     }
     for o in orders.iter().filter(|o| o.reduce_only) {
         if c.market.kind == MarketKind::Spot {
-            return fail("Reduce-only gibt es nur für Perps".into());
+            return fail(tr!("Reduce-only gibt es nur für Perps"));
         }
         let Some(p) = c.position else {
-            return fail("Reduce-only ohne offene Position".into());
+            return fail(tr!("Reduce-only ohne offene Position"));
         };
         if o.is_buy == p.is_long {
-            return fail("Reduce-only-Order zeigt in Richtung der Position".into());
+            return fail(tr!("Reduce-only-Order zeigt in Richtung der Position"));
         }
         if !o.is_trigger && o.sz > p.size {
-            return fail(format!("Reduce-only-Größe {} größer als die Position {}", o.sz, p.size));
+            return fail(tr!("Reduce-only-Größe {} größer als die Position {}", o.sz, p.size));
         }
     }
     Ok(())

@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::error::{AppError, Result};
 use alloy::signers::local::PrivateKeySigner;
 
@@ -28,15 +29,15 @@ pub fn delete(agent_address: &str) -> Result<()> {
 pub fn parse_key(s: &str) -> Result<PrivateKeySigner> {
     let t = s.trim().trim_start_matches("0x");
     if t.len() != 64 || !t.chars().all(|c| c.is_ascii_hexdigit()) {
-        return Err(AppError::Invalid("Kein gültiger Private Key (64 Hex-Zeichen erwartet)".into()));
+        return Err(AppError::Invalid(tr!("Kein gültiger Private Key (64 Hex-Zeichen erwartet)")));
     }
-    t.parse::<PrivateKeySigner>().map_err(|_| AppError::Invalid("Private Key ungültig".into()))
+    t.parse::<PrivateKeySigner>().map_err(|_| AppError::Invalid(tr!("Private Key ungültig")))
 }
 
 pub fn read_clipboard_key() -> Result<PrivateKeySigner> {
     let out = std::process::Command::new("/usr/bin/pbpaste")
         .output()
-        .map_err(|e| AppError::Other(format!("Zwischenablage nicht lesbar: {e}")))?;
+        .map_err(|e| AppError::Other(tr!("Zwischenablage nicht lesbar: {}", e)))?;
     let text = String::from_utf8_lossy(&out.stdout).to_string();
     let signer = parse_key(&text);
     let _ = std::process::Command::new("/usr/bin/pbcopy").stdin(std::process::Stdio::null()).status();

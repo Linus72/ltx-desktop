@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { RiskStatus } from "../bindings";
 import { ipc } from "../lib/ipc";
+import { locale } from "../lib/i18n";
 
 interface RiskState {
   status: RiskStatus | null;
@@ -43,5 +44,5 @@ export function remaining(until: number, now = Date.now()): string {
 }
 
 export function clock(ms: number): string {
-  return new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  return new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 }

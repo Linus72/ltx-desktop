@@ -7,6 +7,7 @@ import { useAccount } from "../../stores/account";
 import { useMarkets } from "../../stores/markets";
 import { Empty } from "../ui";
 import { act } from "../../lib/actions";
+import { t } from "../../lib/i18n";
 
 export function Th({ children, right }: { children?: React.ReactNode; right?: boolean }) {
   return <th className={`h-row px-3 font-normal ${right ? "text-right" : "text-left"}`}>{children}</th>;
@@ -49,15 +50,15 @@ export function PositionsTable({ actions, rows: given }: { actions?: (p: Positio
   const name = useDisplay();
   return (
     <Table
-      empty={rows.length === 0 && "Keine offenen Positionen"}
+      empty={rows.length === 0 && t("Keine offenen Positionen")}
       head={
         <>
           <Th>Symbol</Th>
-          <Th right>Größe</Th>
-          <Th right>Wert</Th>
-          <Th right>Einstieg</Th>
+          <Th right>{t("Größe")}</Th>
+          <Th right>{t("Wert")}</Th>
+          <Th right>{t("Einstieg")}</Th>
           <Th right>Mark</Th>
-          <Th right>Liq.-Preis</Th>
+          <Th right>{t("Liq.-Preis")}</Th>
           <Th right>Margin</Th>
           <Th right>PnL (ROE)</Th>
           <Th right>Funding</Th>
@@ -71,7 +72,7 @@ export function PositionsTable({ actions, rows: given }: { actions?: (p: Positio
           <Td>
             <span className={p.isLong ? "text-long" : "text-short"}>{name(p.marketId, p.coin)}</span>{" "}
             <span className="text-muted">
-              {p.leverage}x {p.isCross ? "Cross" : "Isoliert"}
+              {p.leverage}x {p.isCross ? "Cross" : t("Isoliert")}
             </span>
           </Td>
           <Td right className={p.isLong ? "text-long" : "text-short"}>
@@ -106,18 +107,18 @@ export function OpenOrdersTable({ rows: given, actions }: { rows?: OpenOrder[]; 
   const name = useDisplay();
   return (
     <Table
-      empty={rows.length === 0 && "Keine offenen Orders"}
+      empty={rows.length === 0 && t("Keine offenen Orders")}
       head={
         <>
-          <Th>Zeit</Th>
+          <Th>{t("Zeit")}</Th>
           <Th>Symbol</Th>
-          <Th>Typ</Th>
-          <Th>Seite</Th>
-          <Th right>Preis</Th>
-          <Th right>Größe</Th>
-          <Th right>Gefüllt</Th>
+          <Th>{t("Typ")}</Th>
+          <Th>{t("Seite")}</Th>
+          <Th right>{t("Preis")}</Th>
+          <Th right>{t("Größe")}</Th>
+          <Th right>{t("Gefüllt")}</Th>
           <Th right>Trigger</Th>
-          <Th>Optionen</Th>
+          <Th>{t("Optionen")}</Th>
           {actions && <Th />}
         </>
       }
@@ -127,7 +128,7 @@ export function OpenOrdersTable({ rows: given, actions }: { rows?: OpenOrder[]; 
           <Td className="text-secondary">{fmtDateTime(o.timestamp)}</Td>
           <Td>{name(o.marketId, o.coin)}</Td>
           <Td>{o.orderType}</Td>
-          <Td className={o.isBuy ? "text-long" : "text-short"}>{o.isBuy ? "Kauf" : "Verkauf"}</Td>
+          <Td className={o.isBuy ? "text-long" : "text-short"}>{o.isBuy ? t("Kauf") : t("Verkauf")}</Td>
           <Td right>{fmtNum(o.limitPx)}</Td>
           <Td right>{fmtNum(o.origSz)}</Td>
           <Td right>{fmtNum(o.filledSz)}</Td>
@@ -148,16 +149,16 @@ export function FillsTable({ rows: given }: { rows?: Fill[] }) {
   const name = useDisplay();
   return (
     <Table
-      empty={rows.length === 0 && "Noch keine Trades"}
+      empty={rows.length === 0 && t("Noch keine Trades")}
       head={
         <>
-          <Th>Zeit</Th>
+          <Th>{t("Zeit")}</Th>
           <Th>Symbol</Th>
-          <Th>Richtung</Th>
-          <Th right>Preis</Th>
-          <Th right>Größe</Th>
-          <Th right>Wert</Th>
-          <Th right>Gebühr</Th>
+          <Th>{t("Richtung")}</Th>
+          <Th right>{t("Preis")}</Th>
+          <Th right>{t("Größe")}</Th>
+          <Th right>{t("Wert")}</Th>
+          <Th right>{t("Gebühr")}</Th>
           <Th right>PnL</Th>
         </>
       }
@@ -187,14 +188,14 @@ export function FundingTable({ rows: given }: { rows?: FundingPayment[] }) {
   const rows = given ?? live;
   return (
     <Table
-      empty={rows.length === 0 && "Keine Funding-Zahlungen"}
+      empty={rows.length === 0 && t("Keine Funding-Zahlungen")}
       head={
         <>
-          <Th>Zeit</Th>
+          <Th>{t("Zeit")}</Th>
           <Th>Coin</Th>
-          <Th right>Positionsgröße</Th>
+          <Th right>{t("Positionsgröße")}</Th>
           <Th right>Rate</Th>
-          <Th right>Zahlung (USDC)</Th>
+          <Th right>{t("Zahlung (USDC)")}</Th>
         </>
       }
     >
@@ -223,14 +224,14 @@ export function BalancesTable({ rows: given }: { rows?: SpotBalance[] }) {
   const rows = given ?? live;
   return (
     <Table
-      empty={rows.length === 0 && "Kein Spot-Guthaben"}
+      empty={rows.length === 0 && t("Kein Spot-Guthaben")}
       head={
         <>
           <Th>Coin</Th>
-          <Th right>Gesamt</Th>
-          <Th right>Verfügbar</Th>
-          <Th right>In Orders</Th>
-          <Th right>Wert (USD)</Th>
+          <Th right>{t("Gesamt")}</Th>
+          <Th right>{t("Verfügbar")}</Th>
+          <Th right>{t("In Orders")}</Th>
+          <Th right>{t("Wert (USD)")}</Th>
         </>
       }
     >
@@ -270,18 +271,18 @@ export function OrderHistoryTable() {
     };
   }, [active]);
   if (err) return <Empty>{err}</Empty>;
-  if (!rows) return <Empty>Lade Order-Historie…</Empty>;
+  if (!rows) return <Empty>{t("Lade Order-Historie…")}</Empty>;
   return (
     <Table
-      empty={rows.length === 0 && "Keine Orders"}
+      empty={rows.length === 0 && t("Keine Orders")}
       head={
         <>
-          <Th>Zeit</Th>
+          <Th>{t("Zeit")}</Th>
           <Th>Symbol</Th>
-          <Th>Typ</Th>
-          <Th>Seite</Th>
-          <Th right>Preis</Th>
-          <Th right>Größe</Th>
+          <Th>{t("Typ")}</Th>
+          <Th>{t("Seite")}</Th>
+          <Th right>{t("Preis")}</Th>
+          <Th right>{t("Größe")}</Th>
           <Th>Status</Th>
         </>
       }
@@ -291,7 +292,7 @@ export function OrderHistoryTable() {
           <Td className="text-secondary">{fmtDateTime(h.statusTime)}</Td>
           <Td>{name(h.order.marketId, h.order.coin)}</Td>
           <Td>{h.order.orderType}</Td>
-          <Td className={h.order.isBuy ? "text-long" : "text-short"}>{h.order.isBuy ? "Kauf" : "Verkauf"}</Td>
+          <Td className={h.order.isBuy ? "text-long" : "text-short"}>{h.order.isBuy ? t("Kauf") : t("Verkauf")}</Td>
           <Td right>{fmtNum(h.order.limitPx)}</Td>
           <Td right>{fmtNum(h.order.origSz)}</Td>
           <Td className="text-secondary">{h.status}</Td>
@@ -308,38 +309,38 @@ export function TwapTable({ rows: given }: { rows?: TwapView[] } = {}) {
   const name = useDisplay();
   return (
     <Table
-      empty={rows.length === 0 && "Keine laufenden TWAPs"}
+      empty={rows.length === 0 && t("Keine laufenden TWAPs")}
       head={
         <>
           <Th>Start</Th>
           <Th>Symbol</Th>
-          <Th>Seite</Th>
-          <Th right>Größe</Th>
-          <Th right>Ausgeführt</Th>
-          <Th right>Wert</Th>
-          <Th right>Dauer</Th>
-          <Th>Optionen</Th>
+          <Th>{t("Seite")}</Th>
+          <Th right>{t("Größe")}</Th>
+          <Th right>{t("Ausgeführt")}</Th>
+          <Th right>{t("Wert")}</Th>
+          <Th right>{t("Dauer")}</Th>
+          <Th>{t("Optionen")}</Th>
           <Th />
         </>
       }
     >
-      {rows.map((t) => (
-        <tr key={t.twapId} className="hover:bg-hover">
-          <Td className="text-secondary">{fmtDateTime(t.started)}</Td>
-          <Td>{name(t.marketId, t.coin)}</Td>
-          <Td className={t.isBuy ? "text-long" : "text-short"}>{t.isBuy ? "Kauf" : "Verkauf"}</Td>
-          <Td right>{fmtNum(t.sz)}</Td>
-          <Td right>{fmtNum(t.executedSz)}</Td>
-          <Td right>{fmtNum(t.executedNtl, 2)}</Td>
-          <Td right>{t.minutes} min</Td>
-          <Td className="text-secondary">{[t.reduceOnly && "Reduce-only", t.randomize && "Zufällig"].filter(Boolean).join(" · ")}</Td>
+      {rows.map((tw) => (
+        <tr key={tw.twapId} className="hover:bg-hover">
+          <Td className="text-secondary">{fmtDateTime(tw.started)}</Td>
+          <Td>{name(tw.marketId, tw.coin)}</Td>
+          <Td className={tw.isBuy ? "text-long" : "text-short"}>{tw.isBuy ? t("Kauf") : t("Verkauf")}</Td>
+          <Td right>{fmtNum(tw.sz)}</Td>
+          <Td right>{fmtNum(tw.executedSz)}</Td>
+          <Td right>{fmtNum(tw.executedNtl, 2)}</Td>
+          <Td right>{tw.minutes} min</Td>
+          <Td className="text-secondary">{[tw.reduceOnly && "Reduce-only", tw.randomize && t("Zufällig")].filter(Boolean).join(" · ")}</Td>
           <Td right>
             {canTrade && (
               <button
                 className="text-secondary hover:text-short"
-                onClick={() => void act("TWAP", () => ipc.twapCancel(t.marketId, t.twapId))}
+                onClick={() => void act("TWAP", () => ipc.twapCancel(tw.marketId, tw.twapId))}
               >
-                Stoppen
+                {t("Stoppen")}
               </button>
             )}
           </Td>

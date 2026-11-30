@@ -24,7 +24,9 @@ export function setLang(lang: Lang) {
 }
 
 export function t(key: string, vars?: Record<string, string | number>): string {
-  let s = useLang.getState().lang === "en" ? (EN[key] ?? key) : key;
+  const cut = key.indexOf("||");
+  const de = cut >= 0 ? key.slice(0, cut) : key;
+  let s = useLang.getState().lang === "en" ? (EN[key] ?? EN[de] ?? de) : de;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
   return s;
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { MarketEntry } from "../../bindings";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
+import { locale, t } from "../../lib/i18n";
 import { useSettings } from "../../stores/settings";
 import { Button, Dialog, Segmented } from "../ui";
 import { Slider } from "../Slider";
@@ -23,7 +24,7 @@ export function LeverageDialog({
   const [isCross, setCross] = useState(cross && market.marginRule === "normal");
   const tiers = market.marginTiers;
   return (
-    <Dialog title={`Hebel · ${market.display}`} onClose={onClose}>
+    <Dialog title={t("Hebel · {market}", { market: market.display })} onClose={onClose}>
       <Segmented
         value={isCross ? "cross" : "isolated"}
         onChange={(v) => setCross(v === "cross")}
@@ -33,11 +34,11 @@ export function LeverageDialog({
         ]}
       />
       {market.marginRule === "strictIsolated" && (
-        <p className="text-label text-warning">Nur isoliert, Margin kann nicht entnommen werden.</p>
+        <p className="text-label text-warning">{t("Nur isoliert, Margin kann nicht entnommen werden.")}</p>
       )}
-      {market.marginRule === "noCross" && <p className="text-label text-warning">Dieser Markt erlaubt nur isolierte Margin.</p>}
+      {market.marginRule === "noCross" && <p className="text-label text-warning">{t("Dieser Markt erlaubt nur isolierte Margin.")}</p>}
       <div className="flex items-baseline justify-between">
-        <span className="text-label text-muted">Hebel</span>
+        <span className="text-label text-muted">{t("Hebel")}</span>
         <span className="text-[22px] font-semibold tnum text-primary">{lev}x</span>
       </div>
       <Slider
@@ -47,17 +48,17 @@ export function LeverageDialog({
         max={max}
         marks={Array.from(new Set([1, Math.round(max / 4), Math.round(max / 2), Math.round((max * 3) / 4), max])).filter((x) => x >= 1)}
         format={(v) => `${v}x`}
-        label="Hebel"
+        label={t("Hebel")}
       />
       <p className="text-label text-muted">
-        Markt-Maximum {market.maxLeverage ?? "–"}x, eigenes Risikolimit {riskCap}x.
-        {tiers.length > 1 && " Bei großen Positionen sinkt der erlaubte Hebel:"}
+        {t("Markt-Maximum {max}x, eigenes Risikolimit {cap}x.", { max: market.maxLeverage ?? "–", cap: riskCap })}
+        {tiers.length > 1 && ` ${t("Bei großen Positionen sinkt der erlaubte Hebel:")}`}
       </p>
       {tiers.length > 1 && (
         <div className="flex flex-col gap-0.5 text-label text-secondary tnum">
-          {tiers.map((t) => (
-            <span key={t.lowerBound}>
-              ab {Number(t.lowerBound).toLocaleString("de-DE")} USD: max. {t.maxLeverage}x
+          {tiers.map((tier) => (
+            <span key={tier.lowerBound}>
+              {t("ab {amount} USD: max. {lev}x", { amount: Number(tier.lowerBound).toLocaleString(locale()), lev: tier.maxLeverage })}
             </span>
           ))}
         </div>
@@ -65,11 +66,11 @@ export function LeverageDialog({
       <Button
         variant="primary"
         onClick={async () => {
-          const r = await act("Hebel", () => ipc.setLeverage(market.id, lev, isCross));
+          const r = await act(t("Hebel"), () => ipc.setLeverage(market.id, lev, isCross));
           if (r !== null) onClose();
         }}
       >
-        Übernehmen
+        {t("Übernehmen")}
       </Button>
     </Dialog>
   );

@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::account::AccountManager;
 use crate::error::{AppError, Result};
 use crate::hl::Hyperliquid;
@@ -33,7 +34,7 @@ fn token() -> Result<String> {
     let mut b = [0u8; 16];
     std::fs::File::open("/dev/urandom")
         .and_then(|mut f| f.read_exact(&mut b))
-        .map_err(|e| AppError::Other(format!("Zufall nicht verfügbar: {e}")))?;
+        .map_err(|e| AppError::Other(tr!("Zufall nicht verfügbar: {}", e)))?;
     Ok(hex::encode(b))
 }
 
@@ -121,17 +122,18 @@ pub async fn run(
 ) -> Result<Outcome> {
     let listener = TcpListener::bind(("127.0.0.1", PORT))
         .await
-        .map_err(|_| AppError::Other(format!("Port {PORT} ist belegt. Läuft schon eine Phantom-Anfrage?")))?;
+        .map_err(|_| AppError::Other(tr!("Port {} ist belegt. Läuft schon eine Phantom-Anfrage?", PORT)))?;
     let tok = token()?;
     let origin = format!("http://127.0.0.1:{PORT}");
     let host = format!("127.0.0.1:{PORT}");
     let (title, summary) = match &job {
         Job::Agent { .. } => (
-            "LTX mit Phantom verbinden",
-            "Phantom signiert einmalig die Freigabe eines lokalen Agent-Keys. Danach handelt LTX ohne weitere Rückfragen.".to_string(),
+            tr!("LTX mit Phantom verbinden"),
+            tr!("Phantom signiert einmalig die Freigabe eines lokalen Agent-Keys. Danach handelt LTX ohne weitere Rückfragen."),
         ),
-        Job::User(_) => ("Aktion mit Phantom bestätigen", "LTX braucht für diese Aktion die Signatur deines Hauptkontos.".to_string()),
+        Job::User(_) => (tr!("Aktion mit Phantom bestätigen"), tr!("LTX braucht für diese Aktion die Signatur deines Hauptkontos.")),
     };
+    let lang = if crate::i18n::english() { "en" } else { "de" };
     let (ctx, mut crx) = tokio::sync::oneshot::channel();
     *cancel_slot.lock() = Some(ctx);
     open_browser(&format!("{origin}/#{tok}"));
@@ -141,8 +143,8 @@ pub async fn run(
     tokio::pin!(deadline);
     let result = loop {
         let (mut s, _) = tokio::select! {
-            _ = &mut deadline => break Err(AppError::Other("Zeit abgelaufen, keine Signatur von Phantom erhalten".into())),
-            _ = &mut crx => break Err(AppError::Other("Abgebrochen".into())),
+            _ = &mut deadline => break Err(AppError::Other(tr!("Zeit abgelaufen, keine Signatur von Phantom erhalten"))),
+            _ = &mut crx => break Err(AppError::Other(tr!("Abgebrochen"))),
             a = listener.accept() => match a { Ok(x) => x, Err(_) => continue },
         };
         let Some(req) = read_req(&mut s).await else { continue };
@@ -162,14 +164,14 @@ pub async fn run(
                 }
                 let body: Value = serde_json::from_slice(&req.body).unwrap_or(Value::Null);
                 if body.get("token").and_then(|t| t.as_str()) != Some(tok.as_str()) {
-                    json_reply(&mut s, "403 Forbidden", json!({ "error": "Ungültiges Token" })).await;
+                    json_reply(&mut s, "403 Forbidden", json!({ "error": tr!("Ungültiges Token") })).await;
                     continue;
                 }
                 match path {
-                    "/info" => json_reply(&mut s, "200 OK", json!({ "title": title, "summary": summary })).await,
+                    "/info" => json_reply(&mut s, "200 OK", json!({ "title": title, "summary": summary, "lang": lang })).await,
                     "/cancel" => {
                         json_reply(&mut s, "200 OK", json!({ "ok": true })).await;
-                        break Err(AppError::Other("Im Browser abgebrochen".into()));
+                        break Err(AppError::Other(tr!("Im Browser abgebrochen")));
                     }
                     "/prepare" => {
                         let address = body.get("address").and_then(|a| a.as_str()).unwrap_or("").to_lowercase();
@@ -179,8 +181,10 @@ pub async fn run(
                             Job::User(action) => {
                                 let main = acc.active().map(|a| a.account.address).unwrap_or_default();
                                 if main != address {
-                                    Err(AppError::Invalid(format!(
-                                        "In Phantom ist {address} aktiv, das Konto in LTX ist {main}. Bitte in Phantom das richtige Konto wählen."
+                                    Err(AppError::Invalid(tr!(
+                                        "In Phantom ist {} aktiv, das Konto in LTX ist {}. Bitte in Phantom das richtige Konto wählen.",
+                                        address,
+                                        main
                                     )))
                                 } else {
                                     us.prepare(&hl, &acc, chain_id, action)
@@ -197,15 +201,15 @@ pub async fn run(
                     }
                     "/result" => {
                         let (Some(rid), Some(sig)) = (request_id.clone(), body.get("signature").and_then(|x| x.as_str())) else {
-                            json_reply(&mut s, "400 Bad Request", json!({ "error": "Signatur fehlt" })).await;
+                            json_reply(&mut s, "400 Bad Request", json!({ "error": tr!("Signatur fehlt") })).await;
                             continue;
                         };
                         let out = match &job {
                             Job::Agent { .. } => acc.finish_agent(&hl, &rid, sig).await.map(Outcome::Account),
-                            Job::User(_) => us.submit(&hl, &rid, sig).await.map(|_| Outcome::Done("Bestätigt und gesendet".into())),
+                            Job::User(_) => us.submit(&hl, &rid, sig).await.map(|_| Outcome::Done(tr!("Bestätigt und gesendet"))),
                         };
                         match &out {
-                            Ok(_) => json_reply(&mut s, "200 OK", json!({ "ok": true, "message": "Erledigt. Du kannst dieses Fenster schließen und zu LTX zurückkehren." })).await,
+                            Ok(_) => json_reply(&mut s, "200 OK", json!({ "ok": true, "message": tr!("Erledigt. Du kannst dieses Fenster schließen und zu LTX zurückkehren.") })).await,
                             Err(e) => json_reply(&mut s, "400 Bad Request", json!({ "error": e.to_string() })).await,
                         }
                         break out;

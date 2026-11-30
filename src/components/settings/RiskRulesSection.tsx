@@ -3,6 +3,7 @@ import { ListChecks, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import type { RiskRules, RulesState } from "../../bindings";
 import { errorText, ipc } from "../../lib/ipc";
 import { fmtNum } from "../../lib/format";
+import { locale, t } from "../../lib/i18n";
 import { useNotices } from "../../stores/notices";
 import { useRisk } from "../../stores/risk";
 import { Toggle } from "./kit";
@@ -13,7 +14,7 @@ const ok = (title: string, body: string) => useNotices.getState().push({ level: 
 const fail = (title: string, e: unknown) => useNotices.getState().push({ level: "error", title, body: errorText(e) });
 
 function dt(ms: number) {
-  return new Date(ms).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return new Date(ms).toLocaleString(locale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
 function Card({ title, icon: Icon, right, children }: { title: string; icon?: typeof ShieldCheck; right?: ReactNode; children: ReactNode }) {
@@ -61,7 +62,7 @@ const RULES: RuleDef[] = [
     name: "Stop-Loss Pflicht",
     desc: "Ohne Stop wird nicht signiert. Der Stop liegt als TP/SL an der Börse; der letzte Stop einer Position bleibt stehen.",
     toggle: "requireStop",
-    chip: () => "an der Börse",
+    chip: () => t("an der Börse"),
   },
   {
     name: "Tagesverlust-Limit",
@@ -77,14 +78,14 @@ const RULES: RuleDef[] = [
     name: "Trades pro Tag",
     desc: "Neue Trades über dem Limit werden abgelehnt. Aufstocken und Reduzieren zählen nicht.",
     toggle: "maxTrades",
-    chip: (r) => `max. ${r.maxTradesPerDay}`,
+    chip: (r) => t("max. {n}", { n: r.maxTradesPerDay }),
     fields: [{ key: "maxTradesPerDay", label: "Maximal", kind: "int" }],
   },
   {
     name: "Pause nach Verlustserie",
     desc: "Nach N Verlusten in Folge ist der Handel für die Pausenzeit gesperrt.",
     toggle: "lossStreak",
-    chip: (r) => `${r.lossStreakMax} Verluste → ${r.lossStreakPauseMin} min`,
+    chip: (r) => t("{n} Verluste → {m} min", { n: r.lossStreakMax, m: r.lossStreakPauseMin }),
     fields: [
       { key: "lossStreakMax", label: "Verluste in Folge", kind: "int" },
       { key: "lossStreakPauseMin", label: "Pause (Minuten)", kind: "int" },
@@ -101,7 +102,7 @@ const RULES: RuleDef[] = [
     name: "Handelszeiten",
     desc: "Neue Positionen nur in diesem Zeitfenster (Ortszeit) und an den gewählten Wochentagen.",
     toggle: "hours",
-    chip: (r) => `${r.hoursStart}–${r.hoursEnd} · ${r.weekdays.length === 7 ? "täglich" : r.weekdays.map((d) => DAYS[d - 1]).join(" ")}`,
+    chip: (r) => `${r.hoursStart}–${r.hoursEnd} · ${r.weekdays.length === 7 ? t("täglich") : r.weekdays.map((d) => t(DAYS[d - 1] ?? "")).join(" ")}`,
     fields: [
       { key: "hoursStart", label: "Von (HH:MM)", kind: "text" },
       { key: "hoursEnd", label: "Bis (HH:MM)", kind: "text" },
@@ -111,7 +112,7 @@ const RULES: RuleDef[] = [
     name: "Tilt-Erkennung",
     desc: "Warnt bei größerer Position direkt nach Verlust, Wiedereinstieg unter 60 s nach Stop und Stop weiter weg. Optional mit Pause.",
     toggle: "tilt",
-    chip: (r) => (r.tiltPause ? `Pause ${r.tiltPauseMin} min` : "nur Warnung"),
+    chip: (r) => (r.tiltPause ? t("Pause {n} min", { n: r.tiltPauseMin }) : t("nur Warnung")),
     fields: [
       { key: "tiltPause", label: "Mit Pause", kind: "bool" },
       { key: "tiltPauseMin", label: "Pause (Minuten)", kind: "int" },
@@ -121,12 +122,12 @@ const RULES: RuleDef[] = [
     name: "Checkliste vor dem Trade",
     desc: "Order-Panel erst nach dem Abhaken frei, Reset nach jedem Trade.",
     toggle: "checklistOn",
-    chip: (r) => `${r.checklist.length} Punkte`,
+    chip: (r) => t("{n} Punkte", { n: r.checklist.length }),
   },
   {
     name: "Beginn des Handelstags",
     desc: "Ab dieser Uhrzeit (Ortszeit) beginnt ein neuer Handelstag: Tageslimit, Zähler und Tagessperren setzen zurück.",
-    chip: (r) => `${String(r.dayStartHour).padStart(2, "0")}:00 Uhr`,
+    chip: (r) => t("{time} Uhr", { time: `${String(r.dayStartHour).padStart(2, "0")}:00` }),
     fields: [{ key: "dayStartHour", label: "Stunde (0–23)", kind: "int" }],
   },
 ];
@@ -135,18 +136,18 @@ function RuleEditor({ def, rules, onSave, onClose }: { def: RuleDef; rules: Risk
   const [draft, setDraft] = useState<RiskRules>(rules);
   const [days, setDays] = useState<number[]>(rules.weekdays);
   return (
-    <Dialog title={def.name} onClose={onClose} width={400}>
+    <Dialog title={t(def.name)} onClose={onClose} width={400}>
       <div className="flex flex-col gap-3">
-        <p className="text-label text-muted">{def.desc}</p>
+        <p className="text-label text-muted">{t(def.desc)}</p>
         {def.fields?.map((fd) =>
           fd.kind === "bool" ? (
             <label key={fd.key} className="flex items-center justify-between text-data text-secondary">
-              {fd.label}
-              <Toggle checked={Boolean(draft[fd.key])} onChange={(v) => setDraft({ ...draft, [fd.key]: v })} label={fd.label} />
+              {t(fd.label)}
+              <Toggle checked={Boolean(draft[fd.key])} onChange={(v) => setDraft({ ...draft, [fd.key]: v })} label={t(fd.label)} />
             </label>
           ) : (
             <label key={fd.key} className="flex flex-col gap-1">
-              <span className="text-label text-muted">{fd.label}</span>
+              <span className="text-label text-muted">{t(fd.label)}</span>
               <input
                 value={String(draft[fd.key] ?? "")}
                 inputMode={fd.kind === "text" ? "text" : "decimal"}
@@ -169,19 +170,19 @@ function RuleEditor({ def, rules, onSave, onClose }: { def: RuleDef; rules: Risk
                   onClick={() => setDays(on ? days.filter((x) => x !== i + 1) : [...days, i + 1].sort())}
                   className={`h-7 w-9 rounded-control border text-label ${on ? "border-accent text-accent" : "border-hairline text-muted"}`}
                 >
-                  {d}
+                  {t(d)}
                 </button>
               );
             })}
           </div>
         )}
-        <p className="text-label text-muted">Verschärfungen gelten sofort, Lockerungen erst ab dem nächsten Handelstag.</p>
+        <p className="text-label text-muted">{t("Verschärfungen gelten sofort, Lockerungen erst ab dem nächsten Handelstag.")}</p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
+            {t("Abbrechen")}
           </Button>
           <Button variant="primary" onClick={() => onSave({ ...draft, weekdays: days })}>
-            Speichern
+            {t("Speichern")}
           </Button>
         </div>
       </div>
@@ -194,10 +195,13 @@ function RuleList({ st, onSave }: { st: RulesState; onSave: (r: RiskRules) => vo
   const r = st.active;
   const p = st.pending?.rules;
   return (
-    <Card title="Regeln" icon={ShieldCheck}>
+    <Card title={t("Regeln")} icon={ShieldCheck}>
       {st.pending && (
         <div className="rounded-control border border-info/40 bg-info/10 px-3 py-2 text-label text-info">
-          Lockerung vorgemerkt am {dt(st.pending.requestedAt)}, gilt ab {dt(st.pending.effectiveAt)}. Bis dahin gelten die strengeren Werte.
+          {t("Lockerung vorgemerkt am {requested}, gilt ab {effective}. Bis dahin gelten die strengeren Werte.", {
+            requested: dt(st.pending.requestedAt),
+            effective: dt(st.pending.effectiveAt),
+          })}
         </div>
       )}
       <div className="flex flex-col divide-y divide-hairline">
@@ -207,15 +211,19 @@ function RuleList({ st, onSave }: { st: RulesState; onSave: (r: RiskRules) => vo
           return (
             <div key={d.name} className="flex items-center gap-3 py-2.5">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-data font-medium text-primary">{d.name}</span>
-                <span className="text-label leading-4 text-muted">{d.desc}</span>
+                <span className="text-data font-medium text-primary">{t(d.name)}</span>
+                <span className="text-label leading-4 text-muted">{t(d.desc)}</span>
                 {(pendingChip || pendingOff) && (
-                  <span className="text-label text-info">Ab {dt(st.pending!.effectiveAt)}: {pendingOff ? "aus" : pendingChip}</span>
+                  <span className="text-label text-info">
+                    {pendingOff
+                      ? t("Ab {date}: aus", { date: dt(st.pending!.effectiveAt) })
+                      : t("Ab {date}: {value}", { date: dt(st.pending!.effectiveAt), value: pendingChip ?? "" })}
+                  </span>
                 )}
               </div>
               <Chip value={d.chip(r)} onEdit={d.fields ? () => setEdit(d) : undefined} />
               {d.toggle ? (
-                <Toggle checked={Boolean(r[d.toggle])} onChange={(v) => onSave({ ...r, [d.toggle!]: v })} label={d.name} />
+                <Toggle checked={Boolean(r[d.toggle])} onChange={(v) => onSave({ ...r, [d.toggle!]: v })} label={t(d.name)} />
               ) : (
                 <span className="w-9" />
               )}
@@ -247,7 +255,7 @@ function ChecklistCard({ rules, onSave }: { rules: RiskRules; onSave: (r: RiskRu
     void ipc.riskSetChecklist(next).then((s) => useRisk.setState({ status: s }));
   };
   return (
-    <Card title="Checkliste" icon={ListChecks} right={<span className="text-label text-muted">{rules.checklistOn ? "aktiv" : "aus"}</span>}>
+    <Card title={t("Checkliste")} icon={ListChecks} right={<span className="text-label text-muted">{rules.checklistOn ? t("aktiv") : t("aus")}</span>}>
       <div className="flex flex-col gap-1">
         {rules.checklist.map((c, i) => (
           <div key={c} className="flex items-center gap-2 rounded-control px-1 py-1 hover:bg-hover">
@@ -260,7 +268,7 @@ function ChecklistCard({ rules, onSave }: { rules: RiskRules; onSave: (r: RiskRu
             />
             <span className="flex-1 text-data text-secondary">{c}</span>
             <button
-              title="Punkt entfernen (gilt ab dem nächsten Handelstag, wenn die Checkliste aktiv ist)"
+              title={t("Punkt entfernen (gilt ab dem nächsten Handelstag, wenn die Checkliste aktiv ist)")}
               onClick={() => onSave({ ...rules, checklist: rules.checklist.filter((_, j) => j !== i) })}
               className="text-muted hover:text-short"
             >
@@ -279,7 +287,7 @@ function ChecklistCard({ rules, onSave }: { rules: RiskRules; onSave: (r: RiskRu
               setText("");
             }
           }}
-          placeholder="Neuer Punkt, Enter zum Hinzufügen"
+          placeholder={t("Neuer Punkt, Enter zum Hinzufügen")}
           className="h-input min-w-0 flex-1 rounded-control border border-hairline bg-elevated px-2 text-data text-primary outline-none placeholder:text-muted focus:border-accent"
         />
         <Button
@@ -310,9 +318,12 @@ export function RiskRulesSection() {
       .then((next) => {
         setSt(next);
         void useRisk.getState().load();
-        ok("Regeln", next.pending ? `Gespeichert. Lockerungen gelten ab ${dt(next.pending.effectiveAt)}.` : "Gespeichert und sofort aktiv.");
+        ok(
+          t("Regeln"),
+          next.pending ? t("Gespeichert. Lockerungen gelten ab {date}.", { date: dt(next.pending.effectiveAt) }) : t("Gespeichert und sofort aktiv."),
+        );
       })
-      .catch((e) => fail("Regeln", e));
+      .catch((e) => fail(t("Regeln"), e));
   if (!st) return null;
   return (
     <>

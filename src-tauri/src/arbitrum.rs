@@ -1,3 +1,4 @@
+use crate::tr;
 use crate::error::{AppError, Result};
 use crate::network::Network;
 use serde_json::{json, Value};
@@ -8,8 +9,8 @@ pub struct Rpc {
 }
 
 fn quantity(v: &Value) -> Result<u128> {
-    let s = v.as_str().ok_or_else(|| AppError::Other("Arbitrum: unerwartete Antwort".into()))?;
-    u128::from_str_radix(s.trim_start_matches("0x"), 16).map_err(|_| AppError::Other(format!("Arbitrum: Zahl ungültig ({s})")))
+    let s = v.as_str().ok_or_else(|| AppError::Other(tr!("Arbitrum: unerwartete Antwort")))?;
+    u128::from_str_radix(s.trim_start_matches("0x"), 16).map_err(|_| AppError::Other(tr!("Arbitrum: Zahl ungültig ({})", s)))
 }
 
 impl Rpc {
@@ -25,7 +26,7 @@ impl Rpc {
         let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
         let res: Value = self.http.post(self.url).json(&body).send().await?.json().await?;
         if let Some(e) = res.get("error") {
-            let msg = e.get("message").and_then(|m| m.as_str()).unwrap_or("unbekannter Fehler");
+            let msg = e.get("message").and_then(|m| m.as_str()).unwrap_or(crate::i18n::text("unbekannter Fehler"));
             return Err(AppError::Other(format!("Arbitrum: {msg}")));
         }
         Ok(res.get("result").cloned().unwrap_or(Value::Null))
@@ -51,7 +52,7 @@ impl Rpc {
         if high.chars().any(|c| c != '0') {
             return Ok(u128::MAX);
         }
-        u128::from_str_radix(if low.is_empty() { "0" } else { low }, 16).map_err(|_| AppError::Other("Arbitrum: Guthaben unlesbar".into()))
+        u128::from_str_radix(if low.is_empty() { "0" } else { low }, 16).map_err(|_| AppError::Other(tr!("Arbitrum: Guthaben unlesbar")))
     }
 
     pub async fn base_fee(&self) -> Result<u128> {
@@ -72,7 +73,7 @@ impl Rpc {
 
     pub async fn send_raw(&self, raw_hex: &str) -> Result<String> {
         let r = self.call("eth_sendRawTransaction", json!([raw_hex])).await?;
-        r.as_str().map(|s| s.to_string()).ok_or_else(|| AppError::Other("Arbitrum: keine Transaktions-ID".into()))
+        r.as_str().map(|s| s.to_string()).ok_or_else(|| AppError::Other(tr!("Arbitrum: keine Transaktions-ID")))
     }
 
     pub async fn receipt_status(&self, hash: &str) -> Result<Option<bool>> {

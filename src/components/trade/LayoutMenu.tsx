@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Columns3, LayoutDashboard, PanelLeft, PanelRight, Rows3, SquareStack } from "lucide-react";
 import { PRESETS, useLayout, type BookMode } from "../../stores/layout";
 import { useSettings } from "../../stores/settings";
+import { t } from "../../lib/i18n";
 import { Checkbox, Segmented } from "../ui";
 
 function Mini({ id }: { id: string }) {
@@ -50,66 +51,66 @@ export function LayoutMenu() {
     <div ref={box} className="relative" data-tour="layout">
       <button
         onClick={() => setOpen((o) => !o)}
-        aria-label="Layout anpassen"
-        title="Layout anpassen"
+        aria-label={t("Layout anpassen")}
+        title={t("Layout anpassen")}
         className={`flex h-7 items-center gap-1.5 rounded-control px-2 text-label hover:bg-hover ${open ? "bg-hover text-primary" : "text-secondary hover:text-primary"}`}
       >
         <LayoutDashboard size={16} strokeWidth={1.75} /> Layout
       </button>
       {open && (
         <div className="absolute right-0 top-9 z-50 flex w-[380px] flex-col gap-3 rounded-panel border border-strong bg-elevated p-3 fade-in">
-          <span className="text-label text-muted">Vorlagen</span>
+          <span className="text-label text-muted">{t("Vorlagen")}</span>
           <div className="grid grid-cols-3 gap-2">
             {PRESETS.map((p) => (
               <button
                 key={p.id}
                 onClick={() => l.applyPreset(p.id)}
-                title={p.hint}
+                title={t(p.hint)}
                 className={`flex flex-col items-center gap-1 rounded-control border p-2 text-label ${
                   l.preset === p.id ? "border-accent text-primary" : "border-hairline text-secondary hover:border-strong hover:text-primary"
                 }`}
               >
                 <Mini id={p.id} />
-                {p.name}
+                {t(p.name)}
               </button>
             ))}
           </div>
-          <span className="text-label text-muted">Order-Panel</span>
+          <span className="text-label text-muted">{t("Order-Panel")}</span>
           <Segmented
             value={l.panelSide}
             onChange={(v) => l.set({ panelSide: v })}
             options={[
-              { id: "left", label: "Links" },
-              { id: "right", label: "Rechts" },
+              { id: "left", label: t("Links") },
+              { id: "right", label: t("Rechts") },
             ]}
           />
           <span className="flex items-center gap-1 text-label text-muted">
-            Orderbuch und Trades <PanelLeft size={12} /> <PanelRight size={12} />
+            {t("Orderbuch und Trades")} <PanelLeft size={12} /> <PanelRight size={12} />
           </span>
           <Segmented<BookMode>
             value={l.bookMode}
             onChange={(v) => l.set({ bookMode: v })}
             options={[
-              { id: "stack", label: "Gestapelt" },
+              { id: "stack", label: t("Gestapelt") },
               { id: "tabs", label: "Tabs" },
-              { id: "split", label: "Nebeneinander" },
+              { id: "split", label: t("Nebeneinander") },
             ]}
           />
-          <span className="text-label text-muted">Module</span>
+          <span className="text-label text-muted">{t("Module")}</span>
           <div className="grid grid-cols-2 gap-2">
-            <Checkbox checked={l.showBook} onChange={(v) => l.set({ showBook: v })} label={<span className="flex items-center gap-1"><Rows3 size={12} /> Orderbuch</span>} />
+            <Checkbox checked={l.showBook} onChange={(v) => l.set({ showBook: v })} label={<span className="flex items-center gap-1"><Rows3 size={12} /> {t("Orderbuch")}</span>} />
             <Checkbox checked={l.showTrades} onChange={(v) => l.set({ showTrades: v })} label={<span className="flex items-center gap-1"><Columns3 size={12} /> Trades</span>} />
-            <Checkbox checked={l.showAccount} onChange={(v) => l.set({ showAccount: v })} label={<span className="flex items-center gap-1"><SquareStack size={12} /> Konto</span>} />
-            <Checkbox checked={l.showBottom} onChange={(v) => l.set({ showBottom: v })} label="Positionen" />
-            <Checkbox checked={s?.showTicker ?? true} onChange={(v) => void save({ showTicker: v })} label="Favoriten-Leiste" />
+            <Checkbox checked={l.showAccount} onChange={(v) => l.set({ showAccount: v })} label={<span className="flex items-center gap-1"><SquareStack size={12} /> {t("Konto")}</span>} />
+            <Checkbox checked={l.showBottom} onChange={(v) => l.set({ showBottom: v })} label={t("Positionen")} />
+            <Checkbox checked={s?.showTicker ?? true} onChange={(v) => void save({ showTicker: v })} label={t("Favoriten-Leiste")} />
           </div>
-          <span className="text-label text-muted">Dichte</span>
+          <span className="text-label text-muted">{t("Dichte")}</span>
           <Segmented
             value={s?.density ?? "kompakt"}
             onChange={(v) => void save({ density: v })}
             options={[
-              { id: "kompakt", label: "Kompakt" },
-              { id: "komfort", label: "Komfortabel" },
+              { id: "kompakt", label: t("Kompakt") },
+              { id: "komfort", label: t("Komfortabel") },
             ]}
           />
         </div>

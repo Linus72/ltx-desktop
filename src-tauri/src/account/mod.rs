@@ -2,6 +2,7 @@ pub mod history;
 pub mod parse;
 pub mod stream;
 
+use crate::tr;
 use crate::db::Db;
 use crate::error::{AppError, Result};
 use crate::hl::signing::{self, Field, NonceGen, Typed};
@@ -55,7 +56,7 @@ pub struct AccountManager {
 fn norm(addr: &str) -> Result<String> {
     let a = addr.trim().to_lowercase();
     if a.len() != 42 || !a.starts_with("0x") || !a[2..].chars().all(|c| c.is_ascii_hexdigit()) {
-        return Err(AppError::Invalid("Adresse ungültig (0x + 40 Hex-Zeichen)".into()));
+        return Err(AppError::Invalid(tr!("Adresse ungültig (0x + 40 Hex-Zeichen)")));
     }
     Ok(a)
 }
@@ -107,7 +108,7 @@ impl AccountManager {
         let address = norm(address)?;
         self.add(AccountInfo {
             id: format!("{}:{address}:c", net.as_str()),
-            label: if label.is_empty() { "Beobachten".into() } else { label.to_string() },
+            label: if label.is_empty() { tr!("Beobachten") } else { label.to_string() },
             address,
             mode: WalletMode::ReadOnly,
             agent_address: None,
@@ -123,23 +124,23 @@ impl AccountManager {
         let agent = format!("{:#x}", signer.address());
         if agent == main {
             return Err(AppError::Invalid(
-                "Das ist der Key des Hauptkontos. Bitte eine API-Wallet von app.hyperliquid.xyz verwenden.".into(),
+                tr!("Das ist der Key des Hauptkontos. Bitte eine API-Wallet von app.hyperliquid.xyz verwenden."),
             ));
         }
         let role = hl.info.post(json!({ "type": "userRole", "user": agent }), 0).await?;
         let r = role.get("role").and_then(|r| r.as_str()).unwrap_or("missing");
         let owner = role.get("data").and_then(|d| d.get("user")).and_then(|u| u.as_str()).map(|s| s.to_lowercase());
         if r != "agent" {
-            return Err(AppError::Invalid(format!("Diese API-Wallet ist im {} nicht freigegeben (Rolle: {r})", if hl.network().is_mainnet() { "Mainnet" } else { "Testnet" })));
+            return Err(AppError::Invalid(tr!("Diese API-Wallet ist im {} nicht freigegeben (Rolle: {})", if hl.network().is_mainnet() { "Mainnet" } else { "Testnet" }, r)));
         }
         if owner.as_deref() != Some(main.as_str()) {
-            return Err(AppError::Invalid("Die API-Wallet gehört zu einem anderen Hauptkonto".into()));
+            return Err(AppError::Invalid(tr!("Die API-Wallet gehört zu einem anderen Hauptkonto")));
         }
         crate::keys::store(&signer)?;
         let net = hl.network();
         self.add(AccountInfo {
             id: format!("{}:{main}:b", net.as_str()),
-            label: if label.is_empty() { "API-Wallet".into() } else { label.to_string() },
+            label: if label.is_empty() { tr!("API-Wallet") } else { label.to_string() },
             address: main,
             mode: WalletMode::ApiWallet,
             agent_address: Some(agent),
@@ -184,7 +185,7 @@ impl AccountManager {
             request_id,
             address: main,
             typed_data,
-            summary: format!("LTX als API-Wallet „{AGENT_NAME}“ freigeben ({chain})"),
+            summary: tr!("LTX als API-Wallet „{}“ freigeben ({})", AGENT_NAME, chain),
         })
     }
 
@@ -193,7 +194,7 @@ impl AccountManager {
             .pending
             .lock()
             .remove(request_id)
-            .ok_or_else(|| AppError::Invalid("Anfrage abgelaufen, bitte neu verbinden".into()))?;
+            .ok_or_else(|| AppError::Invalid(tr!("Anfrage abgelaufen, bitte neu verbinden")))?;
         let sig = signing::parse_wallet_sig(signature, &p.digest, &p.main)?;
         hl.api.post(&p.action, p.nonce, &sig, None, None).await?;
         crate::keys::store(&p.signer)?;
@@ -272,7 +273,7 @@ impl AccountManager {
     pub fn activate(&self, hl: Arc<Hyperliquid>, uni: Arc<UniverseService>, id: &str, sub: Option<String>) -> Result<ActiveAccount> {
         let info = self.accounts.read().iter().find(|a| a.id == id).cloned().ok_or(AppError::NoAccount)?;
         if info.network != hl.network() {
-            return Err(AppError::Invalid("Konto gehört zu einem anderen Netz".into()));
+            return Err(AppError::Invalid(tr!("Konto gehört zu einem anderen Netz")));
         }
         let sub = match sub {
             Some(s) => Some(norm(&s)?),
@@ -347,9 +348,9 @@ impl AccountManager {
         let g = self.active.read();
         let a = g.as_ref().ok_or(AppError::NoAccount)?;
         if a.info.account.mode == WalletMode::ReadOnly {
-            return Err(AppError::NotPermitted("Nur-Lesen-Konto kann nicht handeln".into()));
+            return Err(AppError::NotPermitted(tr!("Nur-Lesen-Konto kann nicht handeln")));
         }
-        let signer = a.signer.clone().ok_or_else(|| AppError::Keychain("Agent-Key fehlt in der Keychain".into()))?;
+        let signer = a.signer.clone().ok_or_else(|| AppError::Keychain(tr!("Agent-Key fehlt in der Keychain")))?;
         let key = format!("{:#x}", signer.address());
         let nonces = self.nonces.lock().entry(key).or_default().clone();
         Ok((signer, a.vault.clone(), nonces, a.info.clone()))

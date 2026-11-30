@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { create } from "zustand";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useNav } from "../stores/nav";
+import { t } from "../lib/i18n";
 
 interface TourStep {
   target: string;
@@ -78,7 +79,7 @@ export function Tour() {
   const last = step === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[300]" role="dialog" aria-label="Geführte Tour">
+    <div className="fixed inset-0 z-[300]" role="dialog" aria-label={t("Geführte Tour")}>
       <div
         className="pointer-events-none absolute rounded-panel border border-accent transition-all duration-300"
         style={{
@@ -98,12 +99,12 @@ export function Tour() {
           <span className="text-label tnum text-accent">
             {step + 1} / {STEPS.length}
           </span>
-          <button onClick={stop} aria-label="Tour beenden" className="text-muted hover:text-primary">
+          <button onClick={stop} aria-label={t("Tour beenden")} className="text-muted hover:text-primary">
             <X size={14} />
           </button>
         </div>
-        <span className="text-nav font-semibold text-primary">{s.title}</span>
-        <p className="text-data leading-5 text-secondary">{s.body}</p>
+        <span className="text-nav font-semibold text-primary">{t(s.title)}</span>
+        <p className="text-data leading-5 text-secondary">{t(s.body)}</p>
         <div className="mt-1 flex items-center gap-1">
           {STEPS.map((_, i) => (
             <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-accent" : "bg-strong"}`} />
@@ -115,14 +116,14 @@ export function Tour() {
             disabled={step === 0}
             className="flex h-7 items-center gap-1 rounded-control px-2 text-data text-secondary hover:text-primary disabled:opacity-30"
           >
-            <ArrowLeft size={14} /> Zurück
+            <ArrowLeft size={14} /> {t("Zurück")}
           </button>
           <button
             onClick={() => (last ? stop() : go(step + 1))}
             autoFocus
             className="flex h-7 items-center gap-1 rounded-control bg-accent px-3 text-data font-medium text-accent-on"
           >
-            {last ? "Loslegen" : "Weiter"} {!last && <ArrowRight size={14} />}
+            {last ? t("Loslegen") : t("Weiter")} {!last && <ArrowRight size={14} />}
           </button>
         </div>
       </div>

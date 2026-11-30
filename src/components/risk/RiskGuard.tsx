@@ -6,6 +6,7 @@ import { fmtNum } from "../../lib/format";
 import { useNav } from "../../stores/nav";
 import { clock, remaining, useRisk } from "../../stores/risk";
 import { Checkbox } from "../ui";
+import { t } from "../../lib/i18n";
 
 function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -23,17 +24,17 @@ export function LockCard({ status, large = false }: { status: RiskStatus; large?
     return (
       <div className="flex flex-col gap-1 rounded-panel border border-short/50 bg-short/10 p-3 text-short">
         <span className={`flex items-center gap-2 font-semibold ${large ? "text-nav" : "text-data"}`}>
-          <Lock size={large ? 16 : 14} /> Gesperrt, noch {remaining(l.until, now)}
+          <Lock size={large ? 16 : 14} /> {t("Gesperrt, noch {time}", { time: remaining(l.until, now) })}
         </span>
         <span className="text-label">
-          {l.reason}. Bis {clock(l.until)} Uhr ist nur Reduce-only erlaubt. Es gibt keinen Entsperr-Knopf.
+          {l.reason}. {t("Bis {time} Uhr ist nur Reduce-only erlaubt. Es gibt keinen Entsperr-Knopf.", { time: clock(l.until) })}
         </span>
       </div>
     );
   }
   return (
     <div className="flex items-center gap-2 rounded-panel border border-long/40 bg-long/10 px-3 py-2 text-data text-long">
-      <ShieldCheck size={14} /> Handel frei{status.inHours ? "" : " · außerhalb der Handelszeiten"}
+      <ShieldCheck size={14} /> {t("Handel frei")}{status.inHours ? "" : ` · ${t("außerhalb der Handelszeiten")}`}
     </div>
   );
 }
@@ -54,32 +55,32 @@ export function DayMeters({ status }: { status: RiskStatus }) {
     <div className="flex flex-col gap-2 text-data">
       <div className="flex flex-col gap-1">
         <div className="flex justify-between">
-          <span className="text-secondary">Tageslimit</span>
+          <span className="text-secondary">{t("Tageslimit")}</span>
           <span className="tnum text-primary">
-            {fmtNum(status.lossUsed, 2)} / {status.lossLimit ? `${fmtNum(status.lossLimit)} ${unit}` : "aus"}
+            {fmtNum(status.lossUsed, 2)} / {status.lossLimit ? `${fmtNum(status.lossLimit)} ${unit}` : t("aus")}
           </span>
         </div>
         {status.lossLimit && <Bar used={Number(status.lossUsed)} limit={Number(status.lossLimit)} />}
         <span className="text-label text-muted">
-          Verlust heute plus offenes Risiko ({fmtNum(status.openRiskUsd, 2)} USD bis zu den Stops)
+          {t("Verlust heute plus offenes Risiko ({usd} USD bis zu den Stops)", { usd: fmtNum(status.openRiskUsd, 2) })}
         </span>
       </div>
       <div className="flex justify-between">
-        <span className="text-secondary">Trades heute</span>
+        <span className="text-secondary">{t("Trades heute")}</span>
         <span className="tnum text-primary">
           {status.tradesToday}
           {status.maxTrades != null ? ` / ${status.maxTrades}` : ""}
         </span>
       </div>
       <div className="flex justify-between">
-        <span className="text-secondary">Verlustserie</span>
+        <span className="text-secondary">{t("Verlustserie")}</span>
         <span className={`tnum ${status.lossStreak > 0 ? "text-warning" : "text-primary"}`}>
           {status.lossStreak}
           {status.streakMax != null ? ` / ${status.streakMax}` : ""}
         </span>
       </div>
       <div className="flex justify-between">
-        <span className="text-secondary">Ergebnis heute</span>
+        <span className="text-secondary">{t("Ergebnis heute")}</span>
         <span className={`tnum ${Number(status.realizedUsd) < 0 ? "text-short" : Number(status.realizedUsd) > 0 ? "text-long" : "text-primary"}`}>
           {fmtNum(status.realizedUsd, 2)} USD{status.realizedR ? ` · ${fmtNum(status.realizedR, 2)} R` : ""}
         </span>
@@ -101,7 +102,7 @@ export function RiskGuardCard() {
     <div className="flex flex-col gap-3 p-3">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-data font-semibold text-primary">
-          <ShieldCheck size={14} className="text-accent" /> Risiko-Wächter
+          <ShieldCheck size={14} className="text-accent" /> {t("Risiko-Wächter")}
         </span>
         <button className="text-label text-secondary hover:text-primary" onClick={() => go("risiko")}>
           Details
@@ -123,7 +124,7 @@ export function ChecklistGate() {
   return (
     <div className={`flex flex-col gap-1.5 rounded-control border p-2 ${status.checklistReady ? "border-long/40" : "border-warning/50"}`}>
       <span className={`text-label font-semibold ${status.checklistReady ? "text-long" : "text-warning"}`}>
-        {status.checklistReady ? "Checkliste erledigt" : "Checkliste vor dem Trade"}
+        {status.checklistReady ? t("Checkliste erledigt") : t("Checkliste vor dem Trade")}
       </span>
       {status.checklist.map((c, i) => (
         <Checkbox key={c.text} checked={c.checked} onChange={(v) => toggle(i, v)} label={c.text} />

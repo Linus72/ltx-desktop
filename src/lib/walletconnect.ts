@@ -1,4 +1,5 @@
 import SignClient from "@walletconnect/sign-client";
+import { t } from "./i18n";
 
 type Client = Awaited<ReturnType<typeof SignClient.init>>;
 
@@ -13,7 +14,7 @@ export async function wcClient(projectId: string): Promise<Client> {
   client = await SignClient.init({
     projectId,
     relayUrl: "wss://relay.walletconnect.org",
-    metadata: { name: "LTX", description: "LTX Trading-Terminal", url: "https://localhost", icons: [] },
+    metadata: { name: "LTX", description: t("LTX Trading-Terminal"), url: "https://localhost", icons: [] },
   });
   clientProject = projectId;
   return client;
@@ -44,12 +45,12 @@ export async function connect(c: Client): Promise<{ uri: string; approved: Promi
   const { uri, approval } = await c.connect({
     optionalNamespaces: { eip155: { chains: CHAINS, methods: METHODS, events: ["accountsChanged", "chainChanged"] } },
   });
-  if (!uri) throw new Error("Keine WalletConnect-URI erhalten");
+  if (!uri) throw new Error(t("Keine WalletConnect-URI erhalten"));
   return {
     uri,
     approved: approval().then((s) => {
       const ws = toSession(s);
-      if (!ws) throw new Error("Wallet hat kein EVM-Konto freigegeben");
+      if (!ws) throw new Error(t("Wallet hat kein EVM-Konto freigegeben"));
       return ws;
     }),
   };

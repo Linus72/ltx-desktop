@@ -3,6 +3,7 @@ import type { TapeTrade } from "../../bindings";
 import { fmtNum, fmtTime } from "../../lib/format";
 import { useTrade } from "../../stores/trade";
 import { T } from "../../lib/theme";
+import { locale, t } from "../../lib/i18n";
 
 const TradeRow = memo(function TradeRow({ t }: { t: TapeTrade }) {
   return (
@@ -48,14 +49,14 @@ export function TradesPanel({ marketId, bare }: { marketId: string; bare?: boole
         <label className="flex items-center gap-1 text-label text-muted">
           min $
           <select
-            aria-label="Mindestgröße"
+            aria-label={t("Mindestgröße")}
             value={tapeMin}
             onChange={(e) => setTapeMin(e.target.value)}
             className="h-6 rounded-control bg-elevated px-1 text-label tnum text-secondary outline-none"
           >
             {["0", "100", "1000", "10000", "50000", "100000"].map((v) => (
               <option key={v} value={v}>
-                {Number(v).toLocaleString("de-DE")}
+                {Number(v).toLocaleString(locale())}
               </option>
             ))}
           </select>
@@ -63,15 +64,15 @@ export function TradesPanel({ marketId, bare }: { marketId: string; bare?: boole
       </div>
       <Cvd trades={trades} />
       <div className="grid grid-cols-3 px-3 py-1 text-label text-muted">
-        <span>Preis</span>
-        <span className="text-right">Größe</span>
-        <span className="text-right">Zeit</span>
+        <span>{t("Preis")}</span>
+        <span className="text-right">{t("Größe")}</span>
+        <span className="text-right">{t("Zeit")}</span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {trades.slice(0, 80).map((t) => (
           <TradeRow key={`${t.tid}-${t.time}`} t={t} />
         ))}
-        {trades.length === 0 && <div className="p-4 text-center text-data text-muted">Noch keine Trades</div>}
+        {trades.length === 0 && <div className="p-4 text-center text-data text-muted">{t("Noch keine Trades")}</div>}
       </div>
     </div>
   );

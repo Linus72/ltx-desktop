@@ -3,6 +3,7 @@ import { Crosshair, Gauge, Layers3, Timer, Zap } from "lucide-react";
 import type { OrderDraft, OrderKind, OrderPreview, Side } from "../../bindings";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
+import { t } from "../../lib/i18n";
 import { useAccount } from "../../stores/account";
 import { useSettings } from "../../stores/settings";
 import { LeverageDialog } from "./LeverageDialog";
@@ -49,7 +50,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
   const canTrade = Boolean(active?.canTrade) && !market?.delisted && market?.kind !== "outcome";
   const locked = Boolean(risk?.lock && risk.lock.until > Date.now());
   const gated = mkind === "perp" && !f.reduceOnly && (locked || (Boolean(risk?.rules.checklistOn) && !risk?.checklistReady));
-  const tradeHint = market?.kind === "outcome" ? "Outcome-Märkte sind nur zur Anzeige freigeschaltet" : !active ? "Kein Konto verbunden" : !active.canTrade ? "Konto kann nicht handeln (nur lesen oder Agent-Key fehlt)" : undefined;
+  const tradeHint = market?.kind === "outcome" ? t("Outcome-Märkte sind nur zur Anzeige freigeschaltet") : !active ? t("Kein Konto verbunden") : !active.canTrade ? t("Konto kann nicht handeln (nur lesen oder Agent-Key fehlt)") : undefined;
 
   const send = async (draft: OrderDraft) => {
     setSending(true);
@@ -112,7 +113,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
             value={cross ? "cross" : "isolated"}
             onChange={(v) => {
               if (!market || !canTrade) return;
-              void act("Margin-Modus", () => ipc.setLeverage(market.id, leverage, v === "cross"));
+              void act(t("Margin-Modus"), () => ipc.setLeverage(market.id, leverage, v === "cross"));
             }}
             options={[
               { id: "cross", label: "Cross", disabled: market?.marginRule !== "normal" || !canTrade },
@@ -123,7 +124,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
             variant="outline"
             className="h-input w-16 tnum"
             disabled={!canTrade}
-            title={tradeHint ?? "Hebel ändern"}
+            title={tradeHint ?? t("Hebel ändern")}
             onClick={() => setLevOpen(true)}
           >
             {leverage}x
@@ -156,7 +157,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
       </div>
       {hasTrigger && (
         <select
-          aria-label="Trigger-Typ"
+          aria-label={t("Trigger-Typ")}
           value={f.kind}
           onChange={(e) => f.set({ kind: e.target.value as OrderKind })}
           className="h-input rounded-control border border-hairline bg-elevated px-2 text-input text-primary outline-none"
@@ -175,7 +176,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
         <NumberInput
           id="order-price"
           ref={priceRef}
-          label="Preis"
+          label={t("Preis")}
           value={f.px}
           onChange={(v) => f.set({ px: v })}
           suffix={market?.quote}
@@ -184,22 +185,22 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
       )}
       {f.kind === "scale" && (
         <div className="grid grid-cols-2 gap-2">
-          <NumberInput label="Von" value={f.scaleStart} onChange={(v) => f.set({ scaleStart: v })} />
-          <NumberInput label="Bis" value={f.scaleEnd} onChange={(v) => f.set({ scaleEnd: v })} />
-          <NumberInput label="Anzahl" value={f.scaleCount} onChange={(v) => f.set({ scaleCount: v })} />
+          <NumberInput label={t("Von")} value={f.scaleStart} onChange={(v) => f.set({ scaleStart: v })} />
+          <NumberInput label={t("Bis")} value={f.scaleEnd} onChange={(v) => f.set({ scaleEnd: v })} />
+          <NumberInput label={t("Anzahl")} value={f.scaleCount} onChange={(v) => f.set({ scaleCount: v })} />
           <NumberInput label="Skew" value={f.scaleSkew} onChange={(v) => f.set({ scaleSkew: v })} />
         </div>
       )}
       {f.kind === "twap" && (
         <div className="grid grid-cols-2 items-center gap-2">
-          <NumberInput label="Minuten" value={f.twapMinutes} onChange={(v) => f.set({ twapMinutes: v })} />
-          <Checkbox checked={f.twapRandomize} onChange={(v) => f.set({ twapRandomize: v })} label="Zufällig" />
+          <NumberInput label={t("Minuten")} value={f.twapMinutes} onChange={(v) => f.set({ twapMinutes: v })} />
+          <Checkbox checked={f.twapRandomize} onChange={(v) => f.set({ twapRandomize: v })} label={t("Zufällig")} />
         </div>
       )}
       <NumberInput
         id="order-size"
         ref={sizeRef}
-        label="Größe"
+        label={t("Größe")}
         value={f.sizePct > 0 ? "" : f.size}
         placeholder={f.sizePct > 0 ? `${f.sizePct} %` : undefined}
         onChange={(v) => f.set({ size: v, sizePct: 0 })}
@@ -216,7 +217,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
           </button>
         }
       />
-      <Slider value={f.sizePct} onChange={(v) => f.set({ sizePct: v })} label="Anteil am verfügbaren Guthaben" />
+      <Slider value={f.sizePct} onChange={(v) => f.set({ sizePct: v })} label={t("Anteil am verfügbaren Guthaben")} />
       {mkind === "perp" && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
@@ -244,23 +245,23 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
         />
       )}
       <div className="flex flex-col gap-1 rounded-control bg-elevated p-2">
-        <Row label="Wert" value={pv?.notional ? `${fmtNum(pv.notional)} ${mkind === "spot" ? market?.quote : "USD"}` : "–"} />
-        {f.kind === "market" && <Row label="Ø Preis (geschätzt)" value={fmtNum(pv?.estPx)} />}
-        {f.kind === "market" && <Row label="Slippage (geschätzt)" value={pv?.slippagePct ? `${pv.slippagePct}%` : "–"} />}
+        <Row label={t("Wert")} value={pv?.notional ? `${fmtNum(pv.notional)} ${mkind === "spot" ? market?.quote : "USD"}` : "–"} />
+        {f.kind === "market" && <Row label={t("Ø Preis (geschätzt)")} value={fmtNum(pv?.estPx)} />}
+        {f.kind === "market" && <Row label={t("Slippage (geschätzt)")} value={pv?.slippagePct ? `${pv.slippagePct}%` : "–"} />}
         {mkind === "perp" && <Row label="Margin" value={fmtNum(pv?.margin, 2)} />}
-        {mkind === "perp" && <Row label="Liq.-Preis (geschätzt)" value={fmtNum(pv?.liqPx)} />}
-        <Row label="Gebühr (max.)" value={fmtNum(pv?.fee, 4)} />
+        {mkind === "perp" && <Row label={t("Liq.-Preis (geschätzt)")} value={fmtNum(pv?.liqPx)} />}
+        <Row label={t("Gebühr (max.)")} value={fmtNum(pv?.fee, 4)} />
         {pv?.legs.length ? <Row label="Orders" value={pv.legs.length} /> : null}
       </div>
       <Checkbox
         checked={oneClick}
         onChange={(v) => void saveSettings({ oneClick: v })}
-        label={<span title="Orders ohne Bestätigungsdialog senden">One-Click-Modus</span>}
+        label={<span title={t("Orders ohne Bestätigungsdialog senden")}>{t("One-Click-Modus")}</span>}
       />
       {asset && (
         <div className="flex justify-between text-label text-muted tnum">
-          <span>Max. Kauf {fmtNum(asset.maxTradeSzs[0])}</span>
-          <span>Max. Verkauf {fmtNum(asset.maxTradeSzs[1])}</span>
+          <span>{t("Max. Kauf {size}", { size: fmtNum(asset.maxTradeSzs[0]) })}</span>
+          <span>{t("Max. Verkauf {size}", { size: fmtNum(asset.maxTradeSzs[1]) })}</span>
         </div>
       )}
       {(pv?.errors.length ?? 0) > 0 && (f.size !== "" || f.sizePct > 0) && (
@@ -280,7 +281,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
           title={tradeHint ?? f.previews.buy?.errors[0]}
           onClick={() => submit("buy")}
         >
-          {mkind === "perp" ? "Kaufen / Long" : "Kaufen"}
+          {mkind === "perp" ? t("Kaufen / Long") : t("Kaufen")}
         </Button>
         <Button
           variant="short"
@@ -288,7 +289,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
           title={tradeHint ?? f.previews.sell?.errors[0]}
           onClick={() => submit("sell")}
         >
-          {mkind === "perp" ? "Verkaufen / Short" : "Verkaufen"}
+          {mkind === "perp" ? t("Verkaufen / Short") : t("Verkaufen")}
         </Button>
       </div>
       {levOpen && market && <LeverageDialog market={market} current={leverage} cross={cross} onClose={() => setLevOpen(false)} />}
