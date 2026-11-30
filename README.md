@@ -88,8 +88,7 @@ Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HY
 - Layout presets (Standard, Pro, Scalper, Compact, Chart focus) with resizable panels and the order panel on either side
 - Remappable hotkeys, price alerts, sounds and macOS notifications for fills and new listings
 - First-run onboarding and a guided tour
-
-> The interface is currently in German. Translations are welcome.
+- **English and German.** LTX follows your macOS language, and you can switch it any time under *Settings → Appearance*.
 
 <table>
   <tr>
@@ -118,8 +117,8 @@ LTX starts on **Testnet**. Mainnet is locked until you unlock it on purpose (see
 ### First steps
 1. Follow the onboarding: pick a theme and a layout, then connect a wallet.
 2. Fund the account. Hyperliquid requires at least **5 USDC** per deposit; anything less is lost.
-3. Set your risk rules under *Einstellungen → Risiko-Regeln*. Turning rules on is instant.
-4. Trade on Testnet first. When you are ready, unlock Mainnet under *Einstellungen → Netzwerk*.
+3. Set your risk rules under *Settings → Risk rules*. Turning rules on is instant.
+4. Trade on Testnet first. When you are ready, unlock Mainnet under *Settings → Network*.
 
 ## Security model
 
@@ -224,7 +223,7 @@ src-tauri/src/
 
 LTX is **alpha** software. Signing is verified against the official Hyperliquid SDK test vectors, and the risk engine and journal are covered by unit tests. The full order lifecycle with real funds has seen limited real-world use so far. Start on Testnet, then go small.
 
-Planned: notarized builds, English UI, more indicators, and Windows and Linux builds (Tauri supports both).
+Planned: notarized builds, more languages, more indicators, and Windows and Linux builds (Tauri supports both).
 
 ## FAQ
 
