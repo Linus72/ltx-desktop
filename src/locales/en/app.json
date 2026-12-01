@@ -212,5 +212,7 @@
   "Seite||palette": "Page",
   "Symbol||palette": "Symbol",
   "Aktion||palette": "Action",
-  "Non-custodial": "Non-custodial"
+  "Non-custodial": "Non-custodial",
+  "Verbinde Ledger, Phantom, WalletConnect oder eine API-Wallet, um Positionen, Orders und Guthaben zu sehen.": "Connect Ledger, Phantom, WalletConnect or an API wallet to see positions, orders and balances.",
+  "Ortszeit": "Local time"
 }

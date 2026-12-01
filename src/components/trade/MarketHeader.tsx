@@ -8,9 +8,9 @@ import { ProTools } from "./ProTools";
 
 function Stat({ label, value, className = "" }: { label: string; value: React.ReactNode; className?: string }) {
   return (
-    <div className="flex flex-col justify-center gap-0.5">
-      <span className="text-label text-muted">{label}</span>
-      <span className={`text-data tnum ${className}`}>{value}</span>
+    <div className="flex flex-col justify-center gap-0.5 border-l border-hairline pl-4">
+      <span className="text-[10px] font-medium uppercase tracking-wider text-muted">{label}</span>
+      <span className={`text-data tnum text-primary ${className}`}>{value}</span>
     </div>
   );
 }
@@ -45,12 +45,21 @@ export function MarketHeader({ kind }: { kind: "perp" | "spot" }) {
   }, [last?.tid, last]);
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-6 bg-panel px-2">
+    <div
+      className="flex h-14 shrink-0 items-center gap-4 rounded-panel border border-hairline px-2"
+      style={{ background: "linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 7%, var(--color-panel)) 0%, var(--color-panel) 38%)" }}
+    >
       <SymbolSelector kind={kind} value={id} onSelect={(v) => setMarket(kind, v)} />
-      <div className="flex flex-col justify-center">
-        <span ref={lastRef} className={`rounded-control px-1 text-[18px] font-semibold leading-6 tnum ${last ? (last.side === "buy" ? "text-long" : "text-short") : ""}`}>
-          {last ? (last.side === "buy" ? "▲ " : "▼ ") : ""}
+      <div className="flex min-w-[150px] flex-col justify-center">
+        <span
+          ref={lastRef}
+          className={`rounded-control px-1 text-[24px] font-semibold leading-7 tnum ${last ? (last.side === "buy" ? "text-long glow-long" : "text-short glow-short") : "text-primary"}`}
+        >
           {fmtNum(last?.px ?? ctx?.markPx)}
+        </span>
+        <span className={`px-1 text-label tnum ${signClass(ctx?.changePct)}`}>
+          {arrow(ctx?.changePct)}
+          {fmtPct(ctx?.changePct)}
         </span>
       </div>
       {kind === "perp" && <Stat label="Mark" value={fmtNum(ctx?.markPx)} />}

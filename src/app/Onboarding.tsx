@@ -122,8 +122,8 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
 
       <main className="relative z-10 flex min-w-0 flex-1 flex-col">
         <div data-tauri-drag-region className="h-10 shrink-0" />
-        <div className="min-h-0 flex-1 overflow-y-auto px-12 pb-8" key={id}>
-          <div className="mx-auto flex max-w-5xl flex-col gap-8 pt-6">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-12 pb-8" key={id}>
+          <div className="mx-auto my-auto flex w-full max-w-5xl flex-col gap-8 py-6 2xl:max-w-6xl">
             {id === "welcome" && (
               <>
                 <div className="flex items-center gap-6 fade-in">

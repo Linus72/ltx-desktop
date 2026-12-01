@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ConnectPrompt } from "../components/ConnectPrompt";
 import { AreaSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import type { PortfolioPeriod } from "../bindings";
 import { errorText, ipc } from "../lib/ipc";
@@ -7,7 +8,7 @@ import { T, alpha } from "../lib/theme";
 import { useAccount } from "../stores/account";
 import { BalancesTable, PositionsTable } from "../components/trade/AccountTables";
 import { Empty, Row, Segmented } from "../components/ui";
-import { t } from "../lib/i18n";
+import { t, locale } from "../lib/i18n";
 
 const PERIODS = [
   { id: "day", label: "24h" },
@@ -33,6 +34,7 @@ function HistoryChart({ data, metric }: { data: PortfolioPeriod | undefined; met
   useEffect(() => {
     if (!el.current) return;
     const c = createChart(el.current, {
+      localization: { locale: locale() },
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: T.panel }, textColor: T.secondary, fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: T.hairline }, horzLines: { color: T.hairline } },
@@ -78,7 +80,7 @@ export function PortfolioPage() {
     };
   }, [user]);
 
-  if (!snap.active) return <Empty>{t("Kein Konto verbunden")}</Empty>;
+  if (!snap.active) return <ConnectPrompt />;
   const sm = snap.summary;
   const key = perpOnly ? `perp${period[0]!.toUpperCase()}${period.slice(1)}` : period;
   const data = periods.find((p) => p.name === key);

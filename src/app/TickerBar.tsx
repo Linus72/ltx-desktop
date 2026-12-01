@@ -71,7 +71,11 @@ export function TickerBar() {
   if (!show) return null;
   const ids = (favs || top).split(",").filter(Boolean);
   return (
-    <div className="flex h-[26px] shrink-0 items-center gap-0.5 overflow-x-auto bg-base px-2 hairline-b [scrollbar-width:none]" data-tour="ticker">
+    <div
+      className="flex h-[26px] shrink-0 items-center gap-0.5 overflow-x-auto bg-base px-2 hairline-b [scrollbar-width:none]"
+      style={{ maskImage: "linear-gradient(90deg, #000 calc(100% - 64px), transparent)", WebkitMaskImage: "linear-gradient(90deg, #000 calc(100% - 64px), transparent)" }}
+      data-tour="ticker"
+    >
       <span className="mr-1 flex shrink-0 items-center gap-1 text-label text-muted">
         {favs ? (
           <Star size={11} strokeWidth={2} className="text-accent" fill="currentColor" />

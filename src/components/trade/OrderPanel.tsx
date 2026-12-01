@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Crosshair, Gauge, Layers3, Timer, Zap } from "lucide-react";
+import { useNav } from "../../stores/nav";
+import { Crosshair, Gauge, Layers3, Timer, Wallet, Zap } from "lucide-react";
 import type { OrderDraft, OrderKind, OrderPreview, Side } from "../../bindings";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
@@ -274,9 +275,18 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
       ))}
       {mkind === "perp" && risk && locked && <LockCard status={risk} />}
       {mkind === "perp" && <ChecklistGate />}
+      {!active ? (
+        <button
+          onClick={() => useNav.getState().goSettings("wallets")}
+          className="flex h-10 items-center justify-center gap-2 rounded-control bg-accent text-nav font-semibold text-accent-on glow-accent transition-opacity hover:opacity-90"
+        >
+          <Wallet size={16} strokeWidth={2} /> {t("Wallet verbinden")}
+        </button>
+      ) : (
       <div className="grid grid-cols-2 gap-2">
         <Button
           variant="long"
+          className="h-10 text-nav"
           disabled={!canTrade || sending || gated || !f.previews.buy || f.previews.buy.errors.length > 0}
           title={tradeHint ?? f.previews.buy?.errors[0]}
           onClick={() => submit("buy")}
@@ -285,6 +295,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
         </Button>
         <Button
           variant="short"
+          className="h-10 text-nav"
           disabled={!canTrade || sending || gated || !f.previews.sell || f.previews.sell.errors.length > 0}
           title={tradeHint ?? f.previews.sell?.errors[0]}
           onClick={() => submit("sell")}
@@ -292,6 +303,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
           {mkind === "perp" ? t("Verkaufen / Short") : t("Verkaufen")}
         </Button>
       </div>
+      )}
       {levOpen && market && <LeverageDialog market={market} current={leverage} cross={cross} onClose={() => setLevOpen(false)} />}
       {confirm && market && (
         <ConfirmOrderDialog

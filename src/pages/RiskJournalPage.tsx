@@ -71,6 +71,7 @@ function EquityChart({ stats }: { stats: JournalStats }) {
   useEffect(() => {
     if (!el.current) return;
     const c = createChart(el.current, {
+      localization: { locale: locale() },
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: T.panel }, textColor: T.secondary, fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: T.hairline }, horzLines: { color: T.hairline } },

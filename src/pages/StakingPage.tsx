@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ConnectPrompt } from "../components/ConnectPrompt";
 import type { StakingState } from "../bindings";
 import { errorText, ipc } from "../lib/ipc";
 import { fmtDateTime, fmtNum, fmtPct, shortAddr } from "../lib/format";
@@ -73,7 +74,7 @@ export function StakingPage() {
       </div>
       <div className="flex w-96 flex-col gap-3 overflow-y-auto bg-panel p-4">
         {!user ? (
-          <Empty>{t("Kein Konto verbunden")}</Empty>
+          <ConnectPrompt />
         ) : (
           <>
             <span className="text-nav font-semibold">{t("Mein Staking")}</span>

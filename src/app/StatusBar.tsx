@@ -1,7 +1,23 @@
+import { useEffect, useState } from "react";
 import { Zap } from "lucide-react";
 import { useConnection } from "../stores/connection";
 import { fmtCore, useLatency } from "../stores/latency";
-import { t } from "../lib/i18n";
+import { locale, t } from "../lib/i18n";
+
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const opts: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false };
+  return (
+    <span className="flex items-center gap-2 tnum text-muted">
+      <span title={t("Ortszeit")}>{now.toLocaleTimeString(locale(), opts)}</span>
+      <span className="text-secondary">{now.toLocaleTimeString(locale(), { ...opts, timeZone: "UTC" })} UTC</span>
+    </span>
+  );
+}
 
 export function StatusBar() {
   const { status, latencyMs, network, stale } = useConnection();
@@ -13,7 +29,10 @@ export function StatusBar() {
   return (
     <footer className="flex h-6 shrink-0 items-center gap-3 bg-panel px-3 text-label text-secondary hairline-t">
       <span className="flex items-center gap-1.5">
-        <span className={`size-1.5 rounded-full ${dot}`} />
+        <span className="relative flex size-1.5">
+          {status === "connected" && !stale && <span className={`absolute inset-0 animate-ping rounded-full ${dot} opacity-60`} />}
+          <span className={`relative size-1.5 rounded-full ${dot}`} />
+        </span>
         <span className={stale ? "text-warning" : undefined}>{label}</span>
       </span>
       <span className="tnum">{latencyMs != null ? `${latencyMs} ms` : "– ms"}</span>
@@ -37,6 +56,7 @@ export function StatusBar() {
           <span className="text-muted">{last.viaWs ? "WS" : "HTTPS"}</span>
         </span>
       )}
+      <Clock />
       <span className="tnum text-muted">v{__APP_VERSION__}</span>
     </footer>
   );

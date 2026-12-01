@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { ConnectPrompt } from "../components/ConnectPrompt";
 import { ArrowLeftRight } from "lucide-react";
 import { runDeposit, runUserAction, userSignBlocker } from "../lib/walletActions";
 import { fmtNum } from "../lib/format";
 import { useAccount } from "../stores/account";
 import { useMarkets } from "../stores/markets";
-import { Button, Empty, NumberInput, Row, Segmented } from "../components/ui";
+import { Button, NumberInput, Row, Segmented } from "../components/ui";
 import { t } from "../lib/i18n";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -29,7 +30,7 @@ export function TransferPage() {
   const [wDest, setWDest] = useState("");
   const [dAmt, setDAmt] = useState("");
   const [busy, setBusy] = useState(false);
-  if (!snap.active) return <Empty>{t("Kein Konto verbunden")}</Empty>;
+  if (!snap.active) return <ConnectPrompt />;
   const block = userSignBlocker();
   const spotUsdc = snap.balances.find((b) => b.coin === "USDC");
   const run = async (fn: () => Promise<boolean>, reset: () => void) => {

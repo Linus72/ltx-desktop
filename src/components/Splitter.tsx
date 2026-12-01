@@ -30,15 +30,18 @@ export function Splitter({ axis, onDrag, onEnd }: Props) {
     <div
       role="separator"
       aria-orientation={axis === "x" ? "vertical" : "horizontal"}
-      className={`group relative shrink-0 bg-hairline ${axis === "x" ? "w-px cursor-col-resize" : "h-px cursor-row-resize"}`}
+      className={`group relative shrink-0 ${axis === "x" ? "w-1 cursor-col-resize" : "h-1 cursor-row-resize"}`}
     >
+      <div
+        className={`pointer-events-none absolute rounded-full bg-accent opacity-0 transition-opacity group-hover:opacity-70 ${
+          axis === "x" ? "inset-y-2 left-1/2 w-0.5 -translate-x-1/2" : "inset-x-2 top-1/2 h-0.5 -translate-y-1/2"
+        }`}
+      />
       <div
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        className={`absolute z-10 group-hover:bg-strong ${
-          axis === "x" ? "-left-1 top-0 h-full w-[9px]" : "-top-1 left-0 h-[9px] w-full"
-        } bg-clip-content`}
+        className={`absolute z-10 ${axis === "x" ? "-left-1 top-0 h-full w-3" : "-top-1 left-0 h-3 w-full"}`}
       />
     </div>
   );

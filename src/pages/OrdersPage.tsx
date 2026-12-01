@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ConnectPrompt } from "../components/ConnectPrompt";
 import { Download } from "lucide-react";
 import type { Fill, FundingPayment, HistoricOrder, LedgerEntry } from "../bindings";
 import { errorText, ipc } from "../lib/ipc";
@@ -96,7 +97,7 @@ export function OrdersPage() {
     }
   };
 
-  if (!active) return <Empty>{t("Kein Konto verbunden")}</Empty>;
+  if (!active) return <ConnectPrompt />;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-panel">

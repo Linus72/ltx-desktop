@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
 
 @theme {
   --color-*: initial;
@@ -23,6 +24,7 @@
   --color-current: currentColor;
 
   --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-label: 11px;
   --text-label--line-height: 14px;
@@ -176,7 +178,21 @@
 }
 
 @utility tnum {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+@utility glow-long {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--color-long) 45%, transparent);
+}
+
+@utility glow-short {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--color-short) 45%, transparent);
+}
+
+@utility glow-accent {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent), 0 0 22px -6px color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
 @utility hairline-b {
@@ -204,9 +220,17 @@
 }
 
 @utility depth-long {
-  background: color-mix(in srgb, var(--color-long) 12%, transparent);
+  background: linear-gradient(to left, color-mix(in srgb, var(--color-long) 16%, transparent), color-mix(in srgb, var(--color-long) 5%, transparent));
 }
 
 @utility depth-short {
-  background: color-mix(in srgb, var(--color-short) 12%, transparent);
+  background: linear-gradient(to left, color-mix(in srgb, var(--color-short) 16%, transparent), color-mix(in srgb, var(--color-short) 5%, transparent));
+}
+
+@utility depth-size-long {
+  background: color-mix(in srgb, var(--color-long) 30%, transparent);
+}
+
+@utility depth-size-short {
+  background: color-mix(in srgb, var(--color-short) 30%, transparent);
 }

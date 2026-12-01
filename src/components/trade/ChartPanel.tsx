@@ -6,14 +6,17 @@ import {
   HistogramSeries,
   PriceScaleMode,
   createChart,
+  createTextWatermark,
   type IChartApi,
+  type ITextWatermarkPluginApi,
+  type Time,
   type ISeriesApi,
   type UTCTimestamp,
 } from "lightweight-charts";
 import { ChevronDown, Minus, PenLine, Square, Trash2 } from "lucide-react";
 import type { Candle, IndicatorSpec } from "../../bindings";
 import { ipc } from "../../lib/ipc";
-import { t } from "../../lib/i18n";
+import { t, locale } from "../../lib/i18n";
 import { decimalsOf } from "../../lib/format";
 import { useAppearance } from "../../lib/themes";
 import { T, alpha } from "../../lib/theme";
@@ -56,6 +59,8 @@ const IND_KEY = "chart:indicators";
 export function ChartPanel({ marketId }: { marketId: string }) {
   const el = useRef<HTMLDivElement>(null);
   const h = useRef<Handles | null>(null);
+  const watermark = useRef<ITextWatermarkPluginApi<Time> | null>(null);
+  const display = useMarkets((s) => s.byId[marketId]?.display ?? "");
   const candlesRef = useRef<Candle[]>([]);
   const interval = useTrade((s) => s.interval);
   const setInterval_ = useTrade((s) => s.setInterval);
@@ -81,11 +86,12 @@ export function ChartPanel({ marketId }: { marketId: string }) {
   useEffect(() => {
     if (!el.current) return;
     const chart = createChart(el.current, {
+      localization: { locale: locale() },
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: T.panel },
         textColor: T.secondary,
-        fontFamily: "Inter Variable, sans-serif",
+        fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
         fontSize: 11,
         attributionLogo: false,
         panes: { separatorColor: T.hairline, separatorHoverColor: T.strong },
@@ -114,9 +120,10 @@ export function ChartPanel({ marketId }: { marketId: string }) {
     });
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     h.current = { chart, candles, volume, ind: new IndicatorLayer(chart), lines: new TradeLines(chart, candles, el.current) };
+    watermark.current = createTextWatermark(chart.panes()[0]!, { horzAlign: "center", vertAlign: "center", lines: [] });
     setReady(true);
     void document.fonts.ready.then(() => {
-      if (h.current?.chart === chart) chart.applyOptions({ layout: { fontFamily: "Inter Variable, sans-serif", fontSize: 11 } });
+      if (h.current?.chart === chart) chart.applyOptions({ layout: { fontFamily: "JetBrains Mono Variable, ui-monospace, monospace", fontSize: 11 } });
     });
     return () => {
       h.current?.lines.dispose();
@@ -141,6 +148,13 @@ export function ChartPanel({ marketId }: { marketId: string }) {
   }, [showVol]);
 
   const themeRev = useAppearance((s) => s.rev);
+  useEffect(() => {
+    watermark.current?.applyOptions({
+      lines: display
+        ? [{ text: display, color: alpha(T.primary, 0.05), fontSize: 84, fontStyle: "700", fontFamily: "Inter Variable, sans-serif", lineHeight: 96 }]
+        : [],
+    });
+  }, [display, ready, themeRev]);
   useEffect(() => {
     const x = h.current;
     if (!x) return;

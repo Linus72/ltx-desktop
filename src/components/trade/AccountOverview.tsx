@@ -1,21 +1,25 @@
-import { useNav } from "../../stores/nav";
 import { useAccount } from "../../stores/account";
 import { fmtNum, fmtPct, signClass } from "../../lib/format";
 import { t } from "../../lib/i18n";
-import { Button, Row } from "../ui";
+import { Row } from "../ui";
 
 export function AccountOverview({ kind }: { kind: "perp" | "spot" }) {
-  const go = useNav((s) => s.go);
   const snap = useAccount((s) => s.snap);
   const sm = snap.summary;
   if (!snap.active) {
+    const labels =
+      kind === "perp"
+        ? [t("Kontowert"), t("Unrealisierter PnL"), t("Genutzte Margin"), t("Margin-Auslastung"), t("Margin-Ratio"), t("Auszahlbar"), t("Spot-Guthaben")]
+        : [t("Spot gesamt")];
     return (
-      <div className="flex flex-col gap-3 p-3">
-        <span className="text-data text-primary">{kind === "perp" ? t("Konto") : t("Guthaben")}</span>
-        <p className="text-data text-muted">{t("Kein Konto verbunden.")}</p>
-        <Button variant="outline" onClick={() => go("settings")}>
-          {t("Wallet verbinden")}
-        </Button>
+      <div className="flex flex-col gap-2 p-3">
+        <div className="flex items-center justify-between">
+          <span className="text-data text-primary">{kind === "perp" ? t("Konto") : t("Guthaben")}</span>
+          <span className="text-label text-muted">{t("Kein Konto verbunden")}</span>
+        </div>
+        {labels.map((l) => (
+          <Row key={l} label={l} value={<span className="text-muted">–</span>} />
+        ))}
       </div>
     );
   }

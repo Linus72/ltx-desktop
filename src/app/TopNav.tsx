@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { LogoFull } from "../components/Logo";
+import { useFullscreen } from "../lib/viewport";
 import { AccentPicker } from "../components/settings/ThemePicker";
 import { THEMES, useAppearance } from "../lib/themes";
 import { useNav, type PageId } from "../stores/nav";
@@ -212,8 +213,9 @@ export function TopNav() {
   const go = useNav((s) => s.go);
   const activeAlerts = useAlerts((s) => s.list.filter((a) => a.active).length);
   const hasAccount = useAccount((s) => Boolean(s.snap.active));
+  const fullscreen = useFullscreen();
   return (
-    <header data-tauri-drag-region className="flex h-10 shrink-0 items-center bg-panel pl-[80px] pr-2 hairline-b">
+    <header data-tauri-drag-region className={`flex h-10 shrink-0 items-center bg-panel pr-2 hairline-b ${fullscreen ? "pl-3" : "pl-[80px]"}`}>
       <button onClick={() => go("perps")} aria-label="LTX" className="mr-4 flex shrink-0 items-center">
         <LogoFull height={20} />
       </button>

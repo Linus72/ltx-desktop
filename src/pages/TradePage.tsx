@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { BookOpen, ListOrdered } from "lucide-react";
 import { Splitter } from "../components/Splitter";
 import { Panel } from "../components/Panel";
-import { useLayout } from "../stores/layout";
+import { useLayout, type BookMode } from "../stores/layout";
+import { useViewport } from "../lib/viewport";
 import { useTrade } from "../stores/trade";
 import { MarketHeader } from "../components/trade/MarketHeader";
 import { ChartPanel } from "../components/trade/ChartPanel";
@@ -20,7 +21,7 @@ import { t } from "../lib/i18n";
 
 const MIN = { book: 220, panel: 260, bottom: 120 };
 
-function BookColumn({ marketId }: { marketId: string }) {
+function BookColumn({ marketId, mode }: { marketId: string; mode: BookMode }) {
   const l = useLayout();
   const [tab, setTab] = useState<"book" | "trades">("book");
   const both = l.showBook && l.showTrades;
@@ -28,7 +29,7 @@ function BookColumn({ marketId }: { marketId: string }) {
   if (!both) {
     return <Panel className="min-h-0 flex-1">{l.showBook ? <OrderBookPanel marketId={marketId} /> : <TradesPanel marketId={marketId} />}</Panel>;
   }
-  if (l.bookMode === "tabs") {
+  if (mode === "tabs") {
     return (
       <Panel className="min-h-0 flex-1">
         <div className="flex h-8 shrink-0 items-stretch gap-3 px-3 hairline-b" role="tablist">
@@ -54,13 +55,13 @@ function BookColumn({ marketId }: { marketId: string }) {
       </Panel>
     );
   }
-  if (l.bookMode === "split") {
+  if (mode === "split") {
     return (
-      <div className="flex min-h-0 flex-1 gap-px">
-        <Panel className="min-h-0 flex-[3]">
+      <div className="flex min-h-0 flex-1 gap-1">
+        <Panel className="min-h-0 flex-[5]">
           <OrderBookPanel marketId={marketId} />
         </Panel>
-        <Panel className="min-h-0 flex-[2]">
+        <Panel className="min-h-0 flex-[4]">
           <TradesPanel marketId={marketId} />
         </Panel>
       </div>
@@ -111,12 +112,22 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
 
   const left = layout.panelSide === "left";
   const hasBook = layout.showBook || layout.showTrades;
-  const dragPanel = (d: number) => layout.set({ panelW: Math.max(MIN.panel, layout.panelW + (left ? d : -d)) });
+  const vp = useViewport();
+  const auto = layout.preset !== "eigen";
+  const fw = auto ? Math.min(1.35, Math.max(1, vp.w / 1440)) : 1;
+  const fh = auto ? Math.min(1.4, Math.max(1, vp.h / 900)) : 1;
+  const wide = auto && layout.bookMode === "stack" && layout.showBook && layout.showTrades && vp.w >= 1760;
+  const bookMode: BookMode = wide ? "split" : layout.bookMode;
+  const panelW = Math.round(Math.min(Math.max(layout.panelW, 360), layout.panelW * fw));
+  const bookW = Math.round(wide ? Math.max(layout.bookW * fw, vp.w * 0.28) : layout.bookW * fw);
+  const bottomH = Math.round(layout.bottomH * fh);
+  const freeze = () => ({ panelW, bookW, bottomH, bookMode });
+  const dragPanel = (d: number) => layout.set({ ...freeze(), panelW: Math.max(MIN.panel, panelW + (left ? d : -d)) });
 
   const orderColumn = (
     <div
-      className="flex min-h-0 shrink-0 flex-col gap-px overflow-y-auto overflow-x-hidden"
-      style={{ width: layout.panelW }}
+      className="flex min-h-0 shrink-0 flex-col gap-1 overflow-y-auto overflow-x-hidden"
+      style={{ width: panelW }}
       data-tour="order-panel"
     >
       <Panel className={layout.showAccount ? "shrink-0" : "flex-1"}>
@@ -136,7 +147,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-px bg-hairline">
+    <div className="flex h-full min-h-0 flex-col gap-1 bg-base p-1">
       <MarketHeader kind={kind} />
       <div className="flex min-h-0 flex-1">
         {left && (
@@ -152,17 +163,17 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
             </Panel>
             {hasBook && (
               <>
-                <Splitter axis="x" onDrag={(d) => layout.set({ bookW: Math.max(MIN.book, layout.bookW - d) })} />
-                <div id="book-col" className="flex min-h-0 flex-col" style={{ width: layout.bookW }} data-tour="book">
-                  <BookColumn marketId={marketId} />
+                <Splitter axis="x" onDrag={(d) => layout.set({ ...freeze(), bookW: Math.max(MIN.book, bookW - d) })} />
+                <div id="book-col" className="flex min-h-0 flex-col" style={{ width: bookW }} data-tour="book">
+                  <BookColumn marketId={marketId} mode={bookMode} />
                 </div>
               </>
             )}
           </div>
           {layout.showBottom && (
             <>
-              <Splitter axis="y" onDrag={(d) => layout.set({ bottomH: Math.max(MIN.bottom, layout.bottomH - d) })} />
-              <Panel className="shrink-0" style={{ height: layout.bottomH }} data-tour="positions">
+              <Splitter axis="y" onDrag={(d) => layout.set({ ...freeze(), bottomH: Math.max(MIN.bottom, bottomH - d) })} />
+              <Panel className="shrink-0" style={{ height: bottomH }} data-tour="positions">
                 <BottomPanel
                   kind={kind}
                   marketId={marketId}

@@ -14,6 +14,7 @@ const Row = memo(function Row({
   l,
   side,
   maxCum,
+  maxSz,
   pxDp,
   szDp,
   onPick,
@@ -21,19 +22,23 @@ const Row = memo(function Row({
   l: BookLevel | undefined;
   side: "bid" | "ask";
   maxCum: number;
+  maxSz: number;
   pxDp: number;
   szDp: number;
   onPick: (px: string) => void;
 }) {
   if (!l) return <div style={{ height: "var(--book-row)" }} />;
   const w = maxCum > 0 ? Math.min(100, (Number(l.cum) / maxCum) * 100) : 0;
+  const ws = maxSz > 0 ? Math.min(100, (Number(l.sz) / maxSz) * 100) : 0;
   return (
     <div
       onClick={() => onPick(l.px)}
       style={{ height: "var(--book-row)" }}
-      className="relative grid cursor-pointer grid-cols-3 items-center px-3 text-data tnum hover:bg-hover"
+      className="group relative grid cursor-pointer grid-cols-3 items-center px-3 text-data tnum hover:bg-hover"
     >
       <div className={`absolute inset-y-0 right-0 ${side === "bid" ? "depth-long" : "depth-short"}`} style={{ width: `${w}%` }} />
+      <div className={`absolute inset-y-[3px] right-0 rounded-l-sm ${side === "bid" ? "depth-size-long" : "depth-size-short"}`} style={{ width: `${ws}%` }} />
+      <div className="absolute inset-y-0 left-0 w-0.5 bg-accent opacity-0 group-hover:opacity-100" />
       <span className={`relative ${side === "bid" ? "text-long" : "text-short"}`}>{groupDigits(fixDp(l.px, pxDp))}</span>
       <span
         className="relative text-right hover:text-accent"
@@ -68,7 +73,7 @@ export function OrderBookPanel({ marketId, bare }: { marketId: string; bare?: bo
     const ro = new ResizeObserver(([e]) => {
       const h = e?.contentRect.height ?? 0;
       const ROW = rowPx();
-      const per = mode === "both" ? Math.floor((h - ROW) / 2 / ROW) : Math.floor((h - ROW) / ROW);
+      const per = mode === "both" ? Math.floor((h - 32) / 2 / ROW) : Math.floor((h - 32) / ROW);
       setRows(Math.max(1, per));
     });
     ro.observe(body.current);
@@ -81,6 +86,12 @@ export function OrderBookPanel({ marketId, bare }: { marketId: string; bare?: bo
   const asks = book?.asks.slice(0, mode === "bids" ? 0 : rows) ?? [];
   const bids = book?.bids.slice(0, mode === "asks" ? 0 : rows) ?? [];
   const maxCum = Math.max(Number(asks[asks.length - 1]?.cum ?? 0), Number(bids[bids.length - 1]?.cum ?? 0));
+  const maxSz = Math.max(0, ...asks.map((l) => Number(l.sz)), ...bids.map((l) => Number(l.sz)));
+  const bidSum = Number(bids[bids.length - 1]?.cum ?? 0);
+  const askSum = Number(asks[asks.length - 1]?.cum ?? 0);
+  const bidShare = bidSum + askSum > 0 ? Math.round((bidSum / (bidSum + askSum)) * 100) : 50;
+  const lastSide = useTrade((s) => (s.feedMarket === marketId ? s.trades[0]?.side : undefined));
+  const markPx = useMarkets((s) => s.ctxs[marketId]?.markPx ?? null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -121,25 +132,40 @@ export function OrderBookPanel({ marketId, bare }: { marketId: string; bare?: bo
         {mode !== "bids" && (
           <div className="flex flex-col-reverse">
             {Array.from({ length: rows }, (_, i) => (
-              <Row key={i} l={asks[i]} side="ask" maxCum={maxCum} pxDp={pxDp} szDp={szDp} onPick={pickPrice} />
+              <Row key={i} l={asks[i]} side="ask" maxCum={maxCum} maxSz={maxSz} pxDp={pxDp} szDp={szDp} onPick={pickPrice} />
             ))}
           </div>
         )}
-        <div style={{ height: "var(--book-row)" }} className="flex shrink-0 items-center gap-3 bg-elevated px-3 text-data tnum">
-          <span className="text-primary">{fmtNum(book?.mid ?? null, pxDp)}</span>
-          <span className="text-muted">Spread</span>
-          <span className="text-secondary">{fmtNum(book?.spread ?? null)}</span>
-          <span className="text-secondary">{book?.spreadPct != null ? `${book.spreadPct}%` : ""}</span>
+        <div className="flex h-8 shrink-0 items-center gap-2 border-y border-hairline bg-elevated px-3 tnum">
+          <span className={`text-[15px] font-semibold ${lastSide === "buy" ? "text-long glow-long" : lastSide === "sell" ? "text-short glow-short" : "text-primary"}`}>
+            {lastSide === "buy" ? "↑" : lastSide === "sell" ? "↓" : ""}
+            {fmtNum(book?.mid ?? null, pxDp)}
+          </span>
+          <span className="text-label text-muted underline decoration-dotted underline-offset-2">{fmtNum(markPx)}</span>
+          <span className="flex-1" />
+          <span className="rounded-control bg-base px-1.5 py-px text-label text-secondary">
+            {fmtNum(book?.spread ?? null)}
+            {book?.spreadPct != null ? ` · ${book.spreadPct}%` : ""}
+          </span>
         </div>
         {mode !== "asks" && (
           <div className="flex flex-col">
             {Array.from({ length: rows }, (_, i) => (
-              <Row key={i} l={bids[i]} side="bid" maxCum={maxCum} pxDp={pxDp} szDp={szDp} onPick={pickPrice} />
+              <Row key={i} l={bids[i]} side="bid" maxCum={maxCum} maxSz={maxSz} pxDp={pxDp} szDp={szDp} onPick={pickPrice} />
             ))}
           </div>
         )}
         {!book && <div className="p-4 text-center text-data text-muted">{t("Warte auf Orderbuch…")}</div>}
       </div>
+      {mode === "both" && book && (
+        <div className="flex h-7 shrink-0 items-center gap-2 border-t border-hairline px-3 text-label tnum">
+          <span className="text-long">B {bidShare}%</span>
+          <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-short/70">
+            <div className="h-full rounded-full bg-long" style={{ width: `${bidShare}%` }} />
+          </div>
+          <span className="text-short">{100 - bidShare}% S</span>
+        </div>
+      )}
     </div>
   );
 }

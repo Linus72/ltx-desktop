@@ -7,10 +7,10 @@ import { locale, t } from "../../lib/i18n";
 
 const TradeRow = memo(function TradeRow({ t }: { t: TapeTrade }) {
   return (
-    <div className="grid grid-cols-3 items-center px-3 text-data tnum" style={{ height: "var(--book-row)" }}>
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem] items-center gap-x-2 px-3 text-data tnum" style={{ height: "var(--book-row)" }}>
       <span className={t.side === "buy" ? "text-long" : "text-short"}>{fmtNum(t.px)}</span>
       <span className="text-right">{fmtNum(t.sz)}</span>
-      <span className="text-right text-secondary">{fmtTime(t.time)}</span>
+      <span className="text-right text-muted">{fmtTime(t.time)}</span>
     </div>
   );
 });
@@ -63,12 +63,12 @@ export function TradesPanel({ marketId, bare }: { marketId: string; bare?: boole
         </label>
       </div>
       <Cvd trades={trades} />
-      <div className="grid grid-cols-3 px-3 py-1 text-label text-muted">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem] gap-x-2 px-3 py-1 text-label text-muted">
         <span>{t("Preis")}</span>
         <span className="text-right">{t("Größe")}</span>
         <span className="text-right">{t("Zeit")}</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {trades.slice(0, 80).map((t) => (
           <TradeRow key={`${t.tid}-${t.time}`} t={t} />
         ))}

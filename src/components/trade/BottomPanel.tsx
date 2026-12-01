@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
+import { ConnectPrompt } from "../ConnectPrompt";
 import { Clock, History, Layers, ListChecks, Percent, Timer, Wallet } from "lucide-react";
 import type { OpenOrder, Position } from "../../bindings";
 import { Tabs } from "../Panel";
-import { Empty } from "../ui";
 import { useAccount } from "../../stores/account";
 import { t } from "../../lib/i18n";
 import {
@@ -79,7 +79,7 @@ export function BottomPanel({
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {!snap.active ? (
-          <Empty>{t("Kein Konto verbunden")}</Empty>
+          <ConnectPrompt />
         ) : (
           <>
             {tab === "positions" && <PositionsTable actions={positionActions} rows={snap.positions} />}

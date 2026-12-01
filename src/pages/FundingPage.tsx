@@ -8,7 +8,7 @@ import { fmtNum, fmtPct, fmtTime, signClass } from "../lib/format";
 import { T, alpha } from "../lib/theme";
 import { useMarkets } from "../stores/markets";
 import { Button, Empty, Segmented } from "../components/ui";
-import { t } from "../lib/i18n";
+import { t, locale } from "../lib/i18n";
 
 const DAY = 86_400_000;
 
@@ -19,6 +19,7 @@ function HistoryChart({ points }: { points: FundingPoint[] }) {
   useEffect(() => {
     if (!el.current) return;
     const c = createChart(el.current, {
+      localization: { locale: locale() },
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: T.panel }, textColor: T.secondary, fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: T.hairline }, horzLines: { color: T.hairline } },
