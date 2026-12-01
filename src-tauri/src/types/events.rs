@@ -20,6 +20,20 @@ pub enum NoticeLevel {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum UpdateStatus {
+    Idle,
+    Checking,
+    UpToDate {
+        #[ts(type = "number")]
+        at: i64,
+    },
+    Downloading { version: String, progress: Option<u8> },
+    Ready { version: String },
+    Failed { message: String },
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "type", content = "data", rename_all = "camelCase")]
 pub enum AppEvent {
     Connection(ConnectionInfo),
@@ -31,4 +45,5 @@ pub enum AppEvent {
     AlertsChanged,
     RiskChanged,
     JournalChanged,
+    Update(UpdateStatus),
 }

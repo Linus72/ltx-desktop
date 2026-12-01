@@ -960,6 +960,22 @@ pub fn spawn_session_reports(accounts: Arc<crate::account::AccountManager>, db: 
 }
 
 #[tauri::command]
+pub fn update_status() -> crate::types::UpdateStatus {
+    crate::updater::status()
+}
+
+#[tauri::command]
+pub async fn check_update(app: tauri::AppHandle) -> Result<crate::types::UpdateStatus> {
+    crate::updater::run(&app).await;
+    Ok(crate::updater::status())
+}
+
+#[tauri::command]
+pub fn restart_app(app: tauri::AppHandle) {
+    app.restart();
+}
+
+#[tauri::command]
 pub async fn set_language(lang: String) -> Result<()> {
     crate::i18n::set_english(lang != "de");
     Ok(())

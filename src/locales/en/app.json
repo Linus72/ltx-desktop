@@ -214,5 +214,8 @@
   "Aktion||palette": "Action",
   "Non-custodial": "Non-custodial",
   "Verbinde Ledger, Phantom, WalletConnect oder eine API-Wallet, um Positionen, Orders und Guthaben zu sehen.": "Connect Ledger, Phantom, WalletConnect or an API wallet to see positions, orders and balances.",
-  "Ortszeit": "Local time"
+  "Ortszeit": "Local time",
+  "Update {version}": "Update {version}",
+  "LTX neu starten, um Version {version} zu nutzen. Offene Orders und Positionen bleiben auf der Börse.": "Restart LTX to use version {version}. Open orders and positions stay on the exchange.",
+  "Update {version} · Neu starten": "Update {version} · Restart"
 }

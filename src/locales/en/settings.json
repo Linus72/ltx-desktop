@@ -282,5 +282,17 @@
   "Adresse": "Address",
   "Adresse hinzugefügt": "Address added",
   "Beobachten": "Watch",
-  "Diese Adresse ist dein Hyperliquid-Konto und zugleich deine Arbitrum-Adresse. Von deiner Börse oder Wallet USDC und etwas ETH mit dem Netz „Arbitrum One“ hierhin senden, dann unten einzahlen.": "This address is your Hyperliquid account and also your Arbitrum address. Send USDC and some ETH to it from your exchange or wallet using the “Arbitrum One” network, then deposit below."
+  "Diese Adresse ist dein Hyperliquid-Konto und zugleich deine Arbitrum-Adresse. Von deiner Börse oder Wallet USDC und etwas ETH mit dem Netz „Arbitrum One“ hierhin senden, dann unten einzahlen.": "This address is your Hyperliquid account and also your Arbitrum address. Send USDC and some ETH to it from your exchange or wallet using the “Arbitrum One” network, then deposit below.",
+  "Suche nach Updates…": "Checking for updates…",
+  "Lade Version {version} {progress}": "Downloading version {version} {progress}",
+  "Version {version} ist installiert und nach einem Neustart aktiv.": "Version {version} is installed and takes effect after a restart.",
+  "LTX ist aktuell. Zuletzt geprüft {time}.": "LTX is up to date. Last checked {time}.",
+  "Noch nicht geprüft.": "Not checked yet.",
+  "Updates": "Updates",
+  "Automatisch aktualisieren": "Update automatically",
+  "Sucht beim Start und alle sechs Stunden nach einer neuen Version, prüft ihre Signatur und installiert sie im Hintergrund. Aktiv wird sie beim nächsten Start.": "Checks for a new version at launch and every six hours, verifies its signature and installs it in the background. It takes effect the next time LTX starts.",
+  "Version {version}": "Version {version}",
+  "Neu starten": "Restart",
+  "Jetzt prüfen": "Check now",
+  "Schrift JetBrains Mono": "JetBrains Mono font"
 }

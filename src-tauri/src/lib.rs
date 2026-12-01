@@ -22,6 +22,7 @@ mod notify;
 mod state;
 pub mod trading;
 pub mod types;
+mod updater;
 
 use parking_lot::{Mutex, RwLock};
 use state::AppState;
@@ -36,6 +37,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
             let log_dir = app.path().app_log_dir()?;
@@ -91,6 +93,7 @@ pub fn run() {
             if let Some(secs) = st.settings().dead_man_secs {
                 tauri::async_runtime::block_on(async { commands::start_dead_man(&st, Some(secs)) });
             }
+            updater::spawn(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -107,6 +110,9 @@ pub fn run() {
             commands::get_settings,
             commands::save_settings,
             commands::set_language,
+            commands::update_status,
+            commands::check_update,
+            commands::restart_app,
             commands::set_mainnet_unlocked,
             commands::get_kv,
             commands::set_kv,

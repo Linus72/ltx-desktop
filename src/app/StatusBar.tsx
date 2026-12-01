@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Zap } from "lucide-react";
+import { Download, RotateCw, Zap } from "lucide-react";
 import { useConnection } from "../stores/connection";
 import { fmtCore, useLatency } from "../stores/latency";
 import { locale, t } from "../lib/i18n";
+import { ipc } from "../lib/ipc";
+import { useUpdate } from "../stores/update";
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -16,6 +18,30 @@ function Clock() {
       <span title={t("Ortszeit")}>{now.toLocaleTimeString(locale(), opts)}</span>
       <span className="text-secondary">{now.toLocaleTimeString(locale(), { ...opts, timeZone: "UTC" })} UTC</span>
     </span>
+  );
+}
+
+function UpdateChip() {
+  const st = useUpdate((x) => x.status);
+  if (st.state === "downloading") {
+    return (
+      <span className="flex items-center gap-1.5 tnum text-muted">
+        <Download size={11} strokeWidth={2} className="text-accent" />
+        {t("Update {version}", { version: st.version })}
+        {st.progress != null && <span>{st.progress}%</span>}
+      </span>
+    );
+  }
+  if (st.state !== "ready") return null;
+  return (
+    <button
+      onClick={() => void ipc.restartApp()}
+      title={t("LTX neu starten, um Version {version} zu nutzen. Offene Orders und Positionen bleiben auf der Börse.", { version: st.version })}
+      className="flex h-4.5 items-center gap-1.5 rounded-full bg-accent px-2 font-medium text-accent-on hover:opacity-90"
+    >
+      <RotateCw size={10} strokeWidth={2.25} />
+      {t("Update {version} · Neu starten", { version: st.version })}
+    </button>
   );
 }
 
@@ -56,6 +82,7 @@ export function StatusBar() {
           <span className="text-muted">{last.viaWs ? "WS" : "HTTPS"}</span>
         </span>
       )}
+      <UpdateChip />
       <Clock />
       <span className="tnum text-muted">v{__APP_VERSION__}</span>
     </footer>

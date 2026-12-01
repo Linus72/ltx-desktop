@@ -14,6 +14,7 @@ fn main() {
         let p = dir.join(n);
         let text = std::fs::read_to_string(&p).expect("Datei lesen");
         let clean: String = text.lines().filter(|l| !l.trim_start().starts_with("//")).map(|l| format!("{l}\n")).collect();
+        let clean = clean.trim_start_matches('\n');
         std::fs::write(&p, clean).expect("Datei schreiben");
     }
     let body: String = names

@@ -55,6 +55,7 @@ pub struct Settings {
     pub show_ticker: bool,
     pub onboarded: bool,
     pub accent: Option<String>,
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -82,6 +83,7 @@ impl Default for Settings {
             show_ticker: true,
             onboarded: false,
             accent: None,
+            auto_update: true,
         }
     }
 }

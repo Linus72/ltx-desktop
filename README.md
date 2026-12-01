@@ -111,6 +111,9 @@ Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HY
 
 LTX starts on **Testnet**. Mainnet is locked until you unlock it on purpose (see [Security model](#security-model)).
 
+### Updates
+LTX keeps itself up to date. At launch and every six hours it checks [Releases](../../releases) for a newer version, verifies the update against the signing key built into the app, installs it in the background and shows **Restart** in the status bar. Nothing restarts on its own, and open orders and positions stay on the exchange. You can turn automatic updates off or check manually under *Settings → About LTX*.
+
 ### First steps
 1. Follow the onboarding: pick a theme and a layout, then connect a wallet.
 2. Fund the account. Hyperliquid requires at least **5 USDC** per deposit; anything less is lost.
@@ -124,7 +127,7 @@ LTX starts on **Testnet**. Mainnet is locked until you unlock it on purpose (see
 - **Signatures are verified before sending.** Every wallet or Ledger signature is checked against the digest the core computed itself.
 - **A risk check before every signature,** with no exceptions for one-click or hotkeys.
 - **Exact decimals.** Prices and sizes use `rust_decimal`, never floating point. They cross the UI boundary as strings.
-- **A short network allowlist.** The core only talks to `api.hyperliquid.xyz` and `api.hyperliquid-testnet.xyz` (HTTPS and WSS). Optional extras: the WalletConnect relay when that mode is used, the official Arbitrum RPCs `arb1.arbitrum.io` and `sepolia-rollup.arbitrum.io` for Ledger deposits, and `127.0.0.1` for the Phantom bridge. The web view runs under a strict Content Security Policy.
+- **A short network allowlist.** The core only talks to `api.hyperliquid.xyz` and `api.hyperliquid-testnet.xyz` (HTTPS and WSS). Optional extras: the WalletConnect relay when that mode is used, the official Arbitrum RPCs `arb1.arbitrum.io` and `sepolia-rollup.arbitrum.io` for Ledger deposits, `127.0.0.1` for the Phantom bridge, and GitHub Releases (`github.com` and its download host) for signed updates, which you can switch off. The web view runs under a strict Content Security Policy.
 - **Testnet by default.** Unlocking Mainnet takes a checkbox and typing `MAINNET`. Locking it again switches back immediately.
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md).
@@ -187,6 +190,12 @@ Release build, universal binary and DMG:
 ```bash
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 pnpm tauri build --target universal-apple-darwin
+```
+
+Signed and notarized release with the update package and `latest.json` (needs a Developer ID, a `notarytool` keychain profile and the updater key from `pnpm tauri signer generate`):
+
+```bash
+APPLE_SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=… NOTES_FILE=notes.md scripts/release-macos.sh --publish
 ```
 
 Checks:

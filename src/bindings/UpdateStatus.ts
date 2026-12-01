@@ -1,0 +1,1 @@
+export type UpdateStatus = { "state": "idle" } | { "state": "checking" } | { "state": "upToDate", at: number, } | { "state": "downloading", version: string, progress: number | null, } | { "state": "ready", version: string, } | { "state": "failed", message: string, };

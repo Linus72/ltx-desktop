@@ -10,6 +10,7 @@ import { installHotkeys } from "./hotkeys";
 import { installFillSound } from "./sound";
 import { useAlerts } from "../stores/alerts";
 import { reloadRiskSoon, useRisk } from "../stores/risk";
+import { useUpdate } from "../stores/update";
 
 let started = false;
 
@@ -56,6 +57,9 @@ export async function bootstrap() {
       case "journalChanged":
         useRisk.getState().bumpJournal();
         break;
+      case "update":
+        useUpdate.getState().set(e.data);
+        break;
     }
   });
   await Promise.all([
@@ -66,5 +70,6 @@ export async function bootstrap() {
     useAlerts.getState().load(),
     useRisk.getState().load(),
     useRisk.getState().loadSetups(),
+    useUpdate.getState().load(),
   ]);
 }

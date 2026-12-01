@@ -74,6 +74,7 @@ export type * from "./TwapParams";
 export type * from "./TwapView";
 export type * from "./Universe";
 export type * from "./UniverseDiff";
+export type * from "./UpdateStatus";
 export type * from "./UserAction";
 export type * from "./ValidatorInfo";
 export type * from "./VaultInfo";

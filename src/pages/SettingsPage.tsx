@@ -137,8 +137,8 @@ const SECTIONS: Sec[] = [
     group: "System",
     label: "Über LTX",
     icon: Info,
-    description: "Version und verwendete Open-Source-Komponenten.",
-    keywords: "version lizenz über about license open source",
+    description: "Version, Updates und verwendete Open-Source-Komponenten.",
+    keywords: "version lizenz über update aktualisieren about license open source updates",
     render: () => <AboutSection />,
   },
 ];

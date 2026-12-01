@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Compass, Lock, RotateCcw, Sparkles, Trash2, RefreshCw, TriangleAlert } from "lucide-react";
+import { Compass, Lock, RotateCcw, RotateCw, Sparkles, Trash2, RefreshCw, TriangleAlert } from "lucide-react";
 import { errorText, ipc } from "../../lib/ipc";
-import { t } from "../../lib/i18n";
+import { locale, t } from "../../lib/i18n";
 import { useSettings } from "../../stores/settings";
 import { PRESETS, useLayout } from "../../stores/layout";
 import { useNotices } from "../../stores/notices";
+import { useUpdate } from "../../stores/update";
 import { useConnection } from "../../stores/connection";
 import { fmtCore, useLatency } from "../../stores/latency";
 import { Button, Checkbox, Dialog, NumberInput, Segmented } from "../ui";
@@ -403,6 +404,47 @@ export function CacheSection() {
   );
 }
 
+function UpdatesCard() {
+  const s = useSettings((x) => x.s);
+  const save = useSettings((x) => x.save);
+  const st = useUpdate((x) => x.status);
+  const setStatus = useUpdate((x) => x.set);
+  const busy = st.state === "checking" || st.state === "downloading";
+  const text =
+    st.state === "checking"
+      ? t("Suche nach Updates…")
+      : st.state === "downloading"
+        ? t("Lade Version {version} {progress}", { version: st.version, progress: st.progress != null ? `${st.progress}%` : "…" })
+        : st.state === "ready"
+          ? t("Version {version} ist installiert und nach einem Neustart aktiv.", { version: st.version })
+          : st.state === "upToDate"
+            ? t("LTX ist aktuell. Zuletzt geprüft {time}.", { time: new Date(st.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })
+            : st.state === "failed"
+              ? st.message
+              : t("Noch nicht geprüft.");
+  return (
+    <SettingCard title={t("Updates")}>
+      <SettingRow
+        title={t("Automatisch aktualisieren")}
+        description={t("Sucht beim Start und alle sechs Stunden nach einer neuen Version, prüft ihre Signatur und installiert sie im Hintergrund. Aktiv wird sie beim nächsten Start.")}
+      >
+        <Toggle checked={s?.autoUpdate ?? true} disabled={!s} onChange={(v) => void save({ autoUpdate: v })} label={t("Automatisch aktualisieren")} />
+      </SettingRow>
+      <SettingRow title={t("Version {version}", { version: __APP_VERSION__ })} description={<span className={st.state === "failed" ? "text-warning" : undefined}>{text}</span>}>
+        {st.state === "ready" ? (
+          <Button variant="primary" onClick={() => void ipc.restartApp()}>
+            <RotateCw size={13} /> {t("Neu starten")}
+          </Button>
+        ) : (
+          <Button disabled={busy} onClick={() => void ipc.checkUpdate().then(setStatus)}>
+            <RefreshCw size={13} className={busy ? "animate-spin" : undefined} /> {t("Jetzt prüfen")}
+          </Button>
+        )}
+      </SettingRow>
+    </SettingCard>
+  );
+}
+
 export function AboutSection() {
   return (
     <>
@@ -413,10 +455,12 @@ export function AboutSection() {
         </p>
         <span className="rounded-full bg-elevated px-2 py-0.5 text-label tnum text-secondary">Version {__APP_VERSION__}</span>
       </div>
+      <UpdatesCard />
       <SettingCard title={t("Drittkomponenten")}>
         <SettingRow title="TradingView Lightweight Charts™" description="Apache-2.0 · Copyright © 2025 TradingView, Inc. · https://www.tradingview.com/" />
         <SettingRow title={t("Coin-Icons")} description={t("web3icons, MIT-Lizenz")} />
         <SettingRow title={t("Schrift Inter")} description="SIL Open Font License 1.1" />
+        <SettingRow title={t("Schrift JetBrains Mono")} description="SIL Open Font License 1.1" />
         <SettingRow title="Icons" description={t("Lucide, ISC-Lizenz")} />
         <SettingRow title={t("Weitere")} description={t("Tauri, React, Zustand, Tailwind CSS, alloy, tokio, rust_decimal, resvg und andere Open-Source-Pakete")} />
       </SettingCard>

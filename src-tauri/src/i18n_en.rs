@@ -253,4 +253,7 @@ pub static EN: &[(&str, &str)] = &[
     ("## Trades\n\n| Zeit | Markt | Seite | Ergebnis | R | Grund | Setup | Notiz |\n|---|---|---|---|---|---|---|---|\n", "## Trades\n\n| Time | Market | Side | Result | R | Reason | Setup | Note |\n|---|---|---|---|---|---|---|---|\n"),
     ("Sitzungsbericht {}", "Session report {}"),
     ("\n## Hinweise\n\n", "\n## Notes\n\n"),
+    ("Update {} installiert", "Update {} installed"),
+    ("Die neue Version ist aktiv, sobald du LTX neu startest.", "The new version takes effect the next time you restart LTX."),
+    ("Update fehlgeschlagen: {}", "Update failed: {}"),
 ];

@@ -1,6 +1,6 @@
 [package]
 name = "ltx"
-version = "0.3.0"
+version = "0.3.1"
 description = "Local-first trading terminal for Hyperliquid. Native macOS app with a Rust core."
 license = "Apache-2.0"
 repository = "https://github.com/Linus72/ltx-desktop"
@@ -43,6 +43,7 @@ hex = "0.4"
 base64 = "0.22"
 resvg = { version = "0.45", default-features = false }
 flate2 = "1"
+tauri-plugin-updater = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
