@@ -8,6 +8,7 @@ import {
   Command,
   Crosshair,
   Gauge,
+  Globe,
   KeyRound,
   LayoutDashboard,
   Lock,
@@ -18,6 +19,7 @@ import {
   ShieldCheck,
   Sparkles,
   Timer,
+  TriangleAlert,
   Wallet,
   Zap,
 } from "lucide-react";
@@ -27,6 +29,9 @@ import { useSettings } from "../stores/settings";
 import { ThemePicker } from "../components/settings/ThemePicker";
 import { WalletsSection } from "../components/settings/WalletsSection";
 import { RiskSection } from "../components/settings/GeneralSections";
+import { StatTile } from "../components/settings/kit";
+import { Button, Checkbox } from "../components/ui";
+import { errorText } from "../lib/ipc";
 import { useTour } from "./Tour";
 import { t } from "../lib/i18n";
 
@@ -36,6 +41,7 @@ const STEPS = [
   { id: "welcome", label: "Willkommen", icon: Sparkles },
   { id: "design", label: "Design", icon: Palette },
   { id: "layout", label: "Layout", icon: LayoutDashboard },
+  { id: "network", label: "Netz", icon: Globe },
   { id: "wallet", label: "Wallet", icon: Wallet },
   { id: "safety", label: "Sicherheit", icon: ShieldCheck },
   { id: "pro", label: "Profi-Werkzeuge", icon: Zap },
@@ -65,6 +71,106 @@ function Title({ kicker, title, sub }: { kicker: string; title: string; sub: str
       <h1 className="text-[28px] font-semibold leading-9 tracking-tight text-primary">{title}</h1>
       <p className="max-w-2xl text-input leading-6 text-secondary">{sub}</p>
     </div>
+  );
+}
+
+function NetCard({ title, tag, body, picked, active, warn, onClick }: { title: string; tag: string; body: string; picked: boolean; active: boolean; warn?: boolean; onClick: () => void }) {
+  const ring = picked ? (warn ? "border-warning bg-warning/5" : "border-accent bg-accent/5") : "border-hairline bg-panel hover:border-strong";
+  return (
+    <button onClick={onClick} className={`flex flex-col items-start gap-2 rounded-panel border p-5 text-left transition-colors ${ring}`}>
+      <div className="flex w-full items-center gap-2">
+        <span className="text-nav font-semibold text-primary">{title}</span>
+        <span className={`rounded-full px-2 py-0.5 text-label font-medium ${warn ? "bg-warning/15 text-warning" : "bg-accent/15 text-accent"}`}>{tag}</span>
+        <span className="flex-1" />
+        {active && <span className="rounded-full bg-elevated px-2 py-0.5 text-label text-secondary">{t("Aktiv")}</span>}
+      </div>
+      <span className="text-data leading-5 text-secondary">{body}</span>
+    </button>
+  );
+}
+
+function NetworkStep() {
+  const s = useSettings((x) => x.s);
+  const save = useSettings((x) => x.save);
+  const setMainnet = useSettings((x) => x.setMainnet);
+  const [pick, setPick] = useState<"testnet" | "mainnet">(() => (s?.network === "mainnet" ? "mainnet" : "testnet"));
+  const [ack, setAck] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (!s) return null;
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await f();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toTestnet = () => {
+    setPick("testnet");
+    setAck(false);
+    if (s.mainnetUnlocked) void run(() => setMainnet(false));
+  };
+  const toMainnet = () =>
+    void run(async () => {
+      if (!s.mainnetUnlocked) await setMainnet(true, "MAINNET");
+      await save({ network: "mainnet" });
+    });
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-4">
+        <NetCard
+          title="Testnet"
+          tag={t("Übungsgeld")}
+          body={t("Mit Testgeld üben, ohne Risiko. Ideal, um LTX und deine Abläufe kennenzulernen.")}
+          picked={pick === "testnet"}
+          active={s.network === "testnet"}
+          onClick={toTestnet}
+        />
+        <NetCard
+          title="Mainnet"
+          tag={t("Echtes Geld")}
+          body={t("Echte Orders auf Hyperliquid mit deinem Guthaben. Jede Order läuft vorher durch deine Risikolimits.")}
+          picked={pick === "mainnet"}
+          active={s.network === "mainnet"}
+          warn
+          onClick={() => {
+            setPick("mainnet");
+            setErr(null);
+          }}
+        />
+      </div>
+      {pick === "mainnet" && s.network !== "mainnet" && (
+        <div className="flex flex-col gap-4 rounded-panel border border-warning/40 bg-panel p-5">
+          <div className="flex gap-2 text-data text-warning">
+            <TriangleAlert size={16} className="mt-0.5 shrink-0" />
+            <span>{t("Auf Mainnet handelst du mit echtem Geld. Verluste sind real und lassen sich nicht rückgängig machen.")}</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <StatTile label={t("Max. Ordergröße")} value={`${s.risk.maxOrderUsd} USD`} />
+            <StatTile label={t("Max. Hebel")} value={`${s.risk.maxLeverage}x`} />
+            <StatTile label={t("Max. Abweichung")} value={`${s.risk.maxPriceDeviationPct} %`} />
+          </div>
+          <span className="text-label text-muted">{t("Diese Grenzen gelten für jede Order. Du passt sie gleich im Schritt Sicherheit an.")}</span>
+          <div className="flex items-center justify-between gap-4">
+            <Checkbox checked={ack} onChange={setAck} label={t("Ich verstehe, dass Mainnet-Orders echtes Geld bewegen.")} />
+            <Button variant="outline" className="border-warning text-warning" disabled={!ack || busy} onClick={toMainnet}>
+              <TriangleAlert size={13} /> {t("Mainnet aktivieren")}
+            </Button>
+          </div>
+        </div>
+      )}
+      {s.network === "mainnet" && (
+        <div className="flex items-center gap-2 rounded-control border border-warning/40 bg-warning/10 px-3 py-2.5 text-data text-warning">
+          <TriangleAlert size={14} className="shrink-0" />
+          {t("Mainnet ist aktiv. Orders bewegen echtes Geld. Zurück zu Testnet geht jederzeit hier oder unter Einstellungen → Netzwerk.")}
+        </div>
+      )}
+      {err && <span className="text-data text-short">{err}</span>}
+    </>
   );
 }
 
@@ -173,10 +279,20 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                 </div>
               </>
             )}
-            {id === "wallet" && (
+            {id === "network" && (
               <>
                 <Title
                   kicker={t("Schritt {n}", { n: 3 })}
+                  title={t("Testnet oder Mainnet?")}
+                  sub={t("Auf Testnet übst du mit Spielgeld, auf Mainnet handelst du mit echtem Geld. Wähle das Netz vor der Wallet, denn Konten und Freigaben gelten pro Netz. Du kannst später jederzeit wechseln.")}
+                />
+                <NetworkStep />
+              </>
+            )}
+            {id === "wallet" && (
+              <>
+                <Title
+                  kicker={t("Schritt {n}", { n: 4 })}
                   title={t("Verbinde deine Wallet")}
                   sub={t("Phantom, Ledger per USB, alle anderen Wallets per WalletConnect, eine API-Wallet oder erst einmal nur beobachten. Du kannst das auch überspringen und später in den Einstellungen nachholen.")}
                 />
@@ -193,12 +309,12 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             {id === "safety" && (
               <>
                 <Title
-                  kicker={t("Schritt {n}", { n: 4 })}
+                  kicker={t("Schritt {n}", { n: 5 })}
                   title={t("Sicherheit zuerst")}
-                  sub={t("LTX startet im Testnet. Jede Order läuft im Core durch eine Risiko-Prüfung, bevor sie signiert wird. Lege hier deine Grenzen fest.")}
+                  sub={t("Jede Order läuft im Core durch eine Risiko-Prüfung, bevor sie signiert wird. Lege hier deine Grenzen fest.")}
                 />
                 <div className="grid grid-cols-3 gap-4">
-                  <Feature icon={ShieldCheck} title={t("Testnet als Standard")} body={t("Mainnet wird erst nach der Testphase freigeschaltet, über einen bewussten Schalter.")} />
+                  <Feature icon={Lock} title={t("Mainnet nur bewusst")} body={t("Mainnet schaltest du nur mit ausdrücklicher Bestätigung frei und sperrst es mit einem Klick wieder.")} />
                   <Feature icon={OctagonX} title={t("Kill-Switch")} body={t("Ein Klick mit Bestätigung storniert alle Orders und schließt alle Positionen.")} />
                   <Feature icon={Timer} title={t("Dead-Man-Switch")} body={t("Bricht die Verbindung ab, storniert Hyperliquid deine offenen Orders nach Ablauf automatisch.")} />
                 </div>
@@ -209,7 +325,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             )}
             {id === "pro" && (
               <>
-                <Title kicker={t("Schritt {n}", { n: 5 })} title={t("Werkzeuge für Profis")} sub={t("Alles Wichtige ist ohne Maus erreichbar. Hotkeys belegst du in den Einstellungen frei; Order-Hotkeys sind aus Sicherheitsgründen zunächst aus.")} />
+                <Title kicker={t("Schritt {n}", { n: 6 })} title={t("Werkzeuge für Profis")} sub={t("Alles Wichtige ist ohne Maus erreichbar. Hotkeys belegst du in den Einstellungen frei; Order-Hotkeys sind aus Sicherheitsgründen zunächst aus.")} />
                 <div className="grid grid-cols-2 gap-4">
                   <ProTip icon={Command} title={t("Befehlspalette")} keys={["⌘", "K"]} body={t("Symbol, Seite oder Aktion suchen und mit Enter ausführen.")} />
                   <ProTip icon={MousePointerClick} title={t("Preis aus Chart und Buch")} keys={["⌥", t("Klick")]} body={t("⌥-Klick in den Chart oder ein Klick ins Orderbuch übernimmt den Preis ins Order-Panel.")} />

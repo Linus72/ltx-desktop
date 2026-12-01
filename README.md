@@ -109,16 +109,16 @@ Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HY
 2. Open the DMG and drag **LTX** into **Applications**.
 3. Launch LTX. Builds are signed with an Apple Developer ID and notarized by Apple, so macOS opens them without warnings.
 
-LTX starts on **Testnet**. Mainnet is locked until you unlock it on purpose (see [Security model](#security-model)).
+In the onboarding you choose **Testnet** (practice money) or **Mainnet** (real money). Mainnet only activates after an explicit confirmation and can be locked again with one click (see [Security model](#security-model)).
 
 ### Updates
 LTX keeps itself up to date. At launch and every six hours it checks [Releases](../../releases) for a newer version, verifies the update against the signing key built into the app, installs it in the background and shows **Restart** in the status bar. Nothing restarts on its own, and open orders and positions stay on the exchange. You can turn automatic updates off or check manually under *Settings → About LTX*.
 
 ### First steps
-1. Follow the onboarding: pick a theme and a layout, then connect a wallet.
+1. Follow the onboarding: pick a theme, a layout and the network, then connect a wallet.
 2. Fund the account. Hyperliquid requires at least **5 USDC** per deposit; anything less is lost.
 3. Set your risk rules under *Settings → Risk rules*. Turning rules on is instant.
-4. Trade on Testnet first. When you are ready, unlock Mainnet under *Settings → Network*.
+4. New to LTX? Trade on Testnet first. You can switch networks any time under *Settings → Network*.
 
 ## Security model
 
@@ -128,7 +128,7 @@ LTX keeps itself up to date. At launch and every six hours it checks [Releases](
 - **A risk check before every signature,** with no exceptions for one-click or hotkeys.
 - **Exact decimals.** Prices and sizes use `rust_decimal`, never floating point. They cross the UI boundary as strings.
 - **A short network allowlist.** The core only talks to `api.hyperliquid.xyz` and `api.hyperliquid-testnet.xyz` (HTTPS and WSS). Optional extras: the WalletConnect relay when that mode is used, the official Arbitrum RPCs `arb1.arbitrum.io` and `sepolia-rollup.arbitrum.io` for Ledger deposits, `127.0.0.1` for the Phantom bridge, and GitHub Releases (`github.com` and its download host) for signed updates, which you can switch off. The web view runs under a strict Content Security Policy.
-- **Testnet by default.** Unlocking Mainnet takes a checkbox and typing `MAINNET`. Locking it again switches back immediately.
+- **Mainnet only on purpose.** LTX starts on Testnet. Mainnet takes an explicit confirmation, in the onboarding or under *Settings → Network*, and locking it again switches back immediately.
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md).
 
