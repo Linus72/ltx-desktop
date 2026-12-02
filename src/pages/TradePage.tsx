@@ -12,8 +12,10 @@ import { TradesPanel } from "../components/trade/TradesPanel";
 import { OrderPanel } from "../components/trade/OrderPanel";
 import { BottomPanel } from "../components/trade/BottomPanel";
 import { AccountOverview } from "../components/trade/AccountOverview";
+import { MarketInfo } from "../components/trade/MarketInfo";
 import { RiskGuardCard } from "../components/risk/RiskGuard";
 import { useMarketFeed } from "../components/trade/useMarketFeed";
+import { useChartView } from "../stores/chart";
 import { useMarkets } from "../stores/markets";
 import { ipc } from "../lib/ipc";
 import { CancelAllButton, orderActions, usePositionActions } from "../components/trade/PositionActions";
@@ -95,6 +97,8 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
     void load();
   }, [load]);
   useMarketFeed(marketId);
+  const chartMax = useChartView((s) => s.max);
+  useEffect(() => () => useChartView.getState().setMax(false), []);
   useEffect(() => {
     void ipc.setActiveCoin(marketId || null);
   }, [marketId]);
@@ -130,7 +134,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
       style={{ width: panelW }}
       data-tour="order-panel"
     >
-      <Panel className={layout.showAccount ? "shrink-0" : "flex-1"}>
+      <Panel className="shrink-0">
         <OrderPanel kind={kind} marketId={marketId} />
       </Panel>
       {kind === "perp" && (
@@ -139,10 +143,13 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
         </Panel>
       )}
       {layout.showAccount && (
-        <Panel className="flex-1" data-tour="account-overview">
+        <Panel className="shrink-0" data-tour="account-overview">
           <AccountOverview kind={kind} />
         </Panel>
       )}
+      <Panel className="shrink-0 grow">
+        <MarketInfo kind={kind} marketId={marketId} />
+      </Panel>
     </div>
   );
 
@@ -150,7 +157,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
     <div className="flex h-full min-h-0 flex-col gap-1 bg-base p-1">
       <MarketHeader kind={kind} />
       <div className="flex min-h-0 flex-1">
-        {left && (
+        {left && !chartMax && (
           <>
             {orderColumn}
             <Splitter axis="x" onDrag={dragPanel} />
@@ -161,7 +168,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
             <Panel className="min-w-0 flex-1" data-tour="chart">
               <ChartPanel marketId={marketId} />
             </Panel>
-            {hasBook && (
+            {hasBook && !chartMax && (
               <>
                 <Splitter axis="x" onDrag={(d) => layout.set({ ...freeze(), bookW: Math.max(MIN.book, bookW - d) })} />
                 <div id="book-col" className="flex min-h-0 flex-col" style={{ width: bookW }} data-tour="book">
@@ -170,7 +177,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
               </>
             )}
           </div>
-          {layout.showBottom && (
+          {layout.showBottom && !chartMax && (
             <>
               <Splitter axis="y" onDrag={(d) => layout.set({ ...freeze(), bottomH: Math.max(MIN.bottom, bottomH - d) })} />
               <Panel className="shrink-0" style={{ height: bottomH }} data-tour="positions">
@@ -186,7 +193,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
             </>
           )}
         </div>
-        {!left && (
+        {!left && !chartMax && (
           <>
             <Splitter axis="x" onDrag={dragPanel} />
             {orderColumn}

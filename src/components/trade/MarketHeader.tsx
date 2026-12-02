@@ -15,7 +15,7 @@ function Stat({ label, value, className = "" }: { label: string; value: React.Re
   );
 }
 
-function useFundingCountdown() {
+export function useFundingCountdown() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
