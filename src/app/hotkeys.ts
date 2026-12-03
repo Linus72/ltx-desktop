@@ -83,7 +83,9 @@ export function installHotkeys() {
   window.addEventListener("keydown", (e) => {
     const combo = comboOf(e);
     if (!combo) return;
-    const keys: Hotkey[] = useSettings.getState().s?.hotkeys ?? [];
+    const settings = useSettings.getState().s;
+    if (!settings?.riskNoticeAccepted) return;
+    const keys: Hotkey[] = settings.hotkeys;
     const hit = keys.find((h) => h.enabled && h.combo === combo);
     if (!hit) return;
     const inField = (e.target as HTMLElement)?.closest("input,textarea,select");

@@ -57,6 +57,7 @@ pub struct Settings {
     pub accent: Option<String>,
     pub auto_update: bool,
     pub dns_over_https: bool,
+    pub risk_notice_accepted: bool,
 }
 
 impl Default for Settings {
@@ -86,6 +87,7 @@ impl Default for Settings {
             accent: None,
             auto_update: true,
             dns_over_https: false,
+            risk_notice_accepted: false,
         }
     }
 }

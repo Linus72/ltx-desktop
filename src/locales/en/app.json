@@ -238,5 +238,16 @@
   "Auch über Cloudflare nicht erreichbar": "Not reachable via Cloudflare either",
   "LTX hat die Adresse zusätzlich verschlüsselt bei Cloudflare (1.1.1.1) gesucht, aber auch das ist in diesem Netz gesperrt. Ein anderes Netz, zum Beispiel ein Handy-Hotspot, hilft.": "LTX also looked up the address encrypted via Cloudflare (1.1.1.1), but that is blocked on this network too. Another network, such as a phone hotspot, will help.",
   "Schaltet in den Einstellungen unter Netzwerk „DNS über HTTPS“ ein. Ob du die Sperre umgehen darfst, regeln die Nutzungsbedingungen des Netzbetreibers.": "Turns on “DNS over HTTPS” under Network in the settings. Whether you may bypass the block is up to the network operator's terms of use.",
-  "Über Cloudflare verbinden": "Connect via Cloudflare"
+  "Über Cloudflare verbinden": "Connect via Cloudflare",
+  "LTX ist Beta-Software. Sie kann Fehler enthalten, auch beim Senden von Orders, bei TP/SL und bei den Risiko-Regeln.": "LTX is beta software. It can contain bugs, including when sending orders, in TP/SL and in the risk rules.",
+  "Der Handel mit Perpetuals und Hebel ist sehr riskant. Du kannst dein eingesetztes Geld vollständig verlieren, und das kann sehr schnell gehen.": "Trading perpetuals with leverage is very risky. You can lose all the money you put in, and it can happen very quickly.",
+  "LTX ist keine Anlageberatung. Jede Order ist deine eigene Entscheidung und geschieht auf dein eigenes Risiko.": "LTX is not investment advice. Every order is your own decision and at your own risk.",
+  "LTX wird ohne jede Gewährleistung bereitgestellt (Apache-Lizenz 2.0). Für Verluste, Fehler oder Ausfälle wird keine Haftung übernommen.": "LTX is provided without any warranty (Apache License 2.0). No liability is accepted for losses, bugs or outages.",
+  "LTX gehört nicht zu Hyperliquid. Deine Schlüssel bleiben auf deinem Mac oder deiner Hardware-Wallet, und niemand kann sie für dich wiederherstellen.": "LTX is not affiliated with Hyperliquid. Your keys stay on your Mac or your hardware wallet, and nobody can recover them for you.",
+  "Starte im Testnet. Handle auf dem Mainnet nur mit Beträgen, deren Verlust du verkraften kannst.": "Start on Testnet. On Mainnet, only trade amounts you can afford to lose.",
+  "Bevor du startest": "Before you start",
+  "Bitte lies diesen Hinweis einmal vollständig.": "Please read this notice once in full.",
+  "Ich habe den Hinweis gelesen und nutze LTX auf eigenes Risiko.": "I have read this notice and use LTX at my own risk.",
+  "Konnte nicht gespeichert werden. Bitte versuche es erneut.": "Could not be saved. Please try again.",
+  "Verstanden, weiter": "Understood, continue"
 }

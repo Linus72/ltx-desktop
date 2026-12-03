@@ -9,12 +9,14 @@ import { TickerBar } from "./TickerBar";
 import { ConnectionBanner } from "./ConnectionBanner";
 import { Onboarding, useOnboarding } from "./Onboarding";
 import { Tour } from "./Tour";
+import { RiskNotice } from "./RiskNotice";
 import { useSettings } from "../stores/settings";
 
 export function App() {
   const settings = useSettings((s) => s.s);
   const forced = useOnboarding((s) => s.open);
   const showOnboarding = forced || (settings != null && !settings.onboarded);
+  const showNotice = settings != null && !settings.riskNoticeAccepted;
   useEffect(() => {
     void bootstrap();
   }, []);
@@ -31,6 +33,7 @@ export function App() {
       <CommandPalette />
       <Tour />
       {showOnboarding && <Onboarding onClose={() => useOnboarding.getState().set(false)} />}
+      {showNotice && <RiskNotice />}
     </div>
   );
 }
