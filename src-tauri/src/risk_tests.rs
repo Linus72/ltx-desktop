@@ -36,6 +36,13 @@ fn noon() -> i64 {
     Local.from_local_datetime(&d).earliest().unwrap().timestamp_millis()
 }
 
+fn earlier_today() -> (i64, i64) {
+    let now = Local::now().timestamp_millis();
+    let (start, _, _) = rules::day_bounds(now, 0);
+    let span = (now - start).max(4);
+    (start + span / 4, start + span / 2)
+}
+
 fn all_off() -> RiskRules {
     RiskRules { require_stop: false, tilt: false, ..RiskRules::default() }
 }
@@ -327,12 +334,12 @@ fn closed_trade_has_correct_r_and_triggers_daily_lock() {
     let j = journal::for_test(db.clone(), hub.clone());
     let net = Network::Testnet;
     let acc = "0x00000000000000000000000000000000000000aa";
-    let t0 = noon() - 3_600_000;
+    let (t0, t1) = earlier_today();
     j.set_intent(net, acc, "BTC", TradeIntent { stop: Some(dec!(95)), risk_usd: Some(dec!(5)), setup: Some("Breakout".into()), time: t0, ..Default::default() });
     let (mut o, mut c) = (vec![], vec![]);
     j.apply(net, acc, &fill(dec!(100), dec!(1), true, dec!(0), dec!(0), t0, 1), &[], &mut o, &mut c);
     assert_eq!((o.len(), c.len()), (1, 0));
-    j.apply(net, acc, &fill(dec!(95), dec!(1), false, dec!(1), dec!(-5), t0 + 60_000, 2), &[], &mut o, &mut c);
+    j.apply(net, acc, &fill(dec!(95), dec!(1), false, dec!(1), dec!(-5), t1, 2), &[], &mut o, &mut c);
     assert_eq!(c.len(), 1);
     let trades = journal::Journal::trades(&db, net, acc, 0, i64::MAX);
     let t = &trades[0];
