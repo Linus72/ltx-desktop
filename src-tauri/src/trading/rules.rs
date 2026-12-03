@@ -113,6 +113,7 @@ pub fn stricter(old: &RiskRules, new: &RiskRules) -> RiskRules {
     out.tilt = old.tilt || new.tilt;
     out.tilt_pause = old.tilt_pause || new.tilt_pause;
     out.checklist_on = old.checklist_on || new.checklist_on;
+    out.change_lock = old.change_lock || new.change_lock;
     if old.fixed_risk || (old.daily_loss && old.daily_loss_in_r) {
         out.risk_usd = old.risk_usd.min(new.risk_usd);
     }

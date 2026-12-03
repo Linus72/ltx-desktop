@@ -41,7 +41,7 @@ impl RiskEngine {
     pub fn state(&self) -> RulesState {
         let mut st: RulesState = self.db.get(RULES_KEY).ok().flatten().unwrap_or_default();
         if let Some(p) = st.pending.clone() {
-            if now_ms() >= p.effective_at {
+            if now_ms() >= p.effective_at || !st.active.change_lock {
                 st.active = p.rules;
                 st.pending = None;
                 let _ = self.db.set(RULES_KEY, &st);
@@ -58,7 +58,7 @@ impl RiskEngine {
         rules::validate(&new).map_err(AppError::Invalid)?;
         let cur = self.state();
         let now = now_ms();
-        let next = if rules::is_loosening(&cur.active, &new) {
+        let next = if cur.active.change_lock && rules::is_loosening(&cur.active, &new) {
             let (_, end, _) = rules::day_bounds(now, cur.active.day_start_hour);
             RulesState {
                 active: rules::stricter(&cur.active, &new),

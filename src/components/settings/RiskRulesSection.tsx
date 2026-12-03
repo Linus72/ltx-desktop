@@ -125,6 +125,12 @@ const RULES: RuleDef[] = [
     chip: (r) => t("{n} Punkte", { n: r.checklist.length }),
   },
   {
+    name: "Änderungssperre",
+    desc: "Lockerungen und abgeschaltete Regeln gelten erst ab dem nächsten Handelstag, Verschärfungen sofort. Schützt vor spontanen Entscheidungen nach einem Verlust. Das Ausschalten gilt selbst erst ab dem nächsten Handelstag.",
+    toggle: "changeLock",
+    chip: (r) => (r.changeLock ? t("bis zum nächsten Handelstag") : t("sofort")),
+  },
+  {
     name: "Beginn des Handelstags",
     desc: "Ab dieser Uhrzeit (Ortszeit) beginnt ein neuer Handelstag: Tageslimit, Zähler und Tagessperren setzen zurück.",
     chip: (r) => t("{time} Uhr", { time: `${String(r.dayStartHour).padStart(2, "0")}:00` }),
@@ -176,7 +182,9 @@ function RuleEditor({ def, rules, onSave, onClose }: { def: RuleDef; rules: Risk
             })}
           </div>
         )}
-        <p className="text-label text-muted">{t("Verschärfungen gelten sofort, Lockerungen erst ab dem nächsten Handelstag.")}</p>
+        <p className="text-label text-muted">
+          {rules.changeLock ? t("Verschärfungen gelten sofort, Lockerungen erst ab dem nächsten Handelstag.") : t("Änderungen gelten sofort.")}
+        </p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             {t("Abbrechen")}
@@ -196,6 +204,9 @@ function RuleList({ st, onSave }: { st: RulesState; onSave: (r: RiskRules) => vo
   const p = st.pending?.rules;
   return (
     <Card title={t("Regeln")} icon={ShieldCheck}>
+      <p className="text-label leading-4 text-muted">
+        {t("Alle Regeln sind freiwillig und ab Werk aus. Schalte nur ein, was dir beim Handeln hilft. Die festen Risikolimits unter Risikolimits gelten unabhängig davon.")}
+      </p>
       {st.pending && (
         <div className="rounded-control border border-info/40 bg-info/10 px-3 py-2 text-label text-info">
           {t("Lockerung vorgemerkt am {requested}, gilt ab {effective}. Bis dahin gelten die strengeren Werte.", {

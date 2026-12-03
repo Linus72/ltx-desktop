@@ -99,7 +99,7 @@ fn lock_blocks_new_risk_until_expiry() {
 
 #[test]
 fn stop_is_mandatory_and_twap_rejected() {
-    let r = RiskRules { tilt: false, ..RiskRules::default() };
+    let r = RiskRules { require_stop: true, ..all_off() };
     let no_stop = Intent { stop: None, ..long() };
     assert!(eval(&r, &DayStats::default(), &no_stop).unwrap_err().reason.contains("ohne Stop"));
     let twap = Intent { twap: true, ..long() };
@@ -230,7 +230,7 @@ fn trading_day_respects_start_hour() {
 
 #[test]
 fn tightening_is_immediate_loosening_deferred() {
-    let old = RiskRules { fixed_risk: true, risk_usd: dec!(10), daily_loss: true, daily_loss_limit: dec!(3), ..RiskRules::default() };
+    let old = RiskRules { fixed_risk: true, risk_usd: dec!(10), daily_loss: true, daily_loss_limit: dec!(3), require_stop: true, ..RiskRules::default() };
     let tighter = RiskRules { risk_usd: dec!(5), daily_loss_limit: dec!(2), max_trades: true, ..old.clone() };
     assert!(!rules::is_loosening(&old, &tighter));
     let looser = RiskRules { risk_usd: dec!(20), ..old.clone() };
@@ -268,7 +268,7 @@ fn checklist_and_unit_changes() {
 fn engine_defers_loosening_until_next_trading_day() {
     let db = temp_db("rules");
     let g = guard::for_test(db.clone(), Arc::new(Hub::default()));
-    let on = RiskRules { fixed_risk: true, ..g.rules() };
+    let on = RiskRules { fixed_risk: true, change_lock: true, ..g.rules() };
     let st = g.set_rules(on).unwrap();
     assert!(st.pending.is_none() && st.active.fixed_risk);
     let off = RiskRules { fixed_risk: false, ..g.rules() };
@@ -281,6 +281,21 @@ fn engine_defers_loosening_until_next_trading_day() {
     db.set("risk_rules", &due).unwrap();
     let now = g.state();
     assert!(!now.active.fixed_risk && now.pending.is_none());
+}
+
+#[test]
+fn rules_start_off_and_loosen_at_once_without_lock() {
+    let d = RiskRules::default();
+    assert!(!d.require_stop && !d.tilt && !d.fixed_risk && !d.daily_loss && !d.max_trades && !d.loss_streak && !d.checklist_on && !d.change_lock);
+    assert!(eval(&d, &DayStats::default(), &Intent { stop: None, ..long() }).is_ok());
+    let db = temp_db("nolock");
+    let g = guard::for_test(db.clone(), Arc::new(Hub::default()));
+    g.set_rules(RiskRules { require_stop: true, ..g.rules() }).unwrap();
+    let st = g.set_rules(RiskRules { require_stop: false, ..g.rules() }).unwrap();
+    assert!(st.pending.is_none() && !st.active.require_stop);
+    g.set_rules(RiskRules { change_lock: true, ..g.rules() }).unwrap();
+    let st = g.set_rules(RiskRules { change_lock: false, ..g.rules() }).unwrap();
+    assert!(st.active.change_lock && st.pending.is_some());
 }
 
 fn fill(px: Decimal, sz: Decimal, is_buy: bool, start: Decimal, closed_pnl: Decimal, time: i64, tid: u64) -> Fill {

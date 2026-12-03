@@ -34,6 +34,7 @@ pub struct RiskRules {
     pub checklist_on: bool,
     pub checklist: Vec<String>,
     pub day_start_hour: u8,
+    pub change_lock: bool,
 }
 
 impl Default for RiskRules {
@@ -41,7 +42,7 @@ impl Default for RiskRules {
         Self {
             fixed_risk: false,
             risk_usd: dec!(10),
-            require_stop: true,
+            require_stop: false,
             daily_loss: false,
             daily_loss_in_r: true,
             daily_loss_limit: dec!(3),
@@ -56,7 +57,7 @@ impl Default for RiskRules {
             hours_start: "08:00".into(),
             hours_end: "22:00".into(),
             weekdays: vec![1, 2, 3, 4, 5, 6, 7],
-            tilt: true,
+            tilt: false,
             tilt_pause: false,
             tilt_pause_min: 15,
             checklist_on: false,
@@ -67,6 +68,7 @@ impl Default for RiskRules {
                 tr!("Keine wichtigen Termine in den nächsten 30 Minuten"),
             ],
             day_start_hour: 0,
+            change_lock: false,
         }
     }
 }
