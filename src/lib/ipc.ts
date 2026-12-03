@@ -45,6 +45,7 @@ export const ipc = {
     return invoke<void>("app_events", { onEvent: ch });
   },
   getUniverse: () => invoke<Universe>("get_universe"),
+  reconnect: () => invoke<void>("reconnect"),
   refreshUniverse: () => invoke<Universe>("refresh_universe"),
   getCtxs: () => invoke<[string, MarketCtx][]>("get_ctxs"),
   setFavorite: (marketId: string, on: boolean) => invoke<void>("set_favorite", { marketId, on }),

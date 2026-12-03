@@ -28,6 +28,11 @@ pub async fn app_events(state: S<'_>, on_event: Channel<AppEvent>) -> Result<()>
 }
 
 #[tauri::command]
+pub fn reconnect(state: S<'_>) {
+    state.core().ex.reconnect();
+}
+
+#[tauri::command]
 pub async fn get_universe(state: S<'_>) -> Result<Universe> {
     let core = state.core();
     let favs: HashSet<String> = state.db.favorites(core.net)?.into_iter().collect();

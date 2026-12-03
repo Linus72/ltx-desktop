@@ -85,6 +85,13 @@ pub enum ConnStatus {
     Disconnected,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum ConnIssue {
+    Dns,
+    Unreachable,
+}
+
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ConnectionInfo {
@@ -95,4 +102,5 @@ pub struct ConnectionInfo {
     pub stale: bool,
     #[ts(type = "number")]
     pub reconnects: u32,
+    pub issue: Option<ConnIssue>,
 }

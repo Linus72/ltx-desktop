@@ -352,6 +352,9 @@ impl Exchange for Hyperliquid {
     fn connection(&self) -> tokio::sync::watch::Receiver<ConnectionInfo> {
         self.ws.state()
     }
+    fn reconnect(&self) {
+        self.ws.reconnect();
+    }
 }
 
 fn norm_category(c: &str) -> String {

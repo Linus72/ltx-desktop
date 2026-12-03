@@ -6,6 +6,7 @@ import { bootstrap } from "./bootstrap";
 import { Toasts } from "./Toasts";
 import { CommandPalette } from "./CommandPalette";
 import { TickerBar } from "./TickerBar";
+import { ConnectionBanner } from "./ConnectionBanner";
 import { Onboarding, useOnboarding } from "./Onboarding";
 import { Tour } from "./Tour";
 import { useSettings } from "../stores/settings";
@@ -21,6 +22,7 @@ export function App() {
     <div className="flex h-full flex-col bg-base">
       <TopNav />
       <TickerBar />
+      <ConnectionBanner />
       <main className="min-h-0 flex-1">
         <PageOutlet />
       </main>

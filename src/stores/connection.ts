@@ -7,4 +7,5 @@ export const useConnection = create<ConnectionInfo>(() => ({
   network: "testnet",
   stale: false,
   reconnects: 0,
+  issue: null,
 }));

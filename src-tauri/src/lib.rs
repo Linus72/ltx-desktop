@@ -98,6 +98,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_events,
+            commands::reconnect,
             commands::get_universe,
             commands::refresh_universe,
             commands::get_ctxs,

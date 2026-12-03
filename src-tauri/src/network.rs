@@ -34,6 +34,12 @@ impl Network {
     pub fn exchange_url(self) -> String {
         format!("{}/exchange", self.api_base())
     }
+    pub fn host(self) -> &'static str {
+        match self {
+            Network::Mainnet => "api.hyperliquid.xyz",
+            Network::Testnet => "api.hyperliquid-testnet.xyz",
+        }
+    }
     pub fn ws_url(self) -> &'static str {
         match self {
             Network::Mainnet => "wss://api.hyperliquid.xyz/ws",

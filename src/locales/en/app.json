@@ -227,5 +227,12 @@
   "Auf Testnet übst du mit Spielgeld, auf Mainnet handelst du mit echtem Geld. Wähle das Netz vor der Wallet, denn Konten und Freigaben gelten pro Netz. Du kannst später jederzeit wechseln.": "On Testnet you practice with play money, on Mainnet you trade with real money. Pick the network before the wallet, because accounts and approvals are per network. You can switch any time later.",
   "Jede Order läuft im Core durch eine Risiko-Prüfung, bevor sie signiert wird. Lege hier deine Grenzen fest.": "Every order passes a risk check in the core before it is signed. Set your limits here.",
   "Mainnet nur bewusst": "Mainnet only on purpose",
-  "Mainnet schaltest du nur mit ausdrücklicher Bestätigung frei und sperrst es mit einem Klick wieder.": "Mainnet only unlocks with an explicit confirmation, and one click locks it again."
+  "Mainnet schaltest du nur mit ausdrücklicher Bestätigung frei und sperrst es mit einem Klick wieder.": "Mainnet only unlocks with an explicit confirmation, and one click locks it again.",
+  "Keine Internetverbindung": "No internet connection",
+  "Dein Mac ist offline. LTX verbindet sich automatisch, sobald das Netz zurück ist.": "Your Mac is offline. LTX reconnects automatically as soon as the network is back.",
+  "Dieses Netzwerk sperrt Hyperliquid": "This network blocks Hyperliquid",
+  "Dein Mac ist online, aber der DNS-Server dieses Netzwerks gibt die Adresse von Hyperliquid nicht heraus. Firmen-, Schul- und Uni-Netze sperren Krypto-Börsen oft so. Wechsle das Netz, zum Beispiel auf einen Handy-Hotspot. LTX verbindet sich dann von selbst.": "Your Mac is online, but this network's DNS server does not return Hyperliquid's address. Company, school and university networks often block crypto exchanges this way. Switch networks, for example to a phone hotspot. LTX then reconnects by itself.",
+  "Hyperliquid ist nicht erreichbar": "Hyperliquid is unreachable",
+  "Die Adresse wird gefunden, aber die Verbindung kommt nicht zustande. Eine Firewall oder ein Proxy kann sie blockieren, oder Hyperliquid hat gerade eine Störung. LTX versucht es weiter.": "The address resolves, but the connection does not come through. A firewall or proxy may be blocking it, or Hyperliquid has an outage. LTX keeps trying.",
+  "Erneut versuchen": "Try again"
 }

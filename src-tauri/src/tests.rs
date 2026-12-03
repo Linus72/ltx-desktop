@@ -208,6 +208,7 @@ impl Exchange for Mock {
             network: Network::Testnet,
             stale: false,
             reconnects: 0,
+            issue: None,
         })
         .1
     }

@@ -9,6 +9,7 @@ export type * from "./BookLevel";
 export type * from "./BookView";
 export type * from "./Candle";
 export type * from "./ChecklistItem";
+export type * from "./ConnIssue";
 export type * from "./ConnStatus";
 export type * from "./ConnectionInfo";
 export type * from "./CtxBatch";

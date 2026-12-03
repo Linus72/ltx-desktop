@@ -58,4 +58,5 @@ pub trait Exchange: Send + Sync {
     fn all_ctx_stream(&self) -> Stream<Vec<(String, MarketCtx)>>;
 
     fn connection(&self) -> tokio::sync::watch::Receiver<crate::types::ConnectionInfo>;
+    fn reconnect(&self) {}
 }

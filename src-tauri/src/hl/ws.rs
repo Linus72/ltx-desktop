@@ -1,5 +1,5 @@
 use crate::network::Network;
-use crate::types::{ConnStatus, ConnectionInfo};
+use crate::types::{ConnIssue, ConnStatus, ConnectionInfo};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -25,6 +25,7 @@ enum Cmd {
     Subscribe { key: String, sub: Value, id: u64, tx: mpsc::UnboundedSender<WsEvent> },
     Unsubscribe { key: String, id: u64 },
     Post { id: u64, request: Value, reply: tokio::sync::oneshot::Sender<Value> },
+    Retry,
 }
 
 pub struct Subscription {
@@ -72,6 +73,7 @@ impl WsManager {
             network,
             stale: false,
             reconnects: 0,
+            issue: None,
         });
         tokio::spawn(run(network, cmd_rx, state_tx));
         Self { cmd: cmd_tx, state: state_rx, next_id: Arc::new(AtomicU64::new(1)) }
@@ -94,6 +96,10 @@ impl WsManager {
         let (tx, rx) = tokio::sync::oneshot::channel();
         self.cmd.send(Cmd::Post { id, request, reply: tx }).ok()?;
         tokio::time::timeout(timeout, rx).await.ok()?.ok()
+    }
+
+    pub fn reconnect(&self) {
+        let _ = self.cmd.send(Cmd::Retry);
     }
 
     pub fn is_connected(&self) -> bool {
@@ -164,20 +170,29 @@ async fn run(network: Network, mut cmd_rx: mpsc::UnboundedReceiver<Cmd>, state: 
                     Ok(Err(e)) => e.to_string(),
                     _ => "Timeout".into(),
                 };
-                tracing::warn!(%reason, "WebSocket-Verbindung fehlgeschlagen");
-                state.send_modify(|s| s.status = ConnStatus::Disconnected);
+                let issue = if resolves(network).await { ConnIssue::Unreachable } else { ConnIssue::Dns };
+                tracing::warn!(%reason, ?issue, "WebSocket-Verbindung fehlgeschlagen");
+                state.send_modify(|s| {
+                    s.status = ConnStatus::Disconnected;
+                    s.issue = Some(issue);
+                });
                 let deadline = tokio::time::sleep(backoff);
                 tokio::pin!(deadline);
+                let mut retry = false;
                 loop {
                     tokio::select! {
                         _ = &mut deadline => break,
                         c = cmd_rx.recv() => match c {
+                            Some(Cmd::Retry) => {
+                                retry = true;
+                                break;
+                            }
                             Some(c) => apply_offline(&mut subs, &mut pending_posts, c),
                             None => return,
                         }
                     }
                 }
-                backoff = (backoff * 2).min(BACKOFF_MAX);
+                backoff = if retry { BACKOFF_MIN } else { (backoff * 2).min(BACKOFF_MAX) };
                 continue;
             }
         };
@@ -209,6 +224,7 @@ async fn run(network: Network, mut cmd_rx: mpsc::UnboundedReceiver<Cmd>, state: 
             s.status = ConnStatus::Connected;
             s.stale = false;
             s.reconnects = reconnects;
+            s.issue = None;
         });
 
         let mut ping_timer = tokio::time::interval(PING_EVERY);
@@ -264,6 +280,7 @@ async fn run(network: Network, mut cmd_rx: mpsc::UnboundedReceiver<Cmd>, state: 
                             let msg = json!({ "method": "post", "id": id, "request": request });
                             if sink.send(Message::Text(msg.to_string().into())).await.is_err() { break 'conn; }
                         }
+                        Cmd::Retry => {}
                     }
                 }
                 m = stream.next() => {
@@ -318,6 +335,13 @@ async fn run(network: Network, mut cmd_rx: mpsc::UnboundedReceiver<Cmd>, state: 
     }
 }
 
+async fn resolves(network: Network) -> bool {
+    match tokio::time::timeout(Duration::from_secs(5), tokio::net::lookup_host((network.host(), 443))).await {
+        Ok(Ok(mut addrs)) => addrs.next().is_some(),
+        _ => false,
+    }
+}
+
 fn apply_offline(
     subs: &mut HashMap<String, SubEntry>,
     pending: &mut HashMap<u64, tokio::sync::oneshot::Sender<Value>>,
@@ -339,5 +363,6 @@ fn apply_offline(
             drop(reply);
             let _ = pending;
         }
+        Cmd::Retry => {}
     }
 }
