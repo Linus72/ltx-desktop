@@ -84,7 +84,7 @@ export function StatusBar() {
       )}
       <UpdateChip />
       <Clock />
-      <span className="tnum text-muted">v{__APP_VERSION__}</span>
+      <span className="tnum text-muted">v{__APP_VERSION__} Beta</span>
     </footer>
   );
 }
