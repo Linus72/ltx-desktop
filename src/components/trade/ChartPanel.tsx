@@ -45,6 +45,7 @@ import { useAppearance } from "../../lib/themes";
 import { T, alpha } from "../../lib/theme";
 import { useTrade } from "../../stores/trade";
 import { useMarkets } from "../../stores/markets";
+import { useConnection } from "../../stores/connection";
 import { useAccount } from "../../stores/account";
 import { useChartView } from "../../stores/chart";
 import { useNotices } from "../../stores/notices";
@@ -202,6 +203,8 @@ export function ChartPanel({ marketId }: { marketId: string }) {
   const pickPrice = useTrade((s) => s.pickPrice);
   const [intervals, setIntervals] = useState<string[]>([]);
   const pxDecimals = useMarkets((s) => s.byId[marketId]?.pxDecimals ?? 2);
+  const known = useMarkets((s) => Boolean(s.byId[marketId]));
+  const live = useConnection((s) => s.status === "connected");
   const [loading, setLoading] = useState(false);
   const [specs, setSpecs] = useState<IndicatorSpec[]>([]);
   const [showVol, setShowVol] = useState(true);
@@ -369,7 +372,7 @@ export function ChartPanel({ marketId }: { marketId: string }) {
   }, [specs]);
 
   useEffect(() => {
-    if (!marketId) return;
+    if (!marketId || !known) return;
     let cancelled = false;
     const ms = INTERVAL_MS[interval] ?? 6e4;
     const start = Date.now() - ms * 2000;
@@ -385,14 +388,14 @@ export function ChartPanel({ marketId }: { marketId: string }) {
       .getCandles(marketId, interval, start, undefined, true)
       .then((c) => c.length && apply(c))
       .catch(() => {})
-      .then(() => ipc.getCandles(marketId, interval, start))
+      .then(() => (live ? ipc.getCandles(marketId, interval, start) : undefined))
       .then((c) => c && apply(c))
       .catch(() => {})
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [marketId, interval]);
+  }, [marketId, interval, known, live]);
 
   useEffect(() => {
     let last = 0;
