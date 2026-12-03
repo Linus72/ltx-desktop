@@ -14,11 +14,14 @@ Native macOS app with a Rust core. Non-custodial, no server.
 [![Rust core](https://img.shields.io/badge/core-Rust-B7410E?logo=rust&logoColor=white)](#architecture)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
 [![License](https://img.shields.io/badge/license-Apache--2.0-C8FF2E)](LICENSE)
-[![Status](https://img.shields.io/badge/status-alpha-orange)](#status)
+[![Status](https://img.shields.io/badge/status-beta-orange)](#status)
 
 [Install](#install) · [Features](#features) · [Security](#security-model) · [Architecture](#architecture) · [Build from source](#build-from-source) · [FAQ](#faq)
 
 </div>
+
+> [!WARNING]
+> LTX is beta software. Trading perpetuals with leverage can cost you all of the money you put in, and bugs can make it worse. Use it at your own risk, start on Testnet and only trade amounts you can afford to lose. See the [disclaimer](#disclaimer).
 
 <br>
 
@@ -38,7 +41,7 @@ Most trading front ends are websites. Your keys live in a browser extension, eve
 ### Trading
 - **Order types:** Limit (GTC, IOC, post-only), Market with slippage cap, Stop and Take-Profit (market or limit), Scale orders, TWAP
 - **TP/SL attached to the entry** and placed on the exchange, reduce-only, one-click mode or confirmation dialog
-- **Position tools:** modify, cancel, cancel all, close (full or partial), reverse, position TP/SL, leverage and cross/isolated margin
+- **Position tools:** modify, cancel, cancel all, close (full or partial), reverse, position TP/SL with up to five partial take profits, leverage and cross/isolated margin
 - **Kill switch** (cancel everything and flatten) and **dead-man switch** (scheduled cancel on disconnect)
 - **Every market Hyperliquid lists:** all perps across all perp DEXs (including HIP-3 markets such as stocks, indices and commodities), all spot pairs and HIP-4 outcomes (read-only). New listings appear within seconds.
 - **Live latency readout** for each order: core time, exchange round trip and transport
@@ -227,7 +230,7 @@ src-tauri/src/
 
 ## Status
 
-LTX is **alpha** software. Signing is verified against the official Hyperliquid SDK test vectors, and the risk engine and journal are covered by unit tests. The full order lifecycle with real funds has seen limited real-world use so far. Start on Testnet, then go small.
+LTX is **beta** software. Signing is verified against the official Hyperliquid SDK test vectors, and the risk engine and journal are covered by unit tests. The full order lifecycle with real funds has seen limited real-world use so far. Start on Testnet, then go small.
 
 Planned: more languages, more indicators, and Windows and Linux builds (Tauri supports both).
 
