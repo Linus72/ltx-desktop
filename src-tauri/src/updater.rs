@@ -32,6 +32,9 @@ fn set(hub: &Hub, s: UpdateStatus) {
 pub fn spawn(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
+        while !app.state::<AppState>().settings().risk_notice_accepted {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
         loop {
             if app.state::<AppState>().settings().auto_update {
                 run(&app).await;
