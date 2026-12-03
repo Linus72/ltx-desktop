@@ -6,6 +6,7 @@ mod commands;
 mod dock;
 mod core;
 pub mod db;
+pub mod dns;
 pub mod error;
 pub mod exchange;
 pub mod hl;
@@ -48,6 +49,7 @@ pub fn run() {
             let db = Arc::new(db::Db::open(&data_dir.join("ltx.sqlite"))?);
             let mut settings: types::Settings = db.get("settings").ok().flatten().unwrap_or_default();
             network::set_mainnet_unlocked(settings.mainnet_unlocked);
+            dns::set_enabled(settings.dns_over_https);
             i18n::set_english(settings.language != "de");
             if settings.network == network::Network::Mainnet && !network::mainnet_unlocked() {
                 settings.network = network::Network::Testnet;

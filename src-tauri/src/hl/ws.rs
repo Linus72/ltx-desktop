@@ -162,12 +162,12 @@ async fn run(network: Network, mut cmd_rx: mpsc::UnboundedReceiver<Cmd>, state: 
             s.status = ConnStatus::Connecting;
             s.stale = true;
         });
-        let conn = tokio::time::timeout(Duration::from_secs(10), tokio_tungstenite::connect_async(network.ws_url())).await;
+        let conn = tokio::time::timeout(Duration::from_secs(12), open(network)).await;
         let ws = match conn {
-            Ok(Ok((ws, _))) => ws,
+            Ok(Ok(ws)) => ws,
             other => {
                 let reason = match other {
-                    Ok(Err(e)) => e.to_string(),
+                    Ok(Err(e)) => e,
                     _ => "Timeout".into(),
                 };
                 let issue = if resolves(network).await { ConnIssue::Unreachable } else { ConnIssue::Dns };
@@ -336,10 +336,33 @@ async fn run(network: Network, mut cmd_rx: mpsc::UnboundedReceiver<Cmd>, state: 
 }
 
 async fn resolves(network: Network) -> bool {
-    match tokio::time::timeout(Duration::from_secs(5), tokio::net::lookup_host((network.host(), 443))).await {
-        Ok(Ok(mut addrs)) => addrs.next().is_some(),
-        _ => false,
+    crate::dns::resolve(network.host(), 443).await.map(|a| !a.is_empty()).unwrap_or(false)
+}
+
+type WsStream = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+async fn open(network: Network) -> Result<WsStream, String> {
+    let addrs = crate::dns::resolve(network.host(), 443).await.map_err(|e| e.to_string())?;
+    let mut last = String::from("keine Adresse");
+    for addr in addrs {
+        let tcp = match tokio::time::timeout(Duration::from_secs(5), tokio::net::TcpStream::connect(addr)).await {
+            Ok(Ok(s)) => s,
+            Ok(Err(e)) => {
+                last = e.to_string();
+                continue;
+            }
+            Err(_) => {
+                last = "Timeout".into();
+                continue;
+            }
+        };
+        let _ = tcp.set_nodelay(true);
+        return tokio_tungstenite::client_async_tls_with_config(network.ws_url(), tcp, None, None)
+            .await
+            .map(|(ws, _)| ws)
+            .map_err(|e| e.to_string());
     }
+    Err(last)
 }
 
 fn apply_offline(

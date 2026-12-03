@@ -231,8 +231,12 @@
   "Keine Internetverbindung": "No internet connection",
   "Dein Mac ist offline. LTX verbindet sich automatisch, sobald das Netz zurück ist.": "Your Mac is offline. LTX reconnects automatically as soon as the network is back.",
   "Dieses Netzwerk sperrt Hyperliquid": "This network blocks Hyperliquid",
-  "Dein Mac ist online, aber der DNS-Server dieses Netzwerks gibt die Adresse von Hyperliquid nicht heraus. Firmen-, Schul- und Uni-Netze sperren Krypto-Börsen oft so. Wechsle das Netz, zum Beispiel auf einen Handy-Hotspot. LTX verbindet sich dann von selbst.": "Your Mac is online, but this network's DNS server does not return Hyperliquid's address. Company, school and university networks often block crypto exchanges this way. Switch networks, for example to a phone hotspot. LTX then reconnects by itself.",
   "Hyperliquid ist nicht erreichbar": "Hyperliquid is unreachable",
   "Die Adresse wird gefunden, aber die Verbindung kommt nicht zustande. Eine Firewall oder ein Proxy kann sie blockieren, oder Hyperliquid hat gerade eine Störung. LTX versucht es weiter.": "The address resolves, but the connection does not come through. A firewall or proxy may be blocking it, or Hyperliquid has an outage. LTX keeps trying.",
-  "Erneut versuchen": "Try again"
+  "Erneut versuchen": "Try again",
+  "Dein Mac ist online, aber der DNS-Server dieses Netzwerks gibt die Adresse von Hyperliquid nicht heraus. Firmen-, Schul- und Uni-Netze sperren Krypto-Börsen oft so. Du kannst die Adresse verschlüsselt über Cloudflare suchen lassen oder das Netz wechseln, etwa auf einen Handy-Hotspot.": "Your Mac is online, but this network's DNS server won't return Hyperliquid's address. Company, school and university networks often block crypto exchanges this way. You can look the address up encrypted via Cloudflare or switch networks, for example to a phone hotspot.",
+  "Auch über Cloudflare nicht erreichbar": "Not reachable via Cloudflare either",
+  "LTX hat die Adresse zusätzlich verschlüsselt bei Cloudflare (1.1.1.1) gesucht, aber auch das ist in diesem Netz gesperrt. Ein anderes Netz, zum Beispiel ein Handy-Hotspot, hilft.": "LTX also looked up the address encrypted via Cloudflare (1.1.1.1), but that is blocked on this network too. Another network, such as a phone hotspot, will help.",
+  "Schaltet in den Einstellungen unter Netzwerk „DNS über HTTPS“ ein. Ob du die Sperre umgehen darfst, regeln die Nutzungsbedingungen des Netzbetreibers.": "Turns on “DNS over HTTPS” under Network in the settings. Whether you may bypass the block is up to the network operator's terms of use.",
+  "Über Cloudflare verbinden": "Connect via Cloudflare"
 }

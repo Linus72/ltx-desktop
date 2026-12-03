@@ -148,8 +148,18 @@ export function NetworkSection() {
           />
         </SettingRow>
         <SettingRow
+          title={t("DNS über HTTPS (Cloudflare)")}
+          description={t(
+            "Für Netze, die Hyperliquid per DNS sperren. Findet der normale DNS-Server die Adresse nicht, fragt LTX verschlüsselt bei Cloudflare (1.1.1.1) nach. Die Verbindung zu Hyperliquid bleibt verschlüsselt und wird wie immer über das Zertifikat geprüft. Cloudflare sieht nur, welche Adresse gesucht wird. Ob du eine Sperre umgehen darfst, regeln die Nutzungsbedingungen des Netzbetreibers.",
+          )}
+        >
+          <Toggle checked={s.dnsOverHttps} onChange={(v) => void save({ dnsOverHttps: v })} label={t("DNS über HTTPS (Cloudflare)")} />
+        </SettingRow>
+        <SettingRow
           title={t("Erlaubte Verbindungen")}
-          description={t("api.hyperliquid.xyz, api.hyperliquid-testnet.xyz, das WalletConnect-Relay und für Phantom nur 127.0.0.1.")}
+          description={t(
+            "api.hyperliquid.xyz, api.hyperliquid-testnet.xyz, das WalletConnect-Relay, für Ledger-Einzahlungen die offiziellen Arbitrum-RPCs, für Updates GitHub und für Phantom nur 127.0.0.1. Mit DNS über HTTPS zusätzlich 1.1.1.1 und 1.0.0.1.",
+          )}
         />
       </SettingCard>
       <MainnetCard />

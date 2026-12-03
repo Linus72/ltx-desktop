@@ -171,9 +171,9 @@ pub async fn save_settings(state: S<'_>, settings: Settings) -> Result<Settings>
     if s.network == Network::Mainnet && !crate::network::mainnet_unlocked() {
         s.network = Network::Testnet;
     }
-    let (prev_net, prev_fps) = {
+    let (prev_net, prev_fps, prev_doh) = {
         let p = state.settings.read();
-        (p.network, p.feed_fps)
+        (p.network, p.feed_fps, p.dns_over_https)
     };
     state.db.set("settings", &s)?;
     *state.settings.write() = s.clone();
@@ -182,6 +182,10 @@ pub async fn save_settings(state: S<'_>, settings: Settings) -> Result<Settings>
         for f in state.feeds.lock().values() {
             f.params.send_modify(|p| p.flush = flush);
         }
+    }
+    if prev_doh != s.dns_over_https {
+        crate::dns::set_enabled(s.dns_over_https);
+        state.core().ex.reconnect();
     }
     if prev_net != s.network {
         switch_network(&state, s.network);

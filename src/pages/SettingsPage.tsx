@@ -120,7 +120,7 @@ const SECTIONS: Sec[] = [
     label: "Netzwerk",
     icon: Network,
     description: "Verbindung, Latenz und aktives Netz.",
-    keywords: "netz testnet mainnet latenz verbindung network latency connection",
+    keywords: "netz testnet mainnet latenz verbindung dns cloudflare sperre network latency connection blocked",
     render: () => <NetworkSection />,
   },
   {

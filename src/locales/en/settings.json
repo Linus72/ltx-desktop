@@ -32,7 +32,6 @@
   "Mainnet aktiv: echtes Geld": "Mainnet active: real money",
   "Testnet aktiv": "Testnet active",
   "Erlaubte Verbindungen": "Allowed connections",
-  "api.hyperliquid.xyz, api.hyperliquid-testnet.xyz, das WalletConnect-Relay und für Phantom nur 127.0.0.1.": "api.hyperliquid.xyz, api.hyperliquid-testnet.xyz, the WalletConnect relay and, for Phantom, only 127.0.0.1.",
   "Order-Eingabe": "Order entry",
   "One-Click-Modus": "One-click mode",
   "Orders ohne Bestätigungsdialog senden. Die Risiko-Prüfung läuft trotzdem immer.": "Send orders without a confirmation dialog. The risk check still always runs.",
@@ -423,5 +422,8 @@
   "MetaMask, Rabby und andere per QR-Code": "MetaMask, Rabby and others via QR code",
   "Key von der Hyperliquid-Website importieren": "Import a key from the Hyperliquid website",
   "Eine Adresse nur beobachten": "Just watch an address",
-  "Am schnellsten": "Quickest"
+  "Am schnellsten": "Quickest",
+  "DNS über HTTPS (Cloudflare)": "DNS over HTTPS (Cloudflare)",
+  "Für Netze, die Hyperliquid per DNS sperren. Findet der normale DNS-Server die Adresse nicht, fragt LTX verschlüsselt bei Cloudflare (1.1.1.1) nach. Die Verbindung zu Hyperliquid bleibt verschlüsselt und wird wie immer über das Zertifikat geprüft. Cloudflare sieht nur, welche Adresse gesucht wird. Ob du eine Sperre umgehen darfst, regeln die Nutzungsbedingungen des Netzbetreibers.": "For networks that block Hyperliquid via DNS. If the normal DNS server can't find the address, LTX asks Cloudflare (1.1.1.1) over an encrypted connection. The connection to Hyperliquid stays encrypted and is checked against its certificate as always. Cloudflare only sees which address is looked up. Whether you may bypass a block is up to the network operator's terms of use.",
+  "api.hyperliquid.xyz, api.hyperliquid-testnet.xyz, das WalletConnect-Relay, für Ledger-Einzahlungen die offiziellen Arbitrum-RPCs, für Updates GitHub und für Phantom nur 127.0.0.1. Mit DNS über HTTPS zusätzlich 1.1.1.1 und 1.0.0.1.": "api.hyperliquid.xyz, api.hyperliquid-testnet.xyz, the WalletConnect relay, the official Arbitrum RPCs for Ledger deposits, GitHub for updates and, for Phantom, only 127.0.0.1. With DNS over HTTPS also 1.1.1.1 and 1.0.0.1."
 }

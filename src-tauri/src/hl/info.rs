@@ -22,6 +22,7 @@ impl InfoClient {
         let http = reqwest::Client::builder()
             .use_rustls_tls()
             .https_only(true)
+            .dns_resolver(std::sync::Arc::new(crate::dns::Resolver))
             .timeout(std::time::Duration::from_secs(15))
             .pool_idle_timeout(std::time::Duration::from_secs(90))
             .user_agent(concat!("LTX/", env!("CARGO_PKG_VERSION")))
