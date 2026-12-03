@@ -12,7 +12,7 @@ use crate::market::rounding::{round_px, round_sz, to_wire};
 use crate::market::universe::UniverseService;
 use crate::types::{
     AccountSnapshot, Market, MarketKind, OpenOrder, OrderDraft, OrderKind, OrderPreview, OrderResult, OrderStatusView,
-    Position, Settings, Side, Tif,
+    Position, Settings, Side, Tif, TpLevel,
 };
 use rust_decimal::prelude::*;
 use rust_decimal_macros::dec;
@@ -232,7 +232,55 @@ fn parse_statuses(sent: &Sent) -> OrderResult {
     }
 }
 
-pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<OrderResult> {
+pub struct PendingTps {
+    pub oid: u64,
+    pub market_id: String,
+    pub is_long: bool,
+    pub levels: Vec<TpLevel>,
+    pub net: crate::network::Network,
+    pub user: String,
+}
+
+async fn wait_position(env: &Env<'_>, market_id: &str, is_long: bool) -> Option<Position> {
+    for _ in 0..50 {
+        if let Some(p) = env.snapshot().positions.into_iter().find(|p| p.market_id == market_id && p.is_long == is_long) {
+            return Some(p);
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    None
+}
+
+pub async fn send_tp_levels(env: &Env<'_>, m: &Market, is_long: bool, total: Decimal, levels: &[TpLevel]) -> Result<OrderResult> {
+    let (legs, errors) = preview::split_tps(m, levels, total, is_long);
+    if let Some(e) = errors.first() {
+        return Err(AppError::Invalid(e.clone()));
+    }
+    let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px);
+    if let Some(mk) = mark {
+        if let Some(l) = legs.iter().find(|l| preview::wrong_side(l.px, mk, is_long)) {
+            return Err(AppError::Invalid(tr!("TP bei {} liegt auf der falschen Seite des Mark-Preises", l.px)));
+        }
+    }
+    let pos = wait_position(env, &m.id, is_long)
+        .await
+        .ok_or_else(|| AppError::Invalid(tr!("Position ist noch nicht sichtbar. Setze die TPs bitte unter Positionen.")))?;
+    let is_buy = !is_long;
+    let ctx = risk::Context { limits: &env.settings.risk, market: m, mark, position: Some(&pos), leverage: None, closing: true };
+    let checks: Vec<Check> = legs
+        .iter()
+        .map(|l| Check { is_buy, px: l.px, sz: l.sz, reduce_only: true, is_trigger: true, is_market: true })
+        .collect();
+    risk::check(&ctx, &checks)?;
+    let orders: Vec<Value> = legs
+        .iter()
+        .map(|l| wire(m.asset_id, is_buy, trigger_worst_px(m, l.px, is_buy), l.sz, true, trigger_t(true, l.px, true)))
+        .collect();
+    let action = json!({ "type": "order", "orders": orders, "grouping": "na" });
+    parse_statuses_send(env, action).await
+}
+
+pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option<PendingTps>)> {
     let t0 = std::time::Instant::now();
     let m = env.uni.market(&d.market_id).ok_or_else(|| AppError::UnknownMarket(d.market_id.clone()))?;
     let snap = env.snapshot();
@@ -283,7 +331,7 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<OrderResult> {
                     &m.coin,
                     TradeIntent {
                         stop: intent.stop,
-                        target: p.tp.or(d.tp),
+                        target: p.tp.or(p.tp_levels.last().map(|l| l.px)),
                         risk_usd: intent.risk(),
                         setup: d.setup.clone(),
                         tilt: tilt.clone(),
@@ -306,15 +354,46 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<OrderResult> {
         let sent = send_l1(env.hl, env.acc, action).await?;
         let r = OrderResult { core_us: (sent.sent_at - t0).as_micros() as u64, ..parse_statuses(&sent) };
         remember(r.ok);
-        return Ok(r);
+        return Ok((r, None));
     }
+    let multi = if m.kind == MarketKind::Perp && !d.reduce_only && matches!(d.kind, OrderKind::Market | OrderKind::Limit) {
+        preview::multi_tps(d.tps.as_deref())
+    } else {
+        None
+    };
     let (orders, grouping) = build(&m, d, &p)?;
     let action = json!({ "type": "order", "orders": orders, "grouping": grouping });
     let sent = send_l1(env.hl, env.acc, action).await?;
-    let r = OrderResult { core_us: (sent.sent_at - t0).as_micros() as u64, ..parse_statuses(&sent) };
+    let mut r = OrderResult { core_us: (sent.sent_at - t0).as_micros() as u64, ..parse_statuses(&sent) };
     remember(r.ok);
     tracing::info!(market = %m.id, ok = r.ok, "Order gesendet");
-    Ok(r)
+    let mut pending = None;
+    if let (true, Some(levels)) = (r.ok, multi) {
+        let is_long = d.side.is_buy();
+        match r.statuses.first().cloned() {
+            Some(OrderStatusView::Filled { total_sz, .. }) if !total_sz.is_zero() => {
+                match send_tp_levels(env, &m, is_long, total_sz, &levels).await {
+                    Ok(t) if t.ok => r.message = tr!("{}, {} TPs gesetzt", r.message, levels.len()),
+                    Ok(t) => {
+                        r.ok = false;
+                        r.message = tr!("{}, aber TPs nicht gesetzt: {}", r.message, t.message);
+                    }
+                    Err(e) => {
+                        r.ok = false;
+                        r.message = tr!("{}, aber TPs nicht gesetzt: {}", r.message, e);
+                    }
+                }
+            }
+            Some(OrderStatusView::Resting { oid }) => {
+                if let Some(a) = env.acc.active() {
+                    pending = Some(PendingTps { oid, market_id: m.id.clone(), is_long, levels, net: env.hl.network(), user: a.user });
+                    r.message = tr!("{}. Die TPs setzt LTX, sobald die Order ausgeführt ist.", r.message);
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok((r, pending))
 }
 
 fn find_order(snap: &AccountSnapshot, oid: u64) -> Result<OpenOrder> {
@@ -506,12 +585,29 @@ pub async fn reverse_position(env: &Env<'_>, market_id: &str) -> Result<OrderRes
     parse_statuses_send(env, action).await
 }
 
-pub async fn set_position_tpsl(env: &Env<'_>, market_id: &str, tp: Option<Decimal>, sl: Option<Decimal>) -> Result<OrderResult> {
+pub async fn set_position_tpsl(
+    env: &Env<'_>,
+    market_id: &str,
+    tp: Option<Decimal>,
+    sl: Option<Decimal>,
+    tps: Option<&[TpLevel]>,
+) -> Result<OrderResult> {
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     let snap = env.snapshot();
     let pos = position_of(&snap, market_id)?;
     let is_buy = !pos.is_long;
     let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px);
+    let multi = preview::multi_tps(tps);
+    let tp = preview::single_tp(tp, tps);
+    if let (Some(levels), Some(mk)) = (&multi, mark) {
+        let (legs, errors) = preview::split_tps(&m, levels, pos.size, pos.is_long);
+        if let Some(e) = errors.first() {
+            return Err(AppError::Invalid(e.clone()));
+        }
+        if let Some(l) = legs.iter().find(|l| preview::wrong_side(l.px, mk, pos.is_long)) {
+            return Err(AppError::Invalid(tr!("TP bei {} liegt auf der falschen Seite des Mark-Preises", l.px)));
+        }
+    }
     let tp = tp.map(|x| round_px(&m, x, RoundingStrategy::MidpointNearestEven));
     let sl = sl.map(|x| round_px(&m, x, RoundingStrategy::MidpointNearestEven));
     if let Some(mk) = mark {
@@ -551,11 +647,34 @@ pub async fn set_position_tpsl(env: &Env<'_>, market_id: &str, tp: Option<Decima
     if let Some(s) = sl {
         orders.push(wire(m.asset_id, is_buy, trigger_worst_px(&m, s, is_buy), pos.size, true, trigger_t(true, s, false)));
     }
-    if orders.is_empty() {
+    if orders.is_empty() && multi.is_none() {
         return Ok(OrderResult { statuses: vec![], ok: true, message: tr!("TP/SL entfernt"), ..Default::default() });
     }
-    let action = json!({ "type": "order", "orders": orders, "grouping": "positionTpsl" });
-    parse_statuses_send(env, action).await
+    let mut r = if orders.is_empty() {
+        OrderResult { statuses: vec![], ok: true, message: String::new(), ..Default::default() }
+    } else {
+        let action = json!({ "type": "order", "orders": orders, "grouping": "positionTpsl" });
+        parse_statuses_send(env, action).await?
+    };
+    if let Some(levels) = multi {
+        match send_tp_levels(env, &m, pos.is_long, pos.size, &levels).await {
+            Ok(t) => {
+                r.message = match (r.ok, t.ok, sl.is_some()) {
+                    (true, true, true) => tr!("Stop-Loss und {} TPs gesetzt", levels.len()),
+                    (true, true, false) => tr!("{} TPs gesetzt", levels.len()),
+                    (true, false, _) => t.message.clone(),
+                    (false, _, _) => r.message.clone(),
+                };
+                r.ok &= t.ok;
+                r.statuses.extend(t.statuses);
+            }
+            Err(e) => {
+                r.ok = false;
+                r.message = if r.message.is_empty() { e.to_string() } else { tr!("{}, aber TPs nicht gesetzt: {}", r.message, e) };
+            }
+        }
+    }
+    Ok(r)
 }
 
 pub async fn twap_cancel(env: &Env<'_>, market_id: &str, twap_id: u64) -> Result<OrderResult> {

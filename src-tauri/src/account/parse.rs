@@ -59,6 +59,7 @@ pub fn clearinghouse(dex: &str, v: &Value, uni: &UniverseService) -> (DexMargin,
             tp: None,
             tp_pnl: None,
             sl_pnl: None,
+            tps: vec![],
             sl: None,
             coin,
         });

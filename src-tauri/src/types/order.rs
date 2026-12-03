@@ -84,6 +84,9 @@ pub struct OrderDraft {
     pub tp: Option<Decimal>,
     #[ts(type = "string | null")]
     pub sl: Option<Decimal>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub tps: Option<Vec<TpLevel>>,
     pub scale: Option<ScaleParams>,
     pub twap: Option<TwapParams>,
     #[serde(default)]
@@ -116,6 +119,7 @@ pub struct OrderPreview {
     pub sl_roe: Option<Decimal>,
     #[ts(type = "string | null")]
     pub reward_risk: Option<Decimal>,
+    pub tp_levels: Vec<TpLevelPreview>,
     #[ts(type = "string | null")]
     pub margin: Option<Decimal>,
     #[ts(type = "string | null")]
@@ -152,7 +156,32 @@ pub struct TpslPreview {
     pub sl_roe: Option<Decimal>,
     #[ts(type = "string | null")]
     pub reward_risk: Option<Decimal>,
+    pub tp_levels: Vec<TpLevelPreview>,
     pub errors: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TpLevel {
+    #[ts(type = "string")]
+    pub px: Decimal,
+    #[ts(type = "string")]
+    pub pct: Decimal,
+}
+
+#[derive(Debug, Clone, Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TpLevelPreview {
+    #[ts(type = "string")]
+    pub px: Decimal,
+    #[ts(type = "string")]
+    pub pct: Decimal,
+    #[ts(type = "string")]
+    pub sz: Decimal,
+    #[ts(type = "string | null")]
+    pub pnl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub roe: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

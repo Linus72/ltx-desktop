@@ -3,6 +3,7 @@ import type {
   AccountInfo,
   AccountSnapshot,
   TpslPreview,
+  TpLevel,
   ActiveAccount,
   HistoricOrder,
   OrderResult,
@@ -99,9 +100,10 @@ export const ipc = {
   closePosition: (marketId: string, pct: string, limitPx?: string | null) =>
     invoke<OrderResult>("close_position", { marketId, pct, limitPx }),
   reversePosition: (marketId: string) => invoke<OrderResult>("reverse_position", { marketId }),
-  setPositionTpsl: (marketId: string, tp: string | null, sl: string | null) =>
-    invoke<OrderResult>("set_position_tpsl", { marketId, tp, sl }),
-  previewTpsl: (marketId: string, tp: string | null, sl: string | null) => invoke<TpslPreview>("preview_tpsl", { marketId, tp, sl }),
+  setPositionTpsl: (marketId: string, tp: string | null, sl: string | null, tps: TpLevel[] | null) =>
+    invoke<OrderResult>("set_position_tpsl", { marketId, tp, sl, tps }),
+  previewTpsl: (marketId: string, tp: string | null, sl: string | null, tps: TpLevel[] | null) =>
+    invoke<TpslPreview>("preview_tpsl", { marketId, tp, sl, tps }),
   twapCancel: (marketId: string, twapId: number) => invoke<OrderResult>("twap_cancel", { marketId, twapId }),
   killSwitch: () => invoke<OrderResult>("kill_switch"),
   setDeadMan: (secs: number | null) => invoke<Settings>("set_dead_man", { secs }),

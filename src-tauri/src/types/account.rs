@@ -83,6 +83,22 @@ pub struct Position {
     pub tp_pnl: Option<Decimal>,
     #[ts(type = "string | null")]
     pub sl_pnl: Option<Decimal>,
+    pub tps: Vec<PositionTp>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PositionTp {
+    #[ts(type = "number")]
+    pub oid: u64,
+    #[ts(type = "string")]
+    pub px: Decimal,
+    #[ts(type = "string")]
+    pub sz: Decimal,
+    #[ts(type = "string")]
+    pub pct: Decimal,
+    #[ts(type = "string | null")]
+    pub pnl: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

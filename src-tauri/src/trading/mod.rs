@@ -1,3 +1,4 @@
+pub mod brackets;
 pub mod exec;
 pub mod guard;
 pub mod preview;

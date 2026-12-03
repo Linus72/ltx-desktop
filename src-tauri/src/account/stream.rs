@@ -41,6 +41,7 @@ fn attach_tpsl(positions: &mut [Position], orders: &[OpenOrder]) {
         p.sl = None;
         p.tp_pnl = None;
         p.sl_pnl = None;
+        p.tps.clear();
         for o in orders.iter().filter(|o| o.coin == p.coin && o.is_trigger && o.reduce_only) {
             let closes = o.is_buy != p.is_long;
             if !closes {
@@ -48,13 +49,30 @@ fn attach_tpsl(positions: &mut [Position], orders: &[OpenOrder]) {
             }
             let t = o.order_type.to_lowercase();
             if t.contains("take profit") {
-                p.tp = o.trigger_px;
+                if let Some(px) = o.trigger_px {
+                    let sz = if o.is_position_tpsl || o.sz.is_zero() { p.size } else { o.sz.min(p.size) };
+                    let pnl = p.entry_px.map(|e| crate::trading::preview::outcome(e, px, if p.is_long { sz } else { -sz }, None).0);
+                    let pct = if p.size.is_zero() { Decimal::ZERO } else { (sz / p.size * Decimal::ONE_HUNDRED).round_dp(0) };
+                    p.tps.push(crate::types::PositionTp { oid: o.oid, px, sz, pct, pnl });
+                }
             } else if t.contains("stop") {
                 p.sl = o.trigger_px;
             }
         }
+        let long = p.is_long;
+        p.tps.sort_by(|a, b| if long { a.px.cmp(&b.px) } else { b.px.cmp(&a.px) });
+        let covered: Decimal = p.tps.iter().map(|x| x.sz).sum();
+        if p.tps.len() > 1 && covered == p.size {
+            let others: Decimal = p.tps.iter().rev().skip(1).map(|x| x.pct).sum();
+            if let Some(last) = p.tps.last_mut() {
+                last.pct = Decimal::ONE_HUNDRED - others;
+            }
+        }
+        p.tp = p.tps.first().map(|x| x.px);
+        if !p.tps.is_empty() {
+            p.tp_pnl = Some(p.tps.iter().filter_map(|x| x.pnl).sum());
+        }
         if let Some(entry) = p.entry_px {
-            p.tp_pnl = p.tp.map(|x| crate::trading::preview::outcome(entry, x, p.szi, None).0);
             p.sl_pnl = p.sl.map(|x| crate::trading::preview::outcome(entry, x, p.szi, None).0);
         }
     }

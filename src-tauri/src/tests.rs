@@ -100,6 +100,7 @@ fn position(long: bool, size: &str) -> Position {
         sl: None,
         tp_pnl: None,
         sl_pnl: None,
+        tps: vec![],
     }
 }
 
@@ -279,6 +280,7 @@ fn bench_order_path() {
         reduce_only: false,
         tp: Some(d("61000")),
         sl: Some(d("59000")),
+        tps: None,
         scale: None,
         twap: None,
         setup: None,
@@ -378,4 +380,32 @@ fn tpsl_outcome_and_reward_risk() {
     assert_eq!(short_tp, d("20.00"));
     assert_eq!(reward_risk(Some(tp), Some(sl)), Some(d("2")));
     assert_eq!(reward_risk(Some(tp), None), None);
+}
+
+#[test]
+fn multiple_take_profits_split_the_position() {
+    use crate::trading::preview::{level_previews, levels_total, multi_tps, single_tp, split_tps};
+    use crate::types::TpLevel;
+    let m = market(MarketKind::Perp, 4);
+    let lv = |px: &str, pct: &str| TpLevel { px: d(px), pct: d(pct) };
+    let levels = vec![lv("59000", "50"), lv("57000", "30"), lv("58000", "20")];
+    assert!(multi_tps(Some(&levels)).is_some());
+    assert_eq!(single_tp(None, Some(&[lv("57000", "100")])), Some(d("57000")));
+    assert!(multi_tps(Some(&[lv("57000", "100")])).is_none());
+    let (legs, errors) = split_tps(&m, &levels, d("0.0333"), true);
+    assert!(errors.is_empty());
+    let px: Vec<Decimal> = legs.iter().map(|l| l.px).collect();
+    assert_eq!(px, vec![d("57000"), d("58000"), d("59000")]);
+    let sizes: Vec<Decimal> = legs.iter().map(|l| l.sz).collect();
+    assert_eq!(sizes, vec![d("0.0099"), d("0.0066"), d("0.0168")]);
+    assert_eq!(sizes.iter().copied().sum::<Decimal>(), d("0.0333"));
+    let (short, _) = split_tps(&m, &levels, d("0.02"), false);
+    assert_eq!(short.first().map(|l| l.px), Some(d("59000")));
+    let pv = level_previews(&legs, d("55000"), true, None);
+    let (total, _) = levels_total(&pv);
+    assert_eq!(total, Some(d("19.80") + d("19.80") + d("67.20")));
+    let (_, too_much) = split_tps(&m, &[lv("57000", "70"), lv("58000", "40")], d("1"), true);
+    assert_eq!(too_much.len(), 1);
+    let (_, tiny) = split_tps(&m, &[lv("57000", "1"), lv("58000", "99")], d("0.001"), true);
+    assert_eq!(tiny.len(), 1);
 }

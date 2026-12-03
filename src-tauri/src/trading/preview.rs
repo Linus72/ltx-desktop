@@ -1,7 +1,9 @@
 use crate::tr;
 use crate::market::book::OrderBook;
 use crate::market::rounding::{lot, round_px, round_px_nearest, round_sz, tick_at};
-use crate::types::{Market, MarketKind, OrderDraft, OrderKind, OrderPreview, Position, PreviewLeg, RiskLimits, SizeUnit, Tif};
+use crate::types::{
+    Market, MarketKind, OrderDraft, OrderKind, OrderPreview, Position, PreviewLeg, RiskLimits, SizeUnit, Tif, TpLevel, TpLevelPreview,
+};
 use rust_decimal::prelude::*;
 use rust_decimal_macros::dec;
 
@@ -48,6 +50,80 @@ pub fn reward_risk(tp_pnl: Option<Decimal>, sl_pnl: Option<Decimal>) -> Option<D
     match (tp_pnl, sl_pnl) {
         (Some(t), Some(s)) if t > Decimal::ZERO && s < Decimal::ZERO => Some((t / -s).round_dp(2)),
         _ => None,
+    }
+}
+
+pub struct TpLeg {
+    pub px: Decimal,
+    pub pct: Decimal,
+    pub sz: Decimal,
+}
+
+pub fn multi_tps(tps: Option<&[TpLevel]>) -> Option<Vec<TpLevel>> {
+    let v: Vec<TpLevel> = tps?.iter().filter(|l| l.px > Decimal::ZERO && l.pct > Decimal::ZERO).cloned().collect();
+    match v.as_slice() {
+        [] => None,
+        [one] if one.pct >= Decimal::ONE_HUNDRED => None,
+        _ => Some(v),
+    }
+}
+
+pub fn single_tp(tp: Option<Decimal>, tps: Option<&[TpLevel]>) -> Option<Decimal> {
+    if multi_tps(tps).is_some() {
+        return None;
+    }
+    tp.or_else(|| tps.and_then(|v| v.iter().find(|l| l.px > Decimal::ZERO && l.pct > Decimal::ZERO)).map(|l| l.px))
+}
+
+pub fn split_tps(m: &Market, levels: &[TpLevel], total: Decimal, is_long: bool) -> (Vec<TpLeg>, Vec<String>) {
+    let mut errors = Vec::new();
+    let sum: Decimal = levels.iter().map(|l| l.pct).sum();
+    if sum > Decimal::ONE_HUNDRED {
+        errors.push(tr!("Die TP-Anteile ergeben zusammen {} %, möglich sind höchstens 100 %", sum.normalize()));
+        return (vec![], errors);
+    }
+    let mut sorted = levels.to_vec();
+    sorted.sort_by(|a, b| if is_long { a.px.cmp(&b.px) } else { b.px.cmp(&a.px) });
+    let full = sum == Decimal::ONE_HUNDRED;
+    let n = sorted.len();
+    let mut used = Decimal::ZERO;
+    let mut legs = Vec::new();
+    for (k, l) in sorted.iter().enumerate() {
+        let raw = if full && k + 1 == n { total - used } else { total * l.pct / Decimal::ONE_HUNDRED };
+        let sz = round_sz(m, raw.max(Decimal::ZERO));
+        if sz.is_zero() {
+            errors.push(tr!("TP bei {}: {} % ergeben weniger als die Mindestgröße {}", round_px_nearest(m, l.px), l.pct.normalize(), lot(m)));
+            continue;
+        }
+        used += sz;
+        legs.push(TpLeg { px: round_px_nearest(m, l.px), pct: l.pct, sz });
+    }
+    (legs, errors)
+}
+
+pub fn level_previews(legs: &[TpLeg], entry: Decimal, is_long: bool, margin: Option<Decimal>) -> Vec<TpLevelPreview> {
+    legs.iter()
+        .map(|l| {
+            let (pnl, roe) = outcome(entry, l.px, if is_long { l.sz } else { -l.sz }, margin);
+            TpLevelPreview { px: l.px, pct: l.pct, sz: l.sz, pnl: Some(pnl), roe }
+        })
+        .collect()
+}
+
+pub fn levels_total(levels: &[TpLevelPreview]) -> (Option<Decimal>, Option<Decimal>) {
+    if levels.is_empty() {
+        return (None, None);
+    }
+    let pnl: Decimal = levels.iter().filter_map(|l| l.pnl).sum();
+    let roe: Option<Decimal> = levels.iter().map(|l| l.roe).sum();
+    (Some(pnl), roe)
+}
+
+pub fn wrong_side(px: Decimal, reference: Decimal, is_long: bool) -> bool {
+    if is_long {
+        px <= reference
+    } else {
+        px >= reference
     }
 }
 
@@ -147,7 +223,8 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
         }
     }
 
-    p.tp = d.tp.map(|x| round_px_nearest(m, x));
+    let multi = multi_tps(d.tps.as_deref());
+    p.tp = single_tp(d.tp, d.tps.as_deref()).map(|x| round_px_nearest(m, x));
     p.sl = d.sl.map(|x| round_px_nearest(m, x));
 
     if let (OrderKind::Scale, Some(sc), Some(total)) = (d.kind, d.scale.as_ref(), sz) {
@@ -194,7 +271,7 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
             p.errors.push(tr!("Mindestwert {} {}", MIN_NOTIONAL, unit));
         }
     }
-    if m.kind == MarketKind::Spot && (d.tp.is_some() || d.sl.is_some()) {
+    if m.kind == MarketKind::Spot && (p.tp.is_some() || p.sl.is_some() || multi.is_some()) {
         p.warnings.push(tr!("TP/SL nur für Perps"));
     }
     if let (Some(tp), Some(r)) = (p.tp, fill_ref) {
@@ -213,6 +290,21 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
             let (pnl, roe) = outcome(entry, tp, szi, p.margin);
             if pnl > Decimal::ZERO {
                 p.tp_pnl = Some(pnl);
+                p.tp_roe = roe;
+            }
+        }
+        if let Some(levels) = multi.as_deref().filter(|_| !s.is_zero()) {
+            let (legs, errors) = split_tps(m, levels, s, is_buy);
+            p.errors.extend(errors);
+            for l in &legs {
+                if wrong_side(l.px, entry, is_buy) {
+                    p.errors.push(tr!("TP bei {} liegt auf der falschen Seite des Preises", l.px));
+                }
+            }
+            p.tp_levels = level_previews(&legs, entry, is_buy, p.margin);
+            let (pnl, roe) = levels_total(&p.tp_levels);
+            if pnl.is_some_and(|x| x > Decimal::ZERO) {
+                p.tp_pnl = pnl;
                 p.tp_roe = roe;
             }
         }

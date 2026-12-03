@@ -258,9 +258,17 @@ pub async fn preview_order(state: S<'_>, draft: crate::types::OrderDraft) -> Res
 }
 
 #[tauri::command]
-pub fn preview_tpsl(state: S<'_>, market_id: String, tp: Option<Decimal>, sl: Option<Decimal>) -> Result<crate::types::TpslPreview> {
+pub fn preview_tpsl(
+    state: S<'_>,
+    market_id: String,
+    tp: Option<Decimal>,
+    sl: Option<Decimal>,
+    tps: Option<Vec<crate::types::TpLevel>>,
+) -> Result<crate::types::TpslPreview> {
     use crate::market::rounding::round_px_nearest;
-    use crate::trading::preview::{outcome, reward_risk};
+    use crate::trading::preview::{level_previews, levels_total, multi_tps, outcome, reward_risk, single_tp, split_tps, wrong_side};
+    let multi = multi_tps(tps.as_deref());
+    let tp = single_tp(tp, tps.as_deref());
     let core = state.core();
     let m = core.universe.market(&market_id).ok_or_else(|| AppError::UnknownMarket(market_id.clone()))?;
     let snap = state.accounts.snapshot.read();
@@ -286,6 +294,19 @@ pub fn preview_tpsl(state: S<'_>, market_id: String, tp: Option<Decimal>, sl: Op
             let (pnl, roe) = outcome(entry, x, p.szi, margin);
             out.sl_pnl = Some(pnl);
             out.sl_roe = roe;
+        }
+        if let Some(levels) = &multi {
+            let (legs, errors) = split_tps(&m, levels, p.size, p.is_long);
+            out.errors.extend(errors);
+            if let Some(mk) = mark {
+                for l in &legs {
+                    if wrong_side(l.px, mk, p.is_long) {
+                        out.errors.push(crate::tr!("TP bei {} liegt auf der falschen Seite des aktuellen Preises und würde sofort auslösen", l.px));
+                    }
+                }
+            }
+            out.tp_levels = level_previews(&legs, entry, p.is_long, margin);
+            (out.tp_pnl, out.tp_roe) = levels_total(&out.tp_levels);
         }
         out.reward_risk = reward_risk(out.tp_pnl, out.sl_pnl);
     }
@@ -403,10 +424,14 @@ macro_rules! env {
 }
 
 #[tauri::command]
-pub async fn place_order(state: S<'_>, draft: crate::types::OrderDraft) -> Result<OrderResult> {
+pub async fn place_order(app: tauri::AppHandle, state: S<'_>, draft: crate::types::OrderDraft) -> Result<OrderResult> {
     env!(state, core, settings, book, Some(draft.market_id.as_str()));
     let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
-    exec::place(&env, &draft).await
+    let (r, pending) = exec::place(&env, &draft).await?;
+    if let Some(plan) = pending {
+        crate::trading::brackets::watch(app, plan);
+    }
+    Ok(r)
 }
 
 #[tauri::command]
@@ -465,10 +490,16 @@ pub async fn reverse_position(state: S<'_>, market_id: String) -> Result<OrderRe
 }
 
 #[tauri::command]
-pub async fn set_position_tpsl(state: S<'_>, market_id: String, tp: Option<Decimal>, sl: Option<Decimal>) -> Result<OrderResult> {
+pub async fn set_position_tpsl(
+    state: S<'_>,
+    market_id: String,
+    tp: Option<Decimal>,
+    sl: Option<Decimal>,
+    tps: Option<Vec<crate::types::TpLevel>>,
+) -> Result<OrderResult> {
     env!(state, core, settings, book, None::<&str>);
     let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
-    exec::set_position_tpsl(&env, &market_id, tp, sl).await
+    exec::set_position_tpsl(&env, &market_id, tp, sl, tps.as_deref()).await
 }
 
 #[tauri::command]
