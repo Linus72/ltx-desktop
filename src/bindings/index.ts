@@ -70,6 +70,7 @@ export type * from "./StoredMarket";
 export type * from "./SubAccountInfo";
 export type * from "./TapeTrade";
 export type * from "./Tif";
+export type * from "./TpslPreview";
 export type * from "./TradeSnapshot";
 export type * from "./TwapParams";
 export type * from "./TwapView";

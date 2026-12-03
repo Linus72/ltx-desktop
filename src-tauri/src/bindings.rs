@@ -18,6 +18,7 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     CtxBatch::export_all_to(dir)?;
     OrderDraft::export_all_to(dir)?;
     OrderPreview::export_all_to(dir)?;
+    TpslPreview::export_all_to(dir)?;
     AccountInfo::export_all_to(dir)?;
     SignRequest::export_all_to(dir)?;
     HistoricOrder::export_all_to(dir)?;

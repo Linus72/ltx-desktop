@@ -257,6 +257,53 @@ pub async fn preview_order(state: S<'_>, draft: crate::types::OrderDraft) -> Res
     Ok(crate::trading::preview::build(&draft, &inputs))
 }
 
+#[tauri::command]
+pub fn preview_tpsl(state: S<'_>, market_id: String, tp: Option<Decimal>, sl: Option<Decimal>) -> Result<crate::types::TpslPreview> {
+    use crate::market::rounding::round_px_nearest;
+    use crate::trading::preview::{outcome, reward_risk};
+    let core = state.core();
+    let m = core.universe.market(&market_id).ok_or_else(|| AppError::UnknownMarket(market_id.clone()))?;
+    let snap = state.accounts.snapshot.read();
+    let p = snap
+        .positions
+        .iter()
+        .find(|p| p.market_id == market_id)
+        .ok_or_else(|| AppError::Invalid(crate::tr!("Keine offene Position in diesem Markt")))?;
+    let mark = core.universe.ctx(&market_id).and_then(|c| c.mark_px).or(p.mark_px);
+    let mut out = crate::types::TpslPreview {
+        tp: tp.map(|x| round_px_nearest(&m, x)),
+        sl: sl.map(|x| round_px_nearest(&m, x)),
+        ..Default::default()
+    };
+    let margin = Some(p.margin_used);
+    if let Some(entry) = p.entry_px {
+        if let Some(x) = out.tp {
+            let (pnl, roe) = outcome(entry, x, p.szi, margin);
+            out.tp_pnl = Some(pnl);
+            out.tp_roe = roe;
+        }
+        if let Some(x) = out.sl {
+            let (pnl, roe) = outcome(entry, x, p.szi, margin);
+            out.sl_pnl = Some(pnl);
+            out.sl_roe = roe;
+        }
+        out.reward_risk = reward_risk(out.tp_pnl, out.sl_pnl);
+    }
+    if let Some(mk) = mark {
+        if let Some(x) = out.tp {
+            if (p.is_long && x <= mk) || (!p.is_long && x >= mk) {
+                out.errors.push(crate::tr!("Take-Profit liegt auf der falschen Seite des aktuellen Preises und würde sofort auslösen"));
+            }
+        }
+        if let Some(x) = out.sl {
+            if (p.is_long && x >= mk) || (!p.is_long && x <= mk) {
+                out.errors.push(crate::tr!("Stop-Loss liegt auf der falschen Seite des aktuellen Preises und würde sofort auslösen"));
+            }
+        }
+    }
+    Ok(out)
+}
+
 fn book_of(state: &AppState, market_id: &str) -> Option<crate::market::book::OrderBook> {
     state.feed_for(market_id).map(|f| f.book.read().clone()).filter(|b| b.ready)
 }

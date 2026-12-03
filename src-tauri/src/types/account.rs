@@ -79,6 +79,10 @@ pub struct Position {
     pub tp: Option<Decimal>,
     #[ts(type = "string | null")]
     pub sl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub tp_pnl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub sl_pnl: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

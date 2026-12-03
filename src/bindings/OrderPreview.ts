@@ -1,3 +1,3 @@
 import type { PreviewLeg } from "./PreviewLeg";
 
-export type OrderPreview = { px: string | null, triggerPx: string | null, sz: string | null, notional: string | null, tp: string | null, sl: string | null, margin: string | null, liqPx: string | null, fee: string | null, estPx: string | null, slippagePct: string | null, legs: Array<PreviewLeg>, warnings: Array<string>, errors: Array<string>, tick: string, lot: string, };
+export type OrderPreview = { px: string | null, triggerPx: string | null, sz: string | null, notional: string | null, tp: string | null, sl: string | null, tpPnl: string | null, tpRoe: string | null, slPnl: string | null, slRoe: string | null, rewardRisk: string | null, margin: string | null, liqPx: string | null, fee: string | null, estPx: string | null, slippagePct: string | null, legs: Array<PreviewLeg>, warnings: Array<string>, errors: Array<string>, tick: string, lot: string, };

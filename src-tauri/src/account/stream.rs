@@ -39,6 +39,8 @@ fn attach_tpsl(positions: &mut [Position], orders: &[OpenOrder]) {
     for p in positions.iter_mut() {
         p.tp = None;
         p.sl = None;
+        p.tp_pnl = None;
+        p.sl_pnl = None;
         for o in orders.iter().filter(|o| o.coin == p.coin && o.is_trigger && o.reduce_only) {
             let closes = o.is_buy != p.is_long;
             if !closes {
@@ -50,6 +52,10 @@ fn attach_tpsl(positions: &mut [Position], orders: &[OpenOrder]) {
             } else if t.contains("stop") {
                 p.sl = o.trigger_px;
             }
+        }
+        if let Some(entry) = p.entry_px {
+            p.tp_pnl = p.tp.map(|x| crate::trading::preview::outcome(entry, x, p.szi, None).0);
+            p.sl_pnl = p.sl.map(|x| crate::trading::preview::outcome(entry, x, p.szi, None).0);
         }
     }
 }

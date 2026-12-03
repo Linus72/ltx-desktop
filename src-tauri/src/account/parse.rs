@@ -57,6 +57,8 @@ pub fn clearinghouse(dex: &str, v: &Value, uni: &UniverseService) -> (DexMargin,
             max_leverage: p.get("maxLeverage").and_then(|x| x.as_u64()).map(|x| x as u32),
             funding_since_open: p.get("cumFunding").and_then(|c| c.get("sinceOpen")).and_then(dec_opt),
             tp: None,
+            tp_pnl: None,
+            sl_pnl: None,
             sl: None,
             coin,
         });

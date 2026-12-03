@@ -107,6 +107,16 @@ pub struct OrderPreview {
     #[ts(type = "string | null")]
     pub sl: Option<Decimal>,
     #[ts(type = "string | null")]
+    pub tp_pnl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub tp_roe: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub sl_pnl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub sl_roe: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub reward_risk: Option<Decimal>,
+    #[ts(type = "string | null")]
     pub margin: Option<Decimal>,
     #[ts(type = "string | null")]
     pub liq_px: Option<Decimal>,
@@ -123,6 +133,26 @@ pub struct OrderPreview {
     pub tick: Decimal,
     #[ts(type = "string")]
     pub lot: Decimal,
+}
+
+#[derive(Debug, Clone, Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TpslPreview {
+    #[ts(type = "string | null")]
+    pub tp: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub sl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub tp_pnl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub tp_roe: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub sl_pnl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub sl_roe: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub reward_risk: Option<Decimal>,
+    pub errors: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

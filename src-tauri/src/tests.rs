@@ -98,6 +98,8 @@ fn position(long: bool, size: &str) -> Position {
         funding_since_open: None,
         tp: None,
         sl: None,
+        tp_pnl: None,
+        sl_pnl: None,
     }
 }
 
@@ -363,4 +365,17 @@ async fn live_arbitrum_rpc_read_only() {
     let gas = rpc.estimate_gas(bridge, &dep.to, &dep.data).await;
     println!("Arbitrum: baseFee {base} wei, prio {prio} wei, Bridge hält {} USDC, Gas-Schätzung {gas:?}", held / 1_000_000);
     assert!(held > 0);
+}
+
+#[test]
+fn tpsl_outcome_and_reward_risk() {
+    use crate::trading::preview::{outcome, reward_risk};
+    let (tp, tp_roe) = outcome(d("50000"), d("52000"), d("0.01"), Some(d("50")));
+    assert_eq!((tp, tp_roe), (d("20.00"), Some(d("40.00"))));
+    let (sl, _) = outcome(d("50000"), d("49000"), d("0.01"), None);
+    assert_eq!(sl, d("-10.00"));
+    let (short_tp, _) = outcome(d("50000"), d("48000"), d("-0.01"), None);
+    assert_eq!(short_tp, d("20.00"));
+    assert_eq!(reward_risk(Some(tp), Some(sl)), Some(d("2")));
+    assert_eq!(reward_risk(Some(tp), None), None);
 }

@@ -2,6 +2,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import type {
   AccountInfo,
   AccountSnapshot,
+  TpslPreview,
   ActiveAccount,
   HistoricOrder,
   OrderResult,
@@ -100,6 +101,7 @@ export const ipc = {
   reversePosition: (marketId: string) => invoke<OrderResult>("reverse_position", { marketId }),
   setPositionTpsl: (marketId: string, tp: string | null, sl: string | null) =>
     invoke<OrderResult>("set_position_tpsl", { marketId, tp, sl }),
+  previewTpsl: (marketId: string, tp: string | null, sl: string | null) => invoke<TpslPreview>("preview_tpsl", { marketId, tp, sl }),
   twapCancel: (marketId: string, twapId: number) => invoke<OrderResult>("twap_cancel", { marketId, twapId }),
   killSwitch: () => invoke<OrderResult>("kill_switch"),
   setDeadMan: (secs: number | null) => invoke<Settings>("set_dead_man", { secs }),

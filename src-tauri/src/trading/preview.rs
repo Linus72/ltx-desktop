@@ -38,6 +38,19 @@ pub fn slippage_px(m: &Market, reference: Decimal, is_buy: bool, pct: Decimal) -
     round_px(m, raw, mode)
 }
 
+pub fn outcome(entry: Decimal, exit: Decimal, szi: Decimal, margin: Option<Decimal>) -> (Decimal, Option<Decimal>) {
+    let pnl = ((exit - entry) * szi).round_dp(2);
+    let roe = margin.filter(|m| !m.is_zero()).map(|m| ((exit - entry) * szi / m * Decimal::ONE_HUNDRED).round_dp(2));
+    (pnl, roe)
+}
+
+pub fn reward_risk(tp_pnl: Option<Decimal>, sl_pnl: Option<Decimal>) -> Option<Decimal> {
+    match (tp_pnl, sl_pnl) {
+        (Some(t), Some(s)) if t > Decimal::ZERO && s < Decimal::ZERO => Some((t / -s).round_dp(2)),
+        _ => None,
+    }
+}
+
 pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
     let m = i.market;
     let mut p = OrderPreview { lot: lot(m), ..Default::default() };
@@ -193,6 +206,24 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
         if (is_buy && sl >= r) || (!is_buy && sl <= r) {
             p.errors.push(tr!("Stop-Loss liegt auf der falschen Seite des Preises"));
         }
+    }
+    if let (Some(s), Some(entry)) = (sz, fill_ref) {
+        let szi = if is_buy { s } else { -s };
+        if let Some(tp) = p.tp {
+            let (pnl, roe) = outcome(entry, tp, szi, p.margin);
+            if pnl > Decimal::ZERO {
+                p.tp_pnl = Some(pnl);
+                p.tp_roe = roe;
+            }
+        }
+        if let Some(sl) = p.sl {
+            let (pnl, roe) = outcome(entry, sl, szi, p.margin);
+            if pnl < Decimal::ZERO {
+                p.sl_pnl = Some(pnl);
+                p.sl_roe = roe;
+            }
+        }
+        p.reward_risk = reward_risk(p.tp_pnl, p.sl_pnl);
     }
     if p.errors.is_empty() {
         if let Some(limits) = i.limits {
