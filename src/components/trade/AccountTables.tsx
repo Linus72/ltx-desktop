@@ -8,6 +8,7 @@ import { useMarkets } from "../../stores/markets";
 import { Empty } from "../ui";
 import { act } from "../../lib/actions";
 import { t } from "../../lib/i18n";
+import { signed } from "./OrderHelp";
 
 export function Th({ children, right }: { children?: React.ReactNode; right?: boolean }) {
   return <th className={`h-row px-3 font-normal ${right ? "text-right" : "text-left"}`}>{children}</th>;
@@ -43,7 +44,50 @@ function useDisplay() {
   };
 }
 
-export function PositionsTable({ actions, rows: given }: { actions?: (p: Position) => React.ReactNode; rows?: Position[] }) {
+function TpslCell({ p, onEdit }: { p: Position; onEdit?: (p: Position) => void }) {
+  const empty = !p.tp && !p.sl;
+  const body = empty ? (
+    <span className="text-muted">{onEdit ? t("TP/SL setzen") : "– / –"}</span>
+  ) : (
+    <>
+      {p.tp ? (
+        <span>
+          {fmtNum(p.tp)} <span className="text-long">({signed(p.tpPnl)})</span>
+        </span>
+      ) : (
+        <span className="text-muted">–</span>
+      )}
+      <span className="text-muted"> / </span>
+      {p.sl ? (
+        <span>
+          {fmtNum(p.sl)} <span className={p.slPnl?.startsWith("-") ? "text-short" : "text-long"}>({signed(p.slPnl)})</span>
+        </span>
+      ) : (
+        <span className="text-muted">–</span>
+      )}
+    </>
+  );
+  if (!onEdit) return body;
+  return (
+    <button
+      onClick={() => onEdit(p)}
+      title={t("Take Profit und Stop Loss setzen oder ändern")}
+      className="rounded-control px-1 underline decoration-strong decoration-dotted underline-offset-2 hover:bg-hover hover:decoration-secondary"
+    >
+      {body}
+    </button>
+  );
+}
+
+export function PositionsTable({
+  actions,
+  onTpsl,
+  rows: given,
+}: {
+  actions?: (p: Position) => React.ReactNode;
+  onTpsl?: (p: Position) => void;
+  rows?: Position[];
+}) {
   const live = useAccount((s) => s.snap.positions);
   const rows = given ?? live;
   const ctxs = useMarkets((s) => s.ctxs);
@@ -62,7 +106,7 @@ export function PositionsTable({ actions, rows: given }: { actions?: (p: Positio
           <Th right>Margin</Th>
           <Th right>PnL (ROE)</Th>
           <Th right>Funding</Th>
-          <Th right>TP / SL</Th>
+          <Th right>{t("TP / SL (Gewinn/Verlust)")}</Th>
           {actions && <Th />}
         </>
       }
@@ -92,7 +136,7 @@ export function PositionsTable({ actions, rows: given }: { actions?: (p: Positio
             {fmtNum(p.fundingSinceOpen, 2)}
           </Td>
           <Td right>
-            {fmtNum(p.tp)} / {fmtNum(p.sl)}
+            <TpslCell p={p} onEdit={onTpsl} />
           </Td>
           {actions && <Td right>{actions(p)}</Td>}
         </tr>

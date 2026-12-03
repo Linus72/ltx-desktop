@@ -185,6 +185,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
                   kind={kind}
                   marketId={marketId}
                   positionActions={posActions.render}
+                  onTpsl={posActions.openTpsl}
                   orderActions={orderActions}
                   openOrdersHeader={<CancelAllButton marketId={marketId} />}
                 />

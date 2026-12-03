@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import type { OpenOrder, Position } from "../../bindings";
+import type { OpenOrder, Position, TpslPreview } from "../../bindings";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
 import { t } from "../../lib/i18n";
@@ -8,6 +8,7 @@ import { fmtNum } from "../../lib/format";
 import { useAccount } from "../../stores/account";
 import { useMarkets } from "../../stores/markets";
 import { Button, ConfirmButton, Dialog, NumberInput, Row } from "../ui";
+import { Labeled, Outcome } from "./OrderHelp";
 
 type Dlg = { kind: "limit" | "tpsl" | "margin" | "partial"; p: Position } | null;
 
@@ -19,40 +20,43 @@ export function usePositionActions() {
   const render = (p: Position) =>
     canTrade ? (
       <div className="flex justify-end gap-1">
-        <ConfirmButton
-          className={small}
-          variant="outline"
-          confirmLabel={t("Schließen?")}
-          onConfirm={() => void act(t("Position schließen"), () => ipc.closePosition(p.marketId, "100"))}
-        >
-          Market
-        </ConfirmButton>
-        <Button className={small} variant="outline" onClick={() => setDlg({ kind: "limit", p })}>
-          Limit
-        </Button>
-        <Button className={small} variant="outline" onClick={() => setDlg({ kind: "partial", p })}>
-          {t("Teil")}
-        </Button>
-        <Button className={small} variant="outline" onClick={() => setDlg({ kind: "tpsl", p })}>
+        <Button className={small} variant="outline" title={t("Take Profit und Stop Loss setzen oder ändern")} onClick={() => setDlg({ kind: "tpsl", p })}>
           TP/SL
         </Button>
-        <ConfirmButton
-          className={small}
-          variant="outline"
-          confirmLabel={t("Drehen?")}
-          onConfirm={() => void act(t("Position drehen"), () => ipc.reversePosition(p.marketId))}
-        >
-          Reverse
-        </ConfirmButton>
+        <Button className={small} variant="outline" title={t("Einen Teil der Position zum Marktpreis schließen")} onClick={() => setDlg({ kind: "partial", p })}>
+          {t("Teilweise")}
+        </Button>
+        <Button className={small} variant="outline" title={t("Position mit einer Limit-Order zu deinem Preis schließen")} onClick={() => setDlg({ kind: "limit", p })}>
+          {t("Limit-Close")}
+        </Button>
         {!p.isCross && (
-          <Button className={small} variant="outline" onClick={() => setDlg({ kind: "margin", p })}>
+          <Button className={small} variant="outline" title={t("Margin dieser isolierten Position hinzufügen oder entnehmen")} onClick={() => setDlg({ kind: "margin", p })}>
             Margin
           </Button>
         )}
+        <ConfirmButton
+          className={small}
+          variant="outline"
+          title={t("Position schließen und gleich groß in die Gegenrichtung eröffnen")}
+          confirmLabel={t("Drehen?")}
+          onConfirm={() => void act(t("Position drehen"), () => ipc.reversePosition(p.marketId))}
+        >
+          {t("Drehen")}
+        </ConfirmButton>
+        <ConfirmButton
+          className={small}
+          variant="outline"
+          title={t("Ganze Position sofort zum Marktpreis schließen")}
+          confirmLabel={t("Schließen?")}
+          onConfirm={() => void act(t("Position schließen"), () => ipc.closePosition(p.marketId, "100"))}
+        >
+          {t("Schließen")}
+        </ConfirmButton>
       </div>
     ) : null;
   const dialog = dlg && <PositionDialog dlg={dlg} onClose={() => setDlg(null)} />;
-  return { render, dialog };
+  const openTpsl = canTrade ? (p: Position) => setDlg({ kind: "tpsl", p }) : undefined;
+  return { render, dialog, openTpsl };
 }
 
 function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () => void }) {
@@ -95,22 +99,7 @@ function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () =
         </Button>
       </Dialog>
     );
-  if (dlg.kind === "tpsl")
-    return (
-      <Dialog title={`TP/SL · ${name}`} onClose={onClose}>
-        <Row label={t("Einstieg")} value={fmtNum(p.entryPx)} />
-        <Row label="Mark" value={fmtNum(mark)} />
-        <NumberInput label="Take Profit" value={tp} onChange={setTp} />
-        <NumberInput label="Stop Loss" value={sl} onChange={setSl} />
-        <p className="text-label text-muted">{t("Gilt für die gesamte Position. Leere Felder entfernen TP bzw. SL.")}</p>
-        <Button
-          variant="primary"
-          onClick={async () => done(await act("TP/SL", () => ipc.setPositionTpsl(p.marketId, tp || null, sl || null)))}
-        >
-          {t("Speichern")}
-        </Button>
-      </Dialog>
-    );
+  if (dlg.kind === "tpsl") return <TpslDialog p={p} name={name} base={market?.base ?? ""} mark={mark} tp={tp} sl={sl} setTp={setTp} setSl={setSl} onClose={onClose} />;
   return (
     <Dialog title={t("Isolierte Margin · {name}", { name })} onClose={onClose}>
       <Row label={t("Aktuelle Margin")} value={fmtNum(p.marginUsed, 2)} />
@@ -129,6 +118,86 @@ function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () =
           {t("Entnehmen")}
         </Button>
       </div>
+    </Dialog>
+  );
+}
+
+function TpslDialog({
+  p,
+  name,
+  base,
+  mark,
+  tp,
+  sl,
+  setTp,
+  setSl,
+  onClose,
+}: {
+  p: Position;
+  name: string;
+  base: string;
+  mark: string | null;
+  tp: string;
+  sl: string;
+  setTp: (v: string) => void;
+  setSl: (v: string) => void;
+  onClose: () => void;
+}) {
+  const [pv, setPv] = useState<TpslPreview | null>(null);
+  useEffect(() => {
+    const h = setTimeout(() => {
+      ipc
+        .previewTpsl(p.marketId, tp || null, sl || null)
+        .then(setPv)
+        .catch(() => setPv(null));
+    }, 120);
+    return () => clearTimeout(h);
+  }, [p.marketId, tp, sl]);
+  const errors = pv?.errors ?? [];
+  return (
+    <Dialog title={`TP/SL · ${name}`} onClose={onClose}>
+      <div className="flex flex-col gap-1 rounded-control bg-panel p-2">
+        <Row
+          label={t("Position")}
+          value={
+            <span className={p.isLong ? "text-long" : "text-short"}>
+              {p.isLong ? "Long" : "Short"} {fmtNum(p.size)} {base} · {p.leverage}x {p.isCross ? "Cross" : "Isolated"}
+            </span>
+          }
+        />
+        <Row label={t("Einstieg")} value={fmtNum(p.entryPx)} />
+        <Row label={t("Aktueller Preis")} value={fmtNum(mark)} />
+        <Row label={<Labeled k="liq" align="start">{t("Liq.-Preis")}</Labeled>} value={<span className="text-warning">{fmtNum(p.liqPx)}</span>} />
+      </div>
+      <div className="flex flex-col gap-1">
+        <NumberInput label="Take Profit" value={tp} onChange={setTp} rounded={pv?.tp} />
+        <Outcome label={t("Gewinn bei TP")} pnl={tp ? pv?.tpPnl : null} roe={pv?.tpRoe} />
+      </div>
+      <div className="flex flex-col gap-1">
+        <NumberInput label="Stop Loss" value={sl} onChange={setSl} rounded={pv?.sl} />
+        <Outcome label={t("Verlust bei SL")} pnl={sl ? pv?.slPnl : null} roe={pv?.slRoe} />
+      </div>
+      {pv?.rewardRisk && (
+        <Row className="text-label" label={<Labeled k="rr" align="start">{t("Chance zu Risiko")}</Labeled>} value={`1 : ${fmtNum(pv.rewardRisk, 2)}`} />
+      )}
+      {errors.map((e) => (
+        <p key={e} className="text-label text-warning">
+          {e}
+        </p>
+      ))}
+      <p className="text-label leading-4 text-muted">
+        {t("Gilt für die gesamte Position und liegt direkt bei Hyperliquid. Leere Felder entfernen TP bzw. SL. Beträge vor Gebühren, Prozent auf die Margin.")}
+      </p>
+      <Button
+        variant="primary"
+        disabled={errors.length > 0}
+        onClick={async () => {
+          const r = await act("TP/SL", () => ipc.setPositionTpsl(p.marketId, tp || null, sl || null));
+          if (r !== null) onClose();
+        }}
+      >
+        {t("Speichern")}
+      </Button>
     </Dialog>
   );
 }

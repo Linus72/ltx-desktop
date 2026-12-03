@@ -20,6 +20,7 @@ type Tab = "positions" | "open" | "history" | "fills" | "funding" | "balances" |
 export function BottomPanel({
   kind,
   positionActions,
+  onTpsl,
   orderActions,
   openOrdersHeader,
   marketId,
@@ -27,6 +28,7 @@ export function BottomPanel({
   kind: "perp" | "spot";
   marketId?: string;
   positionActions?: (p: Position) => ReactNode;
+  onTpsl?: (p: Position) => void;
   orderActions?: (o: OpenOrder) => ReactNode;
   openOrdersHeader?: ReactNode;
 }) {
@@ -82,7 +84,7 @@ export function BottomPanel({
           <ConnectPrompt />
         ) : (
           <>
-            {tab === "positions" && <PositionsTable actions={positionActions} rows={snap.positions} />}
+            {tab === "positions" && <PositionsTable actions={positionActions} onTpsl={onTpsl} rows={snap.positions} />}
             {tab === "open" && <OpenOrdersTable rows={orders} actions={orderActions} />}
             {tab === "history" && <OrderHistoryTable />}
             {tab === "fills" && (
