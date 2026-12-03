@@ -247,7 +247,6 @@
   "Verteilt die Größe auf mehrere Limit-Orders zwischen zwei Preisen. So steigst du gestaffelt ein statt alles zu einem Preis.": "Splits the size into several limit orders between two prices, so you scale in instead of entering at a single price.",
   "Führt die Größe in kleinen Stücken über die gewählte Zeit aus. Für große Orders, die den Preis nicht bewegen sollen.": "Executes the size in small pieces over the chosen time. For large orders that should not move the price.",
   "Gültigkeit der Limit-Order. GTC bleibt im Orderbuch, bis sie ausgeführt oder storniert wird. IOC wird sofort so weit wie möglich ausgeführt, der Rest verfällt. Post-only wird nie sofort ausgeführt, nur ins Orderbuch gestellt, und zahlt so immer die günstigere Maker-Gebühr.": "How long the limit order lives. GTC stays in the order book until it fills or is cancelled. IOC fills as much as possible right away and the rest expires. Post-only never fills right away, it only rests in the book and therefore always pays the lower maker fee.",
-  "Take Profit schließt die Position automatisch im Gewinn, Stop Loss begrenzt den Verlust. Beide liegen als Trigger-Orders direkt bei Hyperliquid und greifen auch, wenn LTX geschlossen ist.": "Take profit closes the position automatically in profit, stop loss limits the loss. Both sit as trigger orders directly on Hyperliquid and work even when LTX is closed.",
   "Die Order darf eine bestehende Position nur verkleinern oder schließen, nie vergrößern oder umdrehen.": "The order may only reduce or close an existing position, never increase or flip it.",
   "Gesamtgröße der Position in USD, also Menge mal Preis.": "Total size of the position in USD, i.e. amount times price.",
   "Der Teil deines Guthabens, der als Sicherheit für die Position gebunden wird: Wert geteilt durch Hebel.": "The part of your balance locked as collateral for the position: value divided by leverage.",
@@ -293,5 +292,18 @@
   "Ganze Position sofort zum Marktpreis schließen": "Close the whole position right away at market price",
   "Position": "Position",
   "Aktueller Preis": "Current price",
-  "Gilt für die gesamte Position und liegt direkt bei Hyperliquid. Leere Felder entfernen TP bzw. SL. Beträge vor Gebühren, Prozent auf die Margin.": "Applies to the whole position and sits directly on Hyperliquid. Empty fields remove TP or SL. Amounts before fees, percent on margin."
+  "Gilt für die gesamte Position und liegt direkt bei Hyperliquid. Leere Felder entfernen TP bzw. SL. Beträge vor Gebühren, Prozent auf die Margin.": "Applies to the whole position and sits directly on Hyperliquid. Empty fields remove TP or SL. Amounts before fees, percent on margin.",
+  "{n} TPs": "{n} TPs",
+  "Gewinn, wenn alle TPs greifen": "Profit if all TPs hit",
+  "Take Profit schließt die Position automatisch im Gewinn, Stop Loss begrenzt den Verlust. Beide liegen als Trigger-Orders direkt bei Hyperliquid und greifen auch, wenn LTX geschlossen ist. Mit „Weiterer TP“ teilst du die Position auf mehrere Take Profits auf.": "Take profit closes the position automatically in profit, stop loss limits the loss. Both sit as trigger orders directly on Hyperliquid and work even when LTX is closed. With “Add TP” you split the position across several take profits.",
+  "Mehrere TPs": "Multiple TPs",
+  "Mit „Weiterer TP“ verteilst du die Position auf bis zu fünf Take Profits. Jeder schließt seinen Anteil, zum Beispiel 50 % bei TP 1 und 50 % bei TP 2. So sicherst du früh einen Teil des Gewinns und lässt den Rest weiterlaufen. Der Stop-Loss gilt immer für die ganze verbleibende Position. Bei einer Limit-Order setzt LTX die TPs, sobald sie ausgeführt ist, dafür muss LTX bis dahin offen sein.": "With “Add TP” you split the position across up to five take profits. Each one closes its share, for example 50 % at TP 1 and 50 % at TP 2. That way you lock in part of the profit early and let the rest run. The stop loss always covers the whole remaining position. For a limit order, LTX sets the TPs once it is filled, so LTX has to stay open until then.",
+  "Bei einer Limit-Order setzt LTX die TPs, sobald sie ausgeführt ist. Bis dahin muss LTX geöffnet bleiben. Der Stop-Loss liegt sofort bei Hyperliquid.": "For a limit order, LTX sets the TPs once it is filled. LTX has to stay open until then. The stop loss is on Hyperliquid right away.",
+  "Liegt direkt bei Hyperliquid. Jeder TP schließt seinen Anteil der jetzigen Position, der Stop-Loss gilt für die ganze Position. Die TP-Größen sind fest und passen sich nicht an, wenn du die Position später änderst. Beträge vor Gebühren, Prozent auf die Margin.": "Sits directly on Hyperliquid. Each TP closes its share of the current position, the stop loss covers the whole position. TP sizes are fixed and do not adjust if you change the position later. Amounts before fees, percent of margin.",
+  "TP entfernen": "Remove TP",
+  "Mehrere TPs gehen nur bei Market- und Limit-Orders.": "Multiple TPs only work with market and limit orders.",
+  "Weiterer TP": "Add TP",
+  "{pct} % verteilt, Rest ohne TP": "{pct} % assigned, rest without TP",
+  "{pct} % verteilt": "{pct} % assigned",
+  "TP bei {px}": "TP at {px}"
 }

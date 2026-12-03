@@ -50,7 +50,11 @@ function TpslCell({ p, onEdit }: { p: Position; onEdit?: (p: Position) => void }
     <span className="text-muted">{onEdit ? t("TP/SL setzen") : "– / –"}</span>
   ) : (
     <>
-      {p.tp ? (
+      {p.tps.length > 1 ? (
+        <span title={p.tps.map((x) => `${fmtNum(x.px)} · ${fmtNum(x.pct)} % · ${signed(x.pnl)}`).join("\n")}>
+          {t("{n} TPs", { n: String(p.tps.length) })} <span className="text-long">({signed(p.tpPnl)})</span>
+        </span>
+      ) : p.tp ? (
         <span>
           {fmtNum(p.tp)} <span className="text-long">({signed(p.tpPnl)})</span>
         </span>

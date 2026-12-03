@@ -53,7 +53,7 @@ export function RiskSizeBlock({ marketId }: { marketId: string }) {
       sizePct: 0,
       tpsl: true,
       sl: stop,
-      tp: target,
+      tps: [{ px: target, pct: "100" }],
       ...(form.kind === "limit" && entry ? { px: entry } : {}),
     });
   }, [calc, stop, target, entry]);

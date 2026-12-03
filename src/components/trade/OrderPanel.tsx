@@ -18,6 +18,7 @@ import { Button, Checkbox, NumberInput, Row, Segmented } from "../ui";
 import { Slider } from "../Slider";
 import { buildDraft } from "./draft";
 import { RiskSizeBlock } from "../risk/RiskSizeBlock";
+import { TpLevelsEditor, TpLevelsList } from "./TpLevels";
 import { ChecklistGate, LockCard } from "../risk/RiskGuard";
 import { useRisk } from "../../stores/risk";
 
@@ -90,7 +91,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
     sizeRef.current?.focus();
   }, [pickedSize]);
 
-  const formKey = JSON.stringify([f.kind, f.tif, f.px, f.triggerPx, f.size, f.sizeUnit, f.sizePct, f.reduceOnly, f.tpsl, f.tp, f.sl, f.scaleStart, f.scaleEnd, f.scaleCount, f.scaleSkew, f.twapMinutes, f.twapRandomize]);
+  const formKey = JSON.stringify([f.kind, f.tif, f.px, f.triggerPx, f.size, f.sizeUnit, f.sizePct, f.reduceOnly, f.tpsl, f.tps, f.sl, f.scaleStart, f.scaleEnd, f.scaleCount, f.scaleSkew, f.twapMinutes, f.twapRandomize]);
   useEffect(() => {
     if (!marketId) return;
     const t = setTimeout(async () => {
@@ -105,6 +106,8 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
 
   const tpslPv = f.tpsl ? ([f.previews.buy, f.previews.sell].find((p) => p && (p.tpPnl != null || p.slPnl != null)) ?? null) : null;
   const tpslShort = tpslPv !== null && tpslPv === f.previews.sell;
+  const multiTp = f.tps.length > 1;
+  const multiAllowed = f.kind === "market" || f.kind === "limit";
   const pv: OrderPreview | null = tpslPv ?? f.previews.buy;
   const liq =
     mkind !== "perp" ? null : tpslPv ? (
@@ -262,13 +265,18 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
           />
           {f.tpsl && (
             <>
-              <div className="grid grid-cols-2 gap-2">
-                <NumberInput label="TP" value={f.tp} onChange={(v) => f.set({ tp: v })} rounded={pv?.tp} />
+              <div className={multiTp ? "flex flex-col gap-2" : "grid grid-cols-2 items-start gap-2"}>
+                <TpLevelsEditor rows={f.tps} onChange={(tps) => f.set({ tps })} rounded={pv?.tp} allowMulti={multiAllowed} />
                 <NumberInput label="SL" value={f.sl} onChange={(v) => f.set({ sl: v })} rounded={pv?.sl} />
               </div>
               {tpslPv ? (
                 <div className="flex flex-col gap-1 rounded-control bg-elevated p-2">
-                  <Outcome label={t("Gewinn bei TP")} pnl={tpslPv.tpPnl} roe={tpslPv.tpRoe} />
+                  {tpslPv.tpLevels.length > 0 && <TpLevelsList levels={tpslPv.tpLevels} />}
+                  <Outcome
+                    label={tpslPv.tpLevels.length > 0 ? t("Gewinn, wenn alle TPs greifen") : t("Gewinn bei TP")}
+                    pnl={tpslPv.tpPnl}
+                    roe={tpslPv.tpRoe}
+                  />
                   <Outcome label={t("Verlust bei SL")} pnl={tpslPv.slPnl} roe={tpslPv.slRoe} />
                   {tpslPv.rewardRisk && (
                     <Row
@@ -280,6 +288,11 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
                   <span className="text-label text-muted">
                     {tpslShort ? t("Für einen Short, vor Gebühren. Prozent auf die Margin.") : t("Für einen Long, vor Gebühren. Prozent auf die Margin.")}
                   </span>
+                  {multiTp && f.kind === "limit" && (
+                    <span className="text-label text-muted">
+                      {t("Bei einer Limit-Order setzt LTX die TPs, sobald sie ausgeführt ist. Bis dahin muss LTX geöffnet bleiben. Der Stop-Loss liegt sofort bei Hyperliquid.")}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <span className="text-label text-muted">

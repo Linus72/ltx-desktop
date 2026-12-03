@@ -1,5 +1,6 @@
 import type { OrderDraft, Side } from "../../bindings";
 import type { OrderForm } from "../../stores/orderForm";
+import { tpPayload } from "./TpLevels";
 
 const opt = (s: string) => (s.trim() === "" || s === "." ? null : s);
 
@@ -15,7 +16,8 @@ export function buildDraft(f: OrderForm, marketId: string, side: Side): OrderDra
     sizeUnit: f.sizeUnit,
     sizePct: f.sizePct > 0 ? String(f.sizePct) : null,
     reduceOnly: f.reduceOnly,
-    tp: f.tpsl ? opt(f.tp) : null,
+    tp: f.tpsl ? tpPayload(f.tps).tp : null,
+    tps: f.tpsl ? (tpPayload(f.tps).tps ?? undefined) : undefined,
     sl: f.tpsl ? opt(f.sl) : null,
     scale:
       f.kind === "scale" && opt(f.scaleStart) && opt(f.scaleEnd)

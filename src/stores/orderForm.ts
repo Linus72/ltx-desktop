@@ -1,6 +1,13 @@
 import { create } from "zustand";
 import type { OrderKind, OrderPreview, Side, SizeUnit, Tif } from "../bindings";
 
+export interface TpRow {
+  px: string;
+  pct: string;
+}
+
+export const SINGLE_TP: TpRow[] = [{ px: "", pct: "100" }];
+
 export interface OrderForm {
   kind: OrderKind;
   tif: Tif;
@@ -11,7 +18,7 @@ export interface OrderForm {
   sizePct: number;
   reduceOnly: boolean;
   tpsl: boolean;
-  tp: string;
+  tps: TpRow[];
   sl: string;
   scaleStart: string;
   scaleEnd: string;
@@ -38,7 +45,7 @@ const INITIAL: OrderForm = {
   sizePct: 0,
   reduceOnly: false,
   tpsl: false,
-  tp: "",
+  tps: SINGLE_TP,
   sl: "",
   scaleStart: "",
   scaleEnd: "",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import type { OpenOrder, Position, TpslPreview } from "../../bindings";
 import { ipc } from "../../lib/ipc";
@@ -9,6 +9,7 @@ import { useAccount } from "../../stores/account";
 import { useMarkets } from "../../stores/markets";
 import { Button, ConfirmButton, Dialog, NumberInput, Row } from "../ui";
 import { Labeled, Outcome } from "./OrderHelp";
+import { TpLevelsEditor, TpLevelsList, rowsFromPosition, tpPayload } from "./TpLevels";
 
 type Dlg = { kind: "limit" | "tpsl" | "margin" | "partial"; p: Position } | null;
 
@@ -65,8 +66,6 @@ function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () =
   const mark = useMarkets((s) => s.ctxs[p.marketId]?.markPx ?? p.markPx);
   const [px, setPx] = useState(mark ?? "");
   const [pct, setPct] = useState("50");
-  const [tp, setTp] = useState(p.tp ?? "");
-  const [sl, setSl] = useState(p.sl ?? "");
   const [usd, setUsd] = useState("");
   const name = market?.display ?? p.coin;
   const done = (r: unknown) => r !== null && onClose();
@@ -99,7 +98,7 @@ function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () =
         </Button>
       </Dialog>
     );
-  if (dlg.kind === "tpsl") return <TpslDialog p={p} name={name} base={market?.base ?? ""} mark={mark} tp={tp} sl={sl} setTp={setTp} setSl={setSl} onClose={onClose} />;
+  if (dlg.kind === "tpsl") return <TpslDialog p={p} name={name} base={market?.base ?? ""} mark={mark} onClose={onClose} />;
   return (
     <Dialog title={t("Isolierte Margin · {name}", { name })} onClose={onClose}>
       <Row label={t("Aktuelle Margin")} value={fmtNum(p.marginUsed, 2)} />
@@ -122,38 +121,22 @@ function PositionDialog({ dlg, onClose }: { dlg: NonNullable<Dlg>; onClose: () =
   );
 }
 
-function TpslDialog({
-  p,
-  name,
-  base,
-  mark,
-  tp,
-  sl,
-  setTp,
-  setSl,
-  onClose,
-}: {
-  p: Position;
-  name: string;
-  base: string;
-  mark: string | null;
-  tp: string;
-  sl: string;
-  setTp: (v: string) => void;
-  setSl: (v: string) => void;
-  onClose: () => void;
-}) {
+function TpslDialog({ p, name, base, mark, onClose }: { p: Position; name: string; base: string; mark: string | null; onClose: () => void }) {
+  const [rows, setRows] = useState(() => rowsFromPosition(p));
+  const [sl, setSl] = useState(p.sl ?? "");
   const [pv, setPv] = useState<TpslPreview | null>(null);
+  const { tp, tps } = useMemo(() => tpPayload(rows), [rows]);
   useEffect(() => {
     const h = setTimeout(() => {
       ipc
-        .previewTpsl(p.marketId, tp || null, sl || null)
+        .previewTpsl(p.marketId, tp, sl || null, tps)
         .then(setPv)
         .catch(() => setPv(null));
     }, 120);
     return () => clearTimeout(h);
-  }, [p.marketId, tp, sl]);
+  }, [p.marketId, tp, tps, sl]);
   const errors = pv?.errors ?? [];
+  const multi = rows.length > 1;
   return (
     <Dialog title={`TP/SL · ${name}`} onClose={onClose}>
       <div className="flex flex-col gap-1 rounded-control bg-panel p-2">
@@ -170,8 +153,14 @@ function TpslDialog({
         <Row label={<Labeled k="liq" align="start">{t("Liq.-Preis")}</Labeled>} value={<span className="text-warning">{fmtNum(p.liqPx)}</span>} />
       </div>
       <div className="flex flex-col gap-1">
-        <NumberInput label="Take Profit" value={tp} onChange={setTp} rounded={pv?.tp} />
-        <Outcome label={t("Gewinn bei TP")} pnl={tp ? pv?.tpPnl : null} roe={pv?.tpRoe} />
+        <TpLevelsEditor rows={rows} onChange={setRows} rounded={pv?.tp} />
+        {multi && pv && pv.tpLevels.length > 0 && (
+          <div className="flex flex-col gap-1 rounded-control bg-panel p-2">
+            <TpLevelsList levels={pv.tpLevels} />
+            <Outcome label={t("Gewinn, wenn alle TPs greifen")} pnl={pv.tpPnl} roe={pv.tpRoe} />
+          </div>
+        )}
+        {!multi && <Outcome label={t("Gewinn bei TP")} pnl={tp ? pv?.tpPnl : null} roe={pv?.tpRoe} />}
       </div>
       <div className="flex flex-col gap-1">
         <NumberInput label="Stop Loss" value={sl} onChange={setSl} rounded={pv?.sl} />
@@ -186,13 +175,15 @@ function TpslDialog({
         </p>
       ))}
       <p className="text-label leading-4 text-muted">
-        {t("Gilt für die gesamte Position und liegt direkt bei Hyperliquid. Leere Felder entfernen TP bzw. SL. Beträge vor Gebühren, Prozent auf die Margin.")}
+        {multi
+          ? t("Liegt direkt bei Hyperliquid. Jeder TP schließt seinen Anteil der jetzigen Position, der Stop-Loss gilt für die ganze Position. Die TP-Größen sind fest und passen sich nicht an, wenn du die Position später änderst. Beträge vor Gebühren, Prozent auf die Margin.")
+          : t("Gilt für die gesamte Position und liegt direkt bei Hyperliquid. Leere Felder entfernen TP bzw. SL. Beträge vor Gebühren, Prozent auf die Margin.")}
       </p>
       <Button
         variant="primary"
         disabled={errors.length > 0}
         onClick={async () => {
-          const r = await act("TP/SL", () => ipc.setPositionTpsl(p.marketId, tp || null, sl || null));
+          const r = await act("TP/SL", () => ipc.setPositionTpsl(p.marketId, tp, sl || null, tps));
           if (r !== null) onClose();
         }}
       >

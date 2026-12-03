@@ -48,7 +48,7 @@ export function helpText(key: HelpKey): string {
       );
     case "tpsl":
       return t(
-        "Take Profit schließt die Position automatisch im Gewinn, Stop Loss begrenzt den Verlust. Beide liegen als Trigger-Orders direkt bei Hyperliquid und greifen auch, wenn LTX geschlossen ist.",
+        "Take Profit schließt die Position automatisch im Gewinn, Stop Loss begrenzt den Verlust. Beide liegen als Trigger-Orders direkt bei Hyperliquid und greifen auch, wenn LTX geschlossen ist. Mit „Weiterer TP“ teilst du die Position auf mehrere Take Profits auf.",
       );
     case "reduceOnly":
       return t("Die Order darf eine bestehende Position nur verkleinern oder schließen, nie vergrößern oder umdrehen.");
@@ -198,6 +198,11 @@ export function OrderGuide({ onClose }: { onClose: () => void }) {
         </Section>
         <Section title={t("Absichern")}>
           <Term name="Take Profit / Stop Loss">{helpText("tpsl")}</Term>
+          <Term name={t("Mehrere TPs")}>
+            {t(
+              "Mit „Weiterer TP“ verteilst du die Position auf bis zu fünf Take Profits. Jeder schließt seinen Anteil, zum Beispiel 50 % bei TP 1 und 50 % bei TP 2. So sicherst du früh einen Teil des Gewinns und lässt den Rest weiterlaufen. Der Stop-Loss gilt immer für die ganze verbleibende Position. Bei einer Limit-Order setzt LTX die TPs, sobald sie ausgeführt ist, dafür muss LTX bis dahin offen sein.",
+            )}
+          </Term>
           <Term name="Reduce-only">{helpText("reduceOnly")}</Term>
           <Term name={t("Chance zu Risiko")}>{helpText("rr")}</Term>
           <Term name={t("Liquidation")}>{helpText("liq")}</Term>
