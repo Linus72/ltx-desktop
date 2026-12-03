@@ -2,6 +2,7 @@ import type { MarketEntry, OrderDraft, OrderPreview } from "../../bindings";
 import { fmtNum } from "../../lib/format";
 import { t } from "../../lib/i18n";
 import { Button, Dialog, Row } from "../ui";
+import { signedUsd } from "./OrderHelp";
 
 const KIND: Record<string, string> = {
   market: "Market",
@@ -48,6 +49,9 @@ export function ConfirmOrderDialog({
         {preview.fee && <Row label={t("Gebühr (max.)")} value={fmtNum(preview.fee, 4)} />}
         {preview.tp && <Row label="Take Profit" value={fmtNum(preview.tp)} />}
         {preview.sl && <Row label="Stop Loss" value={fmtNum(preview.sl)} />}
+        {preview.tpPnl && <Row label={t("Gewinn bei TP")} value={<span className="text-long">{signedUsd(preview.tpPnl)}</span>} />}
+        {preview.slPnl && <Row label={t("Verlust bei SL")} value={<span className="text-short">{signedUsd(preview.slPnl)}</span>} />}
+        {preview.rewardRisk && <Row label={t("Chance zu Risiko")} value={`1 : ${fmtNum(preview.rewardRisk, 2)}`} />}
         {preview.legs.length > 0 && <Row label={t("Einzelorders")} value={preview.legs.length} />}
       </div>
       {preview.warnings.map((w) => (

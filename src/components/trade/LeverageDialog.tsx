@@ -33,6 +33,11 @@ export function LeverageDialog({
           { id: "isolated", label: "Isolated" },
         ]}
       />
+      <p className="text-label leading-4 text-muted">
+        {isCross
+          ? t("Cross: Alle Cross-Positionen teilen sich dein freies Guthaben als Sicherheit. Das fängt Schwankungen besser ab, im schlimmsten Fall steht aber das ganze Guthaben auf dem Spiel.")
+          : t("Isolated: Diese Position bekommt ihre eigene, feste Margin. Wird sie liquidiert, verlierst du höchstens diese Margin, der Rest deines Guthabens bleibt unberührt.")}
+      </p>
       {market.marginRule === "strictIsolated" && (
         <p className="text-label text-warning">{t("Nur isoliert, Margin kann nicht entnommen werden.")}</p>
       )}
@@ -50,6 +55,12 @@ export function LeverageDialog({
         format={(v) => `${v}x`}
         label={t("Hebel")}
       />
+      <p className="text-label leading-4 text-muted">
+        {t("Bei {lev}x bewegen 100 USD Margin eine Position von {value} USD. Gewinne und Verluste wachsen mit, und der Liquidationspreis rückt näher an den Einstieg.", {
+          lev,
+          value: (100 * lev).toLocaleString(locale()),
+        })}
+      </p>
       <p className="text-label text-muted">
         {t("Markt-Maximum {max}x, eigenes Risikolimit {cap}x.", { max: market.maxLeverage ?? "–", cap: riskCap })}
         {tiers.length > 1 && ` ${t("Bei großen Positionen sinkt der erlaubte Hebel:")}`}

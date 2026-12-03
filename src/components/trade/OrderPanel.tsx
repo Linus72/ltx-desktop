@@ -11,6 +11,7 @@ import { LeverageDialog } from "./LeverageDialog";
 import { ConfirmOrderDialog } from "./ConfirmOrderDialog";
 import { fmtNum } from "../../lib/format";
 import { useMarkets } from "../../stores/markets";
+import { GuideButton, InfoTip, Labeled, Outcome, helpText } from "./OrderHelp";
 import { useTrade } from "../../stores/trade";
 import { useOrderForm } from "../../stores/orderForm";
 import { Button, Checkbox, NumberInput, Row, Segmented } from "../ui";
@@ -102,12 +103,31 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
     return () => clearTimeout(t);
   }, [formKey, marketId]);
 
-  const pv: OrderPreview | null = f.previews.buy;
+  const tpslPv = f.tpsl ? ([f.previews.buy, f.previews.sell].find((p) => p && (p.tpPnl != null || p.slPnl != null)) ?? null) : null;
+  const tpslShort = tpslPv !== null && tpslPv === f.previews.sell;
+  const pv: OrderPreview | null = tpslPv ?? f.previews.buy;
+  const liq =
+    mkind !== "perp" ? null : tpslPv ? (
+      fmtNum(tpslPv.liqPx)
+    ) : !f.previews.buy?.liqPx && !f.previews.sell?.liqPx ? (
+      "–"
+    ) : (
+      <>
+        <span className="text-long">{fmtNum(f.previews.buy?.liqPx)}</span>
+        <span className="text-muted"> / </span>
+        <span className="text-short">{fmtNum(f.previews.sell?.liqPx)}</span>
+      </>
+    );
   const unitLabel = f.sizeUnit === "base" ? (market?.base ?? "") : mkind === "spot" ? (market?.quote ?? "") : "USD";
 
   return (
     <div className="@container flex flex-col gap-3 p-3">
       {mkind === "perp" && (
+        <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between text-label text-muted">
+          <Labeled k="marginMode" align="start">{t("Margin-Modus")}</Labeled>
+          <Labeled k="leverage">{t("Hebel")}</Labeled>
+        </div>
         <div className="flex gap-2">
           <Segmented
             className="flex-1"
@@ -130,6 +150,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
           >
             {leverage}x
           </Button>
+        </div>
         </div>
       )}
       <div className="flex justify-between gap-2 text-data hairline-b @min-[330px]:justify-start @min-[330px]:gap-3" role="tablist">
@@ -155,7 +176,10 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
             {tab === id && <span className="absolute inset-x-0 -bottom-px h-px bg-accent" />}
           </button>
         ))}
+        <span className="ml-auto" />
+        <GuideButton />
       </div>
+      <p className="-mt-1 text-label leading-4 text-muted">{helpText(tab)}</p>
       {hasTrigger && (
         <select
           aria-label={t("Trigger-Typ")}
@@ -219,52 +243,90 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
         }
       />
       <Slider value={f.sizePct} onChange={(v) => f.set({ sizePct: v })} label={t("Anteil am verfügbaren Guthaben")} />
-      {mkind === "perp" && (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <Checkbox checked={f.tpsl} onChange={(v) => f.set({ tpsl: v })} label="TP/SL" />
-            <Checkbox checked={f.reduceOnly} onChange={(v) => f.set({ reduceOnly: v })} label="Reduce-only" />
-          </div>
-          {f.tpsl && (
-            <div className="grid grid-cols-2 gap-2">
-              <NumberInput label="TP" value={f.tp} onChange={(v) => f.set({ tp: v })} rounded={pv?.tp} />
-              <NumberInput label="SL" value={f.sl} onChange={(v) => f.set({ sl: v })} rounded={pv?.sl} />
-            </div>
-          )}
-        </div>
-      )}
-      {mkind === "perp" && <RiskSizeBlock marketId={marketId} />}
-      {f.kind === "limit" && (
-        <Segmented
-          value={f.tif}
-          onChange={(v) => f.set({ tif: v })}
-          options={[
-            { id: "Gtc", label: "GTC" },
-            { id: "Ioc", label: "IOC" },
-            { id: "Alo", label: "Post-only" },
-          ]}
-        />
-      )}
-      <div className="flex flex-col gap-1 rounded-control bg-elevated p-2">
-        <Row label={t("Wert")} value={pv?.notional ? `${fmtNum(pv.notional)} ${mkind === "spot" ? market?.quote : "USD"}` : "–"} />
-        {f.kind === "market" && <Row label={t("Ø Preis (geschätzt)")} value={fmtNum(pv?.estPx)} />}
-        {f.kind === "market" && <Row label={t("Slippage (geschätzt)")} value={pv?.slippagePct ? `${pv.slippagePct}%` : "–"} />}
-        {mkind === "perp" && <Row label="Margin" value={fmtNum(pv?.margin, 2)} />}
-        {mkind === "perp" && <Row label={t("Liq.-Preis (geschätzt)")} value={fmtNum(pv?.liqPx)} />}
-        <Row label={t("Gebühr (max.)")} value={fmtNum(pv?.fee, 4)} />
-        {pv?.legs.length ? <Row label="Orders" value={pv.legs.length} /> : null}
-      </div>
-      <Checkbox
-        checked={oneClick}
-        onChange={(v) => void saveSettings({ oneClick: v })}
-        label={<span title={t("Orders ohne Bestätigungsdialog senden")}>{t("One-Click-Modus")}</span>}
-      />
       {asset && (
-        <div className="flex justify-between text-label text-muted tnum">
+        <div className="-mt-1 flex justify-between text-label text-muted tnum">
           <span>{t("Max. Kauf {size}", { size: fmtNum(asset.maxTradeSzs[0]) })}</span>
           <span>{t("Max. Verkauf {size}", { size: fmtNum(asset.maxTradeSzs[1]) })}</span>
         </div>
       )}
+      {mkind === "perp" && (
+        <div className="flex flex-col gap-2 rounded-control border border-hairline p-2">
+          <Checkbox
+            checked={f.tpsl}
+            onChange={(v) => f.set({ tpsl: v })}
+            label={
+              <Labeled k="tpsl" align="start">
+                <span className="text-data font-medium text-primary">Take Profit / Stop Loss</span>
+              </Labeled>
+            }
+          />
+          {f.tpsl && (
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <NumberInput label="TP" value={f.tp} onChange={(v) => f.set({ tp: v })} rounded={pv?.tp} />
+                <NumberInput label="SL" value={f.sl} onChange={(v) => f.set({ sl: v })} rounded={pv?.sl} />
+              </div>
+              {tpslPv ? (
+                <div className="flex flex-col gap-1 rounded-control bg-elevated p-2">
+                  <Outcome label={t("Gewinn bei TP")} pnl={tpslPv.tpPnl} roe={tpslPv.tpRoe} />
+                  <Outcome label={t("Verlust bei SL")} pnl={tpslPv.slPnl} roe={tpslPv.slRoe} />
+                  {tpslPv.rewardRisk && (
+                    <Row
+                      className="text-label"
+                      label={<Labeled k="rr" align="start">{t("Chance zu Risiko")}</Labeled>}
+                      value={`1 : ${fmtNum(tpslPv.rewardRisk, 2)}`}
+                    />
+                  )}
+                  <span className="text-label text-muted">
+                    {tpslShort ? t("Für einen Short, vor Gebühren. Prozent auf die Margin.") : t("Für einen Long, vor Gebühren. Prozent auf die Margin.")}
+                  </span>
+                </div>
+              ) : (
+                <span className="text-label text-muted">
+                  {t("TP über dem Preis und SL darunter ergibt einen Long, umgekehrt einen Short. Gewinn und Verlust erscheinen hier, sobald eine Größe gesetzt ist.")}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {mkind === "perp" && <RiskSizeBlock marketId={marketId} />}
+      {mkind === "perp" && (
+        <Checkbox
+          checked={f.reduceOnly}
+          onChange={(v) => f.set({ reduceOnly: v })}
+          label={<Labeled k="reduceOnly" align="start">Reduce-only</Labeled>}
+        />
+      )}
+      {f.kind === "limit" && (
+        <div className="flex items-center gap-2">
+          <span className="shrink-0 text-label text-muted">
+            <Labeled k="tif" align="start">{t("Gültigkeit")}</Labeled>
+          </span>
+          <Segmented
+            className="flex-1"
+            value={f.tif}
+            onChange={(v) => f.set({ tif: v })}
+            options={[
+              { id: "Gtc", label: "GTC" },
+              { id: "Ioc", label: "IOC" },
+              { id: "Alo", label: "Post-only" },
+            ]}
+          />
+        </div>
+      )}
+      <div className="flex flex-col gap-1 rounded-control bg-elevated p-2">
+        <Row
+          label={<Labeled k="value" align="start">{t("Wert")}</Labeled>}
+          value={pv?.notional ? `${fmtNum(pv.notional)} ${mkind === "spot" ? market?.quote : "USD"}` : "–"}
+        />
+        {f.kind === "market" && <Row label={t("Ø Preis (geschätzt)")} value={fmtNum(pv?.estPx)} />}
+        {f.kind === "market" && <Row label={t("Slippage (geschätzt)")} value={pv?.slippagePct ? `${pv.slippagePct}%` : "–"} />}
+        {mkind === "perp" && <Row label={<Labeled k="margin" align="start">Margin</Labeled>} value={fmtNum(pv?.margin, 2)} />}
+        {mkind === "perp" && <Row label={<Labeled k="liq" align="start">{t("Liq.-Preis (geschätzt)")}</Labeled>} value={liq} />}
+        <Row label={<Labeled k="fee" align="start">{t("Gebühr (max.)")}</Labeled>} value={fmtNum(pv?.fee, 4)} />
+        {pv?.legs.length ? <Row label="Orders" value={pv.legs.length} /> : null}
+      </div>
       {(pv?.errors.length ?? 0) > 0 && (f.size !== "" || f.sizePct > 0) && (
         <div className="text-label text-warning">{pv!.errors[0]}</div>
       )}
@@ -304,6 +366,10 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
         </Button>
       </div>
       )}
+      <div className="flex items-center justify-between">
+        <Checkbox checked={oneClick} onChange={(v) => void saveSettings({ oneClick: v })} label={t("One-Click-Modus")} />
+        <InfoTip k="oneClick" />
+      </div>
       {levOpen && market && <LeverageDialog market={market} current={leverage} cross={cross} onClose={() => setLevOpen(false)} />}
       {confirm && market && (
         <ConfirmOrderDialog
