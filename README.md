@@ -7,8 +7,12 @@
 
 ### Local Trading Exchange
 
-**Local-first trading terminal for Hyperliquid.**<br>
-Native macOS app with a Rust core. Non-custodial, no server.
+**The local-first trading terminal for Hyperliquid.**<br>
+A native macOS app with a Rust core. Non-custodial. No server, no account, no telemetry.
+
+<br>
+
+[![Download for macOS](https://img.shields.io/badge/Download_for_macOS-C8FF2E?style=for-the-badge&logo=apple&logoColor=111)](../../releases/latest)
 
 [![Platform](https://img.shields.io/badge/macOS-12%2B-111?logo=apple&logoColor=white)](#install)
 [![Rust core](https://img.shields.io/badge/core-Rust-B7410E?logo=rust&logoColor=white)](#architecture)
@@ -16,7 +20,7 @@ Native macOS app with a Rust core. Non-custodial, no server.
 [![License](https://img.shields.io/badge/license-Apache--2.0-C8FF2E)](LICENSE)
 [![Status](https://img.shields.io/badge/status-beta-orange)](#status)
 
-[Install](#install) · [Features](#features) · [Security](#security-model) · [Architecture](#architecture) · [Build from source](#build-from-source) · [FAQ](#faq)
+[Install](#install) · [What's new](#whats-new-in-10) · [Features](#features) · [Privacy](#privacy) · [Security](#security-model) · [Architecture](#architecture) · [Build](#build-from-source) · [FAQ](#faq)
 
 </div>
 
@@ -25,7 +29,38 @@ Native macOS app with a Rust core. Non-custodial, no server.
 
 <br>
 
-![LTX trading screen: chart, order book, trades, order panel with risk sizing and the risk guard](.github/assets/trade.png)
+![LTX trading screen: chart, order book, trades and the order panel with three take profits and their expected profit](.github/assets/trade.png)
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <b>Straight to the exchange</b><br>
+      <sub>LTX talks directly to the Hyperliquid API. No LTX server in between, no account, no fee on top.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <b>Keys never touch the UI</b><br>
+      <sub>Signing happens in the Rust core. Keys live in the macOS Keychain or on your Ledger, nowhere else.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <b>About 53 µs per order</b><br>
+      <sub>Preview, risk check and signature in the core, sent over the already open WebSocket.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <b>Up to five take profits</b><br>
+      <sub>Each target closes its own share of the position. You see size and profit of every target before you send.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <b>Discipline built in</b><br>
+      <sub>Optional risk engine before every signature: fixed risk, daily loss limit, loss-streak pause, tilt detection.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <b>A journal that writes itself</b><br>
+      <sub>Every trade captured from your fills, in USD and in R, with chart snapshots and analytics.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Why LTX
 
@@ -33,17 +68,38 @@ Most trading front ends are websites. Your keys live in a browser extension, eve
 
 - **Your Mac is the exchange terminal.** LTX talks directly to the Hyperliquid API. There is no LTX server, no account, no telemetry and no fee on top of the exchange.
 - **Keys never touch the UI.** Signing happens in a Rust process. Keys live in the macOS Keychain and nowhere else: not in the web view, not in logs, not in the database.
-- **Discipline is built in.** A risk engine checks every order *before* it is signed: position size from fixed risk, mandatory stop-loss, daily loss limit, loss-streak pause and tilt detection. A trading journal records every trade automatically, in USD and in R.
-- **Built for speed.** The order path (preview, risk check and signature) takes about **53 µs** in the core. Orders go out over the already open WebSocket, and market data reaches the screen at 60 fps.
+- **You decide what leaves your Mac.** Besides Hyperliquid, every connection is listed on the first start and can be switched off. See [Privacy](#privacy).
+- **Built for speed.** The order path (preview, risk check and signature) takes about **53 µs** in the core, and market data reaches the screen at 60 fps.
+
+## What's new in 1.0
+
+- **Multiple take profits.** Up to five targets per order or position, each closing a share you choose (for example 30 %, 20 % and 50 %). Market orders get their targets right after the fill, limit orders once they are filled.
+- **Profit and loss before you trade.** The order panel, the confirmation and the position dialog show what you win at each take profit and what you lose at the stop, in USDC and in percent of your margin.
+- **Edit TP/SL on open positions**, with a preview before you save.
+- **An order panel that explains itself.** Short help for every order type and option, plus a guide to the most important terms.
+- **A start screen that asks first.** A short risk notice, then a list of every connection besides Hyperliquid with a switch for each.
+- **Risk rules are opt-in.** All rules start switched off. Turn on the ones you want.
+
+<table>
+  <tr>
+    <td width="50%"><img src=".github/assets/order-tps.png" alt="Order panel with three take profits, their shares and expected profit"></td>
+    <td width="50%"><img src=".github/assets/connections.png" alt="First start: choose which connections besides Hyperliquid LTX may use"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Three take profits with share and profit</sub></td>
+    <td align="center"><sub>First start: you choose the connections</sub></td>
+  </tr>
+</table>
 
 ## Features
 
 ### Trading
 - **Order types:** Limit (GTC, IOC, post-only), Market with slippage cap, Stop and Take-Profit (market or limit), Scale orders, TWAP
-- **TP/SL attached to the entry** and placed on the exchange, reduce-only, one-click mode or confirmation dialog
-- **Position tools:** modify, cancel, cancel all, close (full or partial), reverse, position TP/SL with up to five partial take profits, leverage and cross/isolated margin
+- **TP/SL attached to the entry** and placed on the exchange, with up to five partial take profits and the expected profit or loss for each level
+- **Position tools:** modify, cancel, cancel all, close (full or partial), reverse, edit TP/SL with a preview, leverage and cross/isolated margin
 - **Kill switch** (cancel everything and flatten) and **dead-man switch** (scheduled cancel on disconnect)
 - **Every market Hyperliquid lists:** all perps across all perp DEXs (including HIP-3 markets such as stocks, indices and commodities), all spot pairs and HIP-4 outcomes (read-only). New listings appear within seconds.
+- **Help where you need it:** every order type and option has a short explanation, and a built-in guide walks you through your first trade
 - **Live latency readout** for each order: core time, exchange round trip and transport
 
 ### Market data
@@ -53,7 +109,7 @@ Most trading front ends are websites. Your keys live in a browser extension, eve
 - Markets overview with gainers, losers, new listings, categories, favorites and a command palette (⌘K)
 
 ### Risk engine
-Enforced in the Rust core before any signature. The UI only displays state.
+Enforced in the Rust core before any signature. The UI only displays state. Every rule is optional and starts switched off.
 
 | Rule | What it does |
 |---|---|
@@ -67,7 +123,7 @@ Enforced in the Rust core before any signature. The UI only displays state.
 | Tilt detection | Flags a bigger position right after a loss, re-entry within 60 s of a stop, or a stop moved further away. Can pause trading as well. |
 | Pre-trade checklist | Your own checklist. The order buttons unlock only after you tick it, and it resets after every trade. |
 
-**Change lock:** tightening a rule takes effect immediately, while loosening one waits until the next trading day (timestamped in SQLite). There is no unlock button.
+**Change lock (optional):** tightening a rule takes effect immediately, while loosening one waits until the next trading day (timestamped in SQLite).
 
 ### Trading journal
 - Every perp trade is captured automatically from your fills: market, side, size, entry and exit, result in **USD and R**, fees, funding, duration, max adverse and favorable excursion, exit reason, setup tag and notes
@@ -84,7 +140,7 @@ Enforced in the Rust core before any signature. The UI only displays state.
 | **API wallet** | Import an API wallet created on Hyperliquid. The key goes from the clipboard straight into the Keychain. | ✓ | – |
 | **Watch-only** | Follow any address | – | – |
 
-Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HYPE staking.
+A guided setup under *Settings → Wallets & accounts* compares the options and walks you through each one step by step. Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HYPE staking.
 
 ### Make it yours
 - Five themes (LTX, Night, Graphite, OLED, Light), any accent color (it recolors the logo and the Dock icon too), compact or comfortable density, and red-up/green-down if that is your convention
@@ -95,33 +151,48 @@ Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HY
 
 <table>
   <tr>
-    <td><img src=".github/assets/markets.png" alt="Markets overview"></td>
-    <td><img src=".github/assets/rules.png" alt="Risk rules"></td>
-    <td><img src=".github/assets/design.png" alt="Themes and accent color"></td>
+    <td width="33%"><img src=".github/assets/guide.png" alt="Built-in guide that explains order types, margin modes and TP/SL"></td>
+    <td width="33%"><img src=".github/assets/wallets.png" alt="Guided wallet setup"></td>
+    <td width="33%"><img src=".github/assets/design.png" alt="Themes and accent color"></td>
   </tr>
   <tr>
-    <td align="center"><sub>All markets, live</sub></td>
-    <td align="center"><sub>Risk rules with change lock</sub></td>
+    <td align="center"><sub>A guide to every order type</sub></td>
+    <td align="center"><sub>Guided wallet setup</sub></td>
     <td align="center"><sub>Themes and accent colors</sub></td>
   </tr>
 </table>
 
 ## Install
 
-1. Download `LTX_<version>_universal.dmg` from [Releases](../../releases). It runs natively on Apple Silicon and Intel, macOS 12 or later.
+1. Download `LTX_<version>_universal.dmg` from the [latest release](../../releases/latest). It runs natively on Apple Silicon and Intel, macOS 12 or later.
 2. Open the DMG and drag **LTX** into **Applications**.
 3. Launch LTX. Builds are signed with an Apple Developer ID and notarized by Apple, so macOS opens them without warnings.
 
-In the onboarding you choose **Testnet** (practice money) or **Mainnet** (real money). Mainnet only activates after an explicit confirmation and can be locked again with one click (see [Security model](#security-model)).
+On the first start LTX shows a short risk notice and lets you choose which connections besides Hyperliquid it may use. In the onboarding you then pick **Testnet** (practice money) or **Mainnet** (real money). Mainnet only activates after an explicit confirmation and can be locked again with one click (see [Security model](#security-model)).
 
 ### Updates
-LTX keeps itself up to date. At launch and every six hours it checks [Releases](../../releases) for a newer version, verifies the update against the signing key built into the app, installs it in the background and shows **Restart** in the status bar. Nothing restarts on its own, and open orders and positions stay on the exchange. You can turn automatic updates off or check manually under *Settings → About LTX*.
+LTX can keep itself up to date. Shortly after launch and every six hours it checks [Releases](../../releases) for a newer version, verifies the update against the signing key built into the app, installs it in the background and shows **Restart** in the status bar. Nothing restarts on its own, and open orders and positions stay on the exchange. You can turn automatic updates off on the first start or later under *Settings → About LTX*, and check manually there.
 
 ### First steps
 1. Follow the onboarding: pick a theme, a layout and the network, then connect a wallet.
 2. Fund the account. Hyperliquid requires at least **5 USDC** per deposit; anything less is lost.
-3. Set your risk rules under *Settings → Risk rules*. Turning rules on is instant.
+3. Turn on the risk rules you want under *Settings → Risk rules*. Turning rules on is instant.
 4. New to LTX? Trade on Testnet first. You can switch networks any time under *Settings → Network*.
+
+## Privacy
+
+LTX has no server of its own and collects nothing. These are all the places it can connect to:
+
+| Host | What for | When | Your choice |
+|---|---|---|---|
+| `api.hyperliquid.xyz`, `api.hyperliquid-testnet.xyz` | Prices, account data and orders | While LTX runs | Required |
+| GitHub (`github.com` and its download host) | Signed updates | Shortly after launch and every six hours | Switch off on the first start or in *Settings → About LTX* |
+| Cloudflare DNS (`1.1.1.1`, `1.0.0.1`) | DNS over HTTPS, for networks that block Hyperliquid | Only when turned on and the normal DNS fails | Off by default |
+| WalletConnect relay | Pairing and signing with a WalletConnect wallet | Only when you use WalletConnect | Not used otherwise |
+| Arbitrum RPCs (`arb1.arbitrum.io`, `sepolia-rollup.arbitrum.io`) | Ledger deposits through the Arbitrum bridge | Only when you deposit with a Ledger | Not used otherwise |
+| `127.0.0.1` | Local page for the Phantom extension | Only while you connect Phantom | Stays on your Mac |
+
+The web view runs under a strict Content Security Policy, so the UI itself cannot reach anything else.
 
 ## Security model
 
@@ -130,7 +201,7 @@ LTX keeps itself up to date. At launch and every six hours it checks [Releases](
 - **Signatures are verified before sending.** Every wallet or Ledger signature is checked against the digest the core computed itself.
 - **A risk check before every signature,** with no exceptions for one-click or hotkeys.
 - **Exact decimals.** Prices and sizes use `rust_decimal`, never floating point. They cross the UI boundary as strings.
-- **A short network allowlist.** The core only talks to `api.hyperliquid.xyz` and `api.hyperliquid-testnet.xyz` (HTTPS and WSS). Optional extras: the WalletConnect relay when that mode is used, the official Arbitrum RPCs `arb1.arbitrum.io` and `sepolia-rollup.arbitrum.io` for Ledger deposits, `127.0.0.1` for the Phantom bridge, and GitHub Releases (`github.com` and its download host) for signed updates, which you can switch off. The web view runs under a strict Content Security Policy.
+- **A short network allowlist.** The core only talks to the hosts listed under [Privacy](#privacy).
 - **Mainnet only on purpose.** LTX starts on Testnet. Mainnet takes an explicit confirmation, in the onboarding or under *Settings → Network*, and locking it again switches back immediately.
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md).
@@ -230,7 +301,7 @@ src-tauri/src/
 
 ## Status
 
-LTX is **beta** software. Signing is verified against the official Hyperliquid SDK test vectors, and the risk engine and journal are covered by unit tests. The full order lifecycle with real funds has seen limited real-world use so far. Start on Testnet, then go small.
+LTX is **beta** software. Signing is verified against the official Hyperliquid SDK test vectors, and the risk engine, the take-profit split and the journal are covered by unit tests. The full order lifecycle with real funds has seen limited real-world use so far. Start on Testnet, then go small.
 
 Planned: more languages, more indicators, and Windows and Linux builds (Tauri supports both).
 
@@ -244,6 +315,12 @@ No. There are no builder fees and no hidden spreads. You pay Hyperliquid's norma
 
 **Can LTX move my funds?**
 The agent key can place and cancel orders, but it cannot withdraw. Withdrawals and transfers always need your main wallet's signature.
+
+**Do partial take profits on limit orders need LTX to stay open?**
+Yes. LTX places the extra targets itself once the limit order is filled, so keep it running until then. Market orders get all targets right away, and a single take profit is attached on the exchange as usual.
+
+**Does LTX send any data about me?**
+No. There is no telemetry and no LTX server. The only connections are the ones listed under [Privacy](#privacy), and all except Hyperliquid can be switched off or are only used when you start them.
 
 **Why macOS only?**
 The focus so far is a polished native Mac app. The core is portable, so contributions for other platforms are welcome.
