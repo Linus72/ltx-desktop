@@ -12,7 +12,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-40 ${checked ? "bg-accent" : "bg-strong"}`}
     >
       <span
-        className={`absolute top-0.5 size-4 rounded-full shadow-sm transition-transform ${checked ? "translate-x-[18px] bg-accent-on" : "translate-x-0.5 bg-secondary"}`}
+        className={`absolute left-0 top-0.5 size-4 rounded-full shadow-sm transition-transform ${checked ? "translate-x-[18px] bg-accent-on" : "translate-x-0.5 bg-secondary"}`}
       />
     </button>
   );
