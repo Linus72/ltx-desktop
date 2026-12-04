@@ -21,6 +21,8 @@ BUNDLE="src-tauri/target/universal-apple-darwin/release/bundle"
 OUT="src-tauri/target/release-assets/$TAG"
 DMG="LTX_${VERSION}_universal.dmg"
 TAR="LTX_${VERSION}_universal.app.tar.gz"
+CARGO_DIR="${CARGO_HOME:-$HOME/.cargo}"
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build --remap-path-prefix=$CARGO_DIR=/cargo --remap-path-prefix=$PWD=/ltx"
 
 pnpm tauri build --target universal-apple-darwin
 
