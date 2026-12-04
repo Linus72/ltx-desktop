@@ -18,7 +18,7 @@ const STEPS: TourStep[] = [
   { target: "chart", title: "Chart-Trading", body: "Intervalle, Indikatoren und Zeichenwerkzeuge. ⌥-Klick übernimmt einen Preis ins Order-Panel, Orderlinien lassen sich mit der Maus verschieben." },
   { target: "book", title: "Orderbuch und Trades", body: "Tiefe mit Gruppierung und Spread, dazu das Tape mit Größenfilter und CVD. Ein Klick ins Buch übernimmt den Preis." },
   { target: "order-panel", title: "Order-Panel", body: "Market, Limit, Trigger, Scale und TWAP. LTX rundet nach den Börsenregeln und zeigt Margin, Liquidationspreis und Gebühr, bevor du sendest." },
-  { target: "positions", title: "Positionen und Orders", body: "Schließen per Market oder Limit, Teil-Close, Reverse, TP/SL und Margin direkt in der Zeile." },
+  { target: "positions", title: "Positionen und Orders", body: "In jeder Zeile: TP/SL setzen, Margin anpassen, umkehren oder schließen, sofort oder mit Optionen." },
   { target: "layout", title: "Dein Layout", body: "Vorlagen wie Profi oder Scalper, Module ein- und ausblenden, Order-Panel links oder rechts. Panels lassen sich an den Kanten ziehen." },
   { target: "account", title: "Konto", body: "Hier wechselst du Konten und Sub-Accounts und siehst deinen Kontowert. Neue Wallets verbindest du in den Einstellungen." },
 ];

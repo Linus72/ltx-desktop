@@ -116,7 +116,7 @@ export function Checkbox({
   );
 }
 
-type BtnVariant = "primary" | "long" | "short" | "ghost" | "outline";
+type BtnVariant = "primary" | "long" | "short" | "ghost" | "outline" | "danger";
 
 export function Button({
   children,
@@ -130,6 +130,7 @@ export function Button({
     short: "bg-short text-on-trade font-semibold hover:opacity-90",
     ghost: "text-secondary hover:bg-hover hover:text-primary",
     outline: "border border-strong text-primary hover:bg-hover",
+    danger: "border border-short/50 text-short hover:bg-short/10",
   };
   return (
     <button

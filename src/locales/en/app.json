@@ -76,7 +76,7 @@
   "Order-Panel": "Order panel",
   "Market, Limit, Trigger, Scale und TWAP. LTX rundet nach den Börsenregeln und zeigt Margin, Liquidationspreis und Gebühr, bevor du sendest.": "Market, Limit, Trigger, Scale and TWAP. LTX rounds to the exchange rules and shows margin, liquidation price and fee before you send.",
   "Positionen und Orders": "Positions and orders",
-  "Schließen per Market oder Limit, Teil-Close, Reverse, TP/SL und Margin direkt in der Zeile.": "Close at market or limit, partial close, reverse, TP/SL and margin right in the row.",
+  "In jeder Zeile: TP/SL setzen, Margin anpassen, umkehren oder schließen, sofort oder mit Optionen.": "In every row: set TP/SL, adjust margin, reverse or close, right away or with options.",
   "Dein Layout": "Your layout",
   "Vorlagen wie Profi oder Scalper, Module ein- und ausblenden, Order-Panel links oder rechts. Panels lassen sich an den Kanten ziehen.": "Presets like Pro or Scalper, show or hide modules, order panel left or right. Resize panels by dragging their edges.",
   "Hier wechselst du Konten und Sub-Accounts und siehst deinen Kontowert. Neue Wallets verbindest du in den Einstellungen.": "Switch accounts and sub-accounts here and see your account value. Connect new wallets in Settings.",
