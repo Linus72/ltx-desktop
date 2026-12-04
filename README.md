@@ -310,6 +310,9 @@ Planned: more languages, more indicators, and Windows and Linux builds (Tauri su
 **Is LTX affiliated with Hyperliquid?**
 No. It is an independent client for Hyperliquid's public API.
 
+**Can I use LTX from any country?**
+Not necessarily. Hyperliquid's terms of use exclude certain countries and persons, and some countries restrict trading crypto derivatives. LTX does not check where you are. Only use it where Hyperliquid's terms and the law that applies to you allow it. See the [disclaimer](#disclaimer).
+
 **Does LTX take a fee?**
 No. There are no builder fees and no hidden spreads. You pay Hyperliquid's normal trading fees and nothing else.
 
@@ -332,6 +335,8 @@ Issues and pull requests are welcome. Please run the checks above before opening
 ## Disclaimer
 
 LTX is provided "as is", without warranty of any kind (see LICENSE). Trading perpetual futures with leverage carries a high risk of loss. Nothing in this project is financial advice. You alone are responsible for your trades, your keys and compliance with the rules that apply where you live.
+
+LTX does not check where you are or who you are. Hyperliquid's terms of use exclude certain countries and persons. Do not use LTX where those terms, sanctions or the law that applies to you do not allow it. DNS over HTTPS is meant for networks that block Hyperliquid by mistake or by policy, not for getting around restrictions that apply to you.
 
 ## License
 
