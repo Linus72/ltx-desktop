@@ -1,0 +1,110 @@
+name: Bug report
+description: Something in LTX does not work as expected
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        > [!CAUTION]
+        > **Never post a private key, a seed phrase, an API wallet key or a WalletConnect pairing link**, not even in a screenshot or a log. LTX and its maintainer will never ask you for them. Anyone who has them can take your funds.
+
+        Found a security issue? Please do not open a public issue. [Report it privately](https://github.com/Linus72/ltx-desktop/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: LTX version
+      description: Shown at the bottom right of the status bar.
+      placeholder: "1.0.1"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac
+      placeholder: "macOS 15.2, Apple Silicon"
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options:
+        - Testnet
+        - Mainnet
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Order panel, TP/SL
+        - Positions and orders
+        - Chart and market data
+        - Risk rules
+        - Trading journal
+        - Wallets and accounts
+        - Deposits, withdrawals and transfers
+        - Connection
+        - Settings and appearance
+        - Install and updates
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: wallet
+    attributes:
+      label: Wallet
+      options:
+        - Ledger (USB)
+        - Phantom
+        - WalletConnect
+        - API wallet
+        - Watch-only
+        - No wallet connected
+        - Not related to wallets
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: If an order was involved, describe the order type, side and what you expected to be sent. Leave out amounts you do not want to share.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt
+      description: Logs are in `~/Library/Logs/com.ltx.terminal/`. They contain no keys, but you may want to remove your wallet address before posting.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Please cover balances or addresses you do not want to share.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you submit
+      options:
+        - label: This report contains no private key, seed phrase, API wallet key or WalletConnect pairing link.
+          required: true
+        - label: I searched the existing issues and this bug is not reported yet.
+          required: true

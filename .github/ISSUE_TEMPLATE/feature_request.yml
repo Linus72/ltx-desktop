@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest an idea or an improvement for LTX
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. LTX stays a local app without its own server and without tracking, so features that need a backend or send data to third parties are unlikely to be added.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: Describe the situation and what is missing or hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How could LTX help?
+      description: Your idea for how it could work. Sketches and screenshots are welcome.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds you use today or other ways to solve it.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this idea is not suggested yet.
+          required: true
