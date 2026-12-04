@@ -160,6 +160,24 @@ pub struct TpslPreview {
     pub errors: Vec<String>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ClosePreview {
+    #[ts(type = "string")]
+    pub size: Decimal,
+    #[ts(type = "string")]
+    pub remaining: Decimal,
+    #[ts(type = "string | null")]
+    pub px: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub notional: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub pnl: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub roe: Option<Decimal>,
+    pub errors: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct TpLevel {

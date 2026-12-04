@@ -325,6 +325,38 @@ pub fn preview_tpsl(
     Ok(out)
 }
 
+#[tauri::command]
+pub fn preview_close(state: S<'_>, market_id: String, pct: Decimal, limit_px: Option<Decimal>) -> Result<crate::types::ClosePreview> {
+    use crate::market::rounding::round_px_nearest;
+    use crate::trading::preview::outcome;
+    let core = state.core();
+    let m = core.universe.market(&market_id).ok_or_else(|| AppError::UnknownMarket(market_id.clone()))?;
+    let snap = state.accounts.snapshot.read();
+    let p = snap
+        .positions
+        .iter()
+        .find(|p| p.market_id == market_id)
+        .ok_or_else(|| AppError::Invalid(crate::tr!("Keine offene Position in diesem Markt")))?;
+    let size = exec::close_size(&m, p.size, pct);
+    let px = match limit_px {
+        Some(x) => Some(round_px_nearest(&m, x)),
+        None => core.universe.ctx(&market_id).and_then(|c| c.mark_px).or(p.mark_px),
+    };
+    let mut out = crate::types::ClosePreview { size, remaining: p.size - size, px, notional: px.map(|x| (x * size).round_dp(2)), ..Default::default() };
+    if size.is_zero() {
+        out.errors.push(crate::tr!("Größe zu klein"));
+        return Ok(out);
+    }
+    if let (Some(entry), Some(x)) = (p.entry_px, px) {
+        let szi = if p.is_long { size } else { -size };
+        let margin = (!p.size.is_zero()).then(|| p.margin_used * size / p.size);
+        let (pnl, roe) = outcome(entry, x, szi, margin);
+        out.pnl = Some(pnl);
+        out.roe = roe;
+    }
+    Ok(out)
+}
+
 fn book_of(state: &AppState, market_id: &str) -> Option<crate::market::book::OrderBook> {
     state.feed_for(market_id).map(|f| f.book.read().clone()).filter(|b| b.ready)
 }

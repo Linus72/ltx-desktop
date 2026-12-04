@@ -147,6 +147,7 @@ pub fn run() {
             commands::kill_switch,
             commands::set_dead_man,
             commands::preview_tpsl,
+            commands::preview_close,
             commands::compute_indicators,
             commands::list_alerts,
             commands::add_alert,

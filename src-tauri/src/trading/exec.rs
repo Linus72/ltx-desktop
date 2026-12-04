@@ -529,12 +529,21 @@ fn position_of(snap: &AccountSnapshot, market_id: &str) -> Result<Position> {
     snap.positions.iter().find(|p| p.market_id == market_id).cloned().ok_or_else(|| AppError::Invalid(tr!("Keine offene Position")))
 }
 
+pub fn close_size(m: &Market, size: Decimal, pct: Decimal) -> Decimal {
+    let pct = pct.clamp(Decimal::ZERO, Decimal::ONE_HUNDRED);
+    if pct == Decimal::ONE_HUNDRED {
+        size
+    } else {
+        round_sz(m, size * pct / Decimal::ONE_HUNDRED)
+    }
+}
+
 pub async fn close_position(env: &Env<'_>, market_id: &str, pct: Decimal, limit_px: Option<Decimal>) -> Result<OrderResult> {
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     let snap = env.snapshot();
     let pos = position_of(&snap, market_id)?;
     let pct = pct.clamp(Decimal::ZERO, Decimal::ONE_HUNDRED);
-    let sz = if pct == Decimal::ONE_HUNDRED { pos.size } else { round_sz(&m, pos.size * pct / Decimal::ONE_HUNDRED) };
+    let sz = close_size(&m, pos.size, pct);
     if sz.is_zero() {
         return Err(AppError::Invalid(tr!("Größe zu klein")));
     }

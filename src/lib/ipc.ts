@@ -3,6 +3,7 @@ import type {
   AccountInfo,
   AccountSnapshot,
   TpslPreview,
+  ClosePreview,
   TpLevel,
   ActiveAccount,
   HistoricOrder,
@@ -104,6 +105,8 @@ export const ipc = {
     invoke<OrderResult>("set_position_tpsl", { marketId, tp, sl, tps }),
   previewTpsl: (marketId: string, tp: string | null, sl: string | null, tps: TpLevel[] | null) =>
     invoke<TpslPreview>("preview_tpsl", { marketId, tp, sl, tps }),
+  previewClose: (marketId: string, pct: string, limitPx: string | null) =>
+    invoke<ClosePreview>("preview_close", { marketId, pct, limitPx }),
   twapCancel: (marketId: string, twapId: number) => invoke<OrderResult>("twap_cancel", { marketId, twapId }),
   killSwitch: () => invoke<OrderResult>("kill_switch"),
   setDeadMan: (secs: number | null) => invoke<Settings>("set_dead_man", { secs }),
