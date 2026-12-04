@@ -117,7 +117,7 @@ export function RiskNotice() {
                 icon={<RefreshCw size={15} strokeWidth={1.75} />}
                 title={t("Automatische Updates")}
                 host="github.com"
-                text={t("Fragt kurz nach dem Start und alle sechs Stunden bei GitHub nach einer neuen Version und prüft deren Signatur. Aus: Du prüfst selbst unter Einstellungen → Updates.")}
+                text={t("Fragt kurz nach dem Start und alle sechs Stunden bei GitHub nach einer neuen Version und prüft deren Signatur. Aus: Du prüfst selbst unter Einstellungen → Über LTX.")}
                 checked={updates}
                 onChange={setUpdates}
               />
