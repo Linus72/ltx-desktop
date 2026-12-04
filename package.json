@@ -1,7 +1,7 @@
 {
   "name": "ltx-desktop",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Local-first trading terminal for Hyperliquid. Native macOS app with a Rust core. Non-custodial, no server.",
   "license": "Apache-2.0",
   "repository": {
