@@ -39,7 +39,7 @@ export function StakingPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 gap-px bg-hairline">
+    <div className="ltx-desk flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col bg-panel">
         <div className="flex h-8 items-center px-3 text-data hairline-b">{t("Validatoren")}</div>
         <div className="min-h-0 flex-1 overflow-auto">

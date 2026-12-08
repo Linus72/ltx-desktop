@@ -92,7 +92,7 @@ const SECTIONS: Sec[] = [
     group: "Darstellung",
     label: "Design",
     icon: Palette,
-    description: "Fünf Designs, eigene Akzentfarbe für Logo und App-Icon, Dichte und Farbkonvention.",
+    description: "Neun Designs, eigene Akzentfarbe für Logo und App-Icon, Dichte und Farbkonvention.",
     keywords: "design theme farbe akzent logo icon dichte hell dunkel onboarding tour appearance color accent density light dark",
     render: () => <AppearanceSection />,
   },

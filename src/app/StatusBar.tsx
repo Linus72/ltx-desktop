@@ -53,7 +53,7 @@ export function StatusBar() {
   const label =
     status === "connected" ? (stale ? t("Daten veraltet") : t("Verbunden")) : status === "connecting" ? t("Verbinde…") : t("Getrennt");
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-3 bg-panel px-3 text-label text-secondary hairline-t">
+    <footer className="ltx-bar flex h-6 shrink-0 items-center gap-3 bg-panel px-3 text-label text-secondary hairline-t">
       <span className="flex items-center gap-1.5">
         <span className="relative flex size-1.5">
           {status === "connected" && !stale && <span className={`absolute inset-0 animate-ping rounded-full ${dot} opacity-60`} />}

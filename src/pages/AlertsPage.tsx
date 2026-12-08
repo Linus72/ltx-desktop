@@ -41,7 +41,7 @@ export function AlertsPage() {
   const sorted = [...list].sort((a, b) => Number(b.active) - Number(a.active) || b.createdAt - a.createdAt);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-px bg-hairline">
+    <div className="ltx-desk flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-end gap-2 bg-panel p-3">
         <label className="flex flex-col gap-1">
           <span className="text-label text-muted">{t("Markt")}</span>

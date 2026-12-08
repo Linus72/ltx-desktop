@@ -262,9 +262,9 @@ export function ChartPanel({ marketId }: { marketId: string }) {
       localization: { locale: locale() },
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: T.panel },
+        background: { type: ColorType.Solid, color: T.chart },
         textColor: T.secondary,
-        fontFamily: "JetBrains Mono Variable, ui-monospace, monospace",
+        fontFamily: T.mono,
         fontSize: 11,
         attributionLogo: false,
         panes: { separatorColor: T.hairline, separatorHoverColor: T.strong },
@@ -296,7 +296,7 @@ export function ChartPanel({ marketId }: { marketId: string }) {
     watermark.current = createTextWatermark(chart.panes()[0]!, { horzAlign: "center", vertAlign: "center", lines: [] });
     setReady(true);
     void document.fonts.ready.then(() => {
-      if (h.current?.chart === chart) chart.applyOptions({ layout: { fontFamily: "JetBrains Mono Variable, ui-monospace, monospace", fontSize: 11 } });
+      if (h.current?.chart === chart) chart.applyOptions({ layout: { fontFamily: T.mono, fontSize: 11 } });
     });
     return () => {
       h.current?.lines.dispose();
@@ -348,7 +348,7 @@ export function ChartPanel({ marketId }: { marketId: string }) {
   useEffect(() => {
     watermark.current?.applyOptions({
       lines: display
-        ? [{ text: display, color: alpha(T.primary, 0.05), fontSize: 84, fontStyle: "700", fontFamily: "Inter Variable, sans-serif", lineHeight: 96 }]
+        ? [{ text: display, color: alpha(T.primary, 0.05), fontSize: 84, fontStyle: "700", fontFamily: T.font, lineHeight: 96 }]
         : [],
     });
   }, [display, ready, themeRev]);
@@ -356,7 +356,7 @@ export function ChartPanel({ marketId }: { marketId: string }) {
     const x = h.current;
     if (!x) return;
     x.chart.applyOptions({
-      layout: { background: { type: ColorType.Solid, color: T.panel }, textColor: T.secondary, panes: { separatorColor: T.hairline, separatorHoverColor: T.strong } },
+      layout: { background: { type: ColorType.Solid, color: T.chart }, textColor: T.secondary, fontFamily: T.mono, panes: { separatorColor: T.hairline, separatorHoverColor: T.strong } },
       grid: { vertLines: { color: T.hairline }, horzLines: { color: T.hairline } },
       rightPriceScale: { borderColor: T.hairline },
       timeScale: { borderColor: T.hairline },

@@ -10,6 +10,7 @@ import { ConnectionBanner } from "./ConnectionBanner";
 import { Onboarding, useOnboarding } from "./Onboarding";
 import { Tour } from "./Tour";
 import { RiskNotice } from "./RiskNotice";
+import { DesignIntro } from "./DesignIntro";
 import { useSettings } from "../stores/settings";
 
 export function App() {
@@ -21,7 +22,7 @@ export function App() {
     void bootstrap();
   }, []);
   return (
-    <div className="flex h-full flex-col bg-base">
+    <div className="ltx-app flex h-full flex-col bg-base">
       <TopNav />
       <TickerBar />
       <ConnectionBanner />
@@ -32,7 +33,7 @@ export function App() {
       <Toasts />
       <CommandPalette />
       <Tour />
-      {showOnboarding && <Onboarding onClose={() => useOnboarding.getState().set(false)} />}
+      {showOnboarding ? <Onboarding onClose={() => useOnboarding.getState().set(false)} /> : <DesignIntro />}
       {showNotice && <RiskNotice />}
     </div>
   );

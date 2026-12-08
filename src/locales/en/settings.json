@@ -431,5 +431,12 @@
   "Änderungen gelten sofort.": "Changes apply immediately.",
   "Alle Regeln sind freiwillig und ab Werk aus. Schalte nur ein, was dir beim Handeln hilft. Die festen Risikolimits unter Risikolimits gelten unabhängig davon.": "All rules are optional and off by default. Only turn on what helps you trade. The fixed limits under Risk limits apply regardless.",
   "Änderungssperre": "Change lock",
-  "Lockerungen und abgeschaltete Regeln gelten erst ab dem nächsten Handelstag, Verschärfungen sofort. Schützt vor spontanen Entscheidungen nach einem Verlust. Das Ausschalten gilt selbst erst ab dem nächsten Handelstag.": "Loosened or disabled rules only apply from the next trading day, stricter ones immediately. Protects against rash decisions after a loss. Turning it off also only applies from the next trading day."
+  "Lockerungen und abgeschaltete Regeln gelten erst ab dem nächsten Handelstag, Verschärfungen sofort. Schützt vor spontanen Entscheidungen nach einem Verlust. Das Ausschalten gilt selbst erst ab dem nächsten Handelstag.": "Loosened or disabled rules only apply from the next trading day, stricter ones immediately. Protects against rash decisions after a loss. Turning it off also only applies from the next trading day.",
+  "Glas": "Glass",
+  "Glas Hell": "Glass Light",
+  "Bernstein": "Amber",
+  "Schwarzes Liquid Glass mit SF Pro. Schwebende Flächen, weiche Kanten.": "Black liquid glass with SF Pro. Floating surfaces, soft edges.",
+  "Helles Liquid Glass mit SF Pro für Tageslicht.": "Light liquid glass with SF Pro for daylight.",
+  "Neobroker-Terminal: Schwarz-Weiß, große Zahlen, runde Karten und Pillen-Buttons.": "Neobroker terminal: black and white, large numbers, round cards and pill buttons.",
+  "Klassisches Terminal: Bernstein auf Schwarz, SF Mono, kantig und dicht.": "Classic terminal: amber on black, SF Mono, sharp-edged and dense."
 }

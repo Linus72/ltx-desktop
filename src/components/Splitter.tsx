@@ -30,7 +30,7 @@ export function Splitter({ axis, onDrag, onEnd }: Props) {
     <div
       role="separator"
       aria-orientation={axis === "x" ? "vertical" : "horizontal"}
-      className={`group relative shrink-0 ${axis === "x" ? "w-1 cursor-col-resize" : "h-1 cursor-row-resize"}`}
+      className={`group relative shrink-0 ${axis === "x" ? "ltx-split-x w-1 cursor-col-resize" : "ltx-split-y h-1 cursor-row-resize"}`}
     >
       <div
         className={`pointer-events-none absolute rounded-full bg-accent opacity-0 transition-opacity group-hover:opacity-70 ${

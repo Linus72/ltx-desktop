@@ -59,7 +59,7 @@ function BookColumn({ marketId, mode }: { marketId: string; mode: BookMode }) {
   }
   if (mode === "split") {
     return (
-      <div className="flex min-h-0 flex-1 gap-1">
+      <div className="ltx-tstack flex min-h-0 flex-1 gap-1">
         <Panel className="min-h-0 flex-[5]">
           <OrderBookPanel marketId={marketId} />
         </Panel>
@@ -130,7 +130,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
 
   const orderColumn = (
     <div
-      className="flex min-h-0 shrink-0 flex-col gap-1 overflow-y-auto overflow-x-hidden"
+      className="ltx-tstack flex min-h-0 shrink-0 flex-col gap-1 overflow-y-auto overflow-x-hidden"
       style={{ width: panelW }}
       data-tour="order-panel"
     >
@@ -154,7 +154,7 @@ export function TradePage({ kind }: { kind: "perp" | "spot" }) {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-1 bg-base p-1">
+    <div className="ltx-trade flex h-full min-h-0 flex-col gap-1 bg-base p-1">
       <MarketHeader kind={kind} />
       <div className="flex min-h-0 flex-1">
         {left && !chartMax && (

@@ -211,7 +211,7 @@ export function Dialog({
       className="fixed inset-0 z-[100] flex items-center justify-center bg-base/70"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div ref={box} role="dialog" aria-modal="true" aria-label={title} style={{ width }} className="flex flex-col rounded-panel border border-strong bg-elevated">
+      <div ref={box} role="dialog" aria-modal="true" aria-label={title} style={{ width, maxWidth: "calc(100vw - 32px)" }} className="flex flex-col rounded-panel border border-strong bg-elevated">
         <div className="flex h-10 items-center justify-between px-4 hairline-b">
           <span className="text-nav font-semibold">{title}</span>
           <button onClick={onClose} aria-label={t("Schließen")} className="text-secondary hover:text-primary">

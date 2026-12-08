@@ -12,7 +12,7 @@ export function Panel({
   "data-tour"?: string;
 }) {
   return (
-    <section {...rest} style={style} className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel border border-hairline bg-panel ${className}`}>
+    <section {...rest} style={style} className={`ltx-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel border border-hairline bg-panel ${className}`}>
       {children}
     </section>
   );

@@ -33,6 +33,7 @@ import { StatTile } from "../components/settings/kit";
 import { Button, Checkbox } from "../components/ui";
 import { errorText } from "../lib/ipc";
 import { useTour } from "./Tour";
+import { markDesignIntroSeen } from "./DesignIntro";
 import { t } from "../lib/i18n";
 
 export const useOnboarding = create<{ open: boolean; set: (o: boolean) => void }>((set) => ({ open: false, set: (open) => set({ open }) }));
@@ -181,12 +182,13 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   const id = STEPS[step]!.id;
   const finish = async (tour: boolean) => {
     await save({ onboarded: true });
+    markDesignIntroSeen();
     onClose();
     if (tour) setTimeout(() => useTour.getState().start(), 300);
   };
 
   return (
-    <div className="fixed inset-0 z-[250] flex bg-base">
+    <div className="ltx-app fixed inset-0 z-[250] flex bg-base">
       <div
         className="pointer-events-none absolute inset-0 opacity-60"
         style={{
@@ -253,7 +255,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             )}
             {id === "design" && (
               <>
-                <Title kicker={t("Schritt {n}", { n: 1 })} title={t("Wähle dein Design")} sub={t("Fünf Designs, alle auf Lesbarkeit getrimmt. Die Vorschau gilt sofort für die ganze App und lässt sich später jederzeit oben rechts wechseln.")} />
+                <Title kicker={t("Schritt {n}", { n: 1 })} title={t("Wähle dein Design")} sub={t("Neun Designs, vier davon neu: Glas und Glas Hell mit schwebenden Liquid-Glass-Flächen und SF Pro, Broker im ruhigen Schwarz-Weiß-Look einer Neobroker-App und Bernstein als kantiges Terminal in SF Mono. Die Vorschau gilt sofort für die ganze App und lässt sich später jederzeit oben rechts wechseln.")} />
                 <ThemePicker />
               </>
             )}

@@ -170,7 +170,7 @@ function ThemeQuickSwitch() {
               className={`flex h-8 items-center gap-2 rounded-control px-2 text-data hover:bg-hover ${theme === th.id ? "text-primary" : "text-secondary"}`}
             >
               <span className="flex overflow-hidden rounded-full border border-strong">
-                <span className="size-3" style={{ background: th.p.panel }} />
+                <span className="size-3" style={{ background: th.p.base }} />
                 <span className="size-3" style={{ background: th.p.accent }} />
                 <span className="size-3" style={{ background: th.p.long }} />
               </span>
@@ -215,7 +215,7 @@ export function TopNav() {
   const hasAccount = useAccount((s) => Boolean(s.snap.active));
   const fullscreen = useFullscreen();
   return (
-    <header data-tauri-drag-region className={`flex h-10 shrink-0 items-center bg-panel pr-2 hairline-b ${fullscreen ? "pl-3" : "pl-[80px]"}`}>
+    <header data-tauri-drag-region className={`ltx-bar flex h-10 shrink-0 items-center bg-panel pr-2 hairline-b ${fullscreen ? "pl-3" : "pl-[80px]"}`}>
       <button onClick={() => go("perps")} aria-label="LTX" className="mr-4 flex shrink-0 items-center">
         <LogoFull height={20} />
       </button>

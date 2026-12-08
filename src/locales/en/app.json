@@ -93,7 +93,7 @@
   "Chart-Trading, Scale und TWAP, Kill-Switch, Dead-Man-Switch, Hotkeys und Befehlspalette.": "Chart trading, Scale and TWAP, kill switch, dead man's switch, hotkeys and command palette.",
   "Schritt {n}": "Step {n}",
   "Wähle dein Design": "Choose your theme",
-  "Fünf Designs, alle auf Lesbarkeit getrimmt. Die Vorschau gilt sofort für die ganze App und lässt sich später jederzeit oben rechts wechseln.": "Five themes, all tuned for readability. The preview applies to the whole app instantly and can be changed any time at the top right.",
+  "Neun Designs, vier davon neu: Glas und Glas Hell mit schwebenden Liquid-Glass-Flächen und SF Pro, Broker im ruhigen Schwarz-Weiß-Look einer Neobroker-App und Bernstein als kantiges Terminal in SF Mono. Die Vorschau gilt sofort für die ganze App und lässt sich später jederzeit oben rechts wechseln.": "Nine themes, four of them new: Glass and Glass Light with floating liquid glass surfaces and SF Pro, Broker with the calm black-and-white look of a neobroker app, and Amber as a sharp-edged terminal in SF Mono. The preview applies to the whole app instantly and can be changed any time at the top right.",
   "Wie willst du traden?": "How do you want to trade?",
   "Wähle eine Vorlage. Danach kannst du Module ein- und ausblenden und alle Panels an den Kanten ziehen. LTX merkt sich dein Layout.": "Pick a preset. You can then show or hide modules and resize every panel by dragging its edges. LTX remembers your layout.",
   "Verbinde deine Wallet": "Connect your wallet",
@@ -258,5 +258,10 @@
   "Nur als Rückfall, wenn dein Netzwerk Hyperliquid über DNS sperrt. Cloudflare sieht dann, welche Adresse nachgeschlagen wird.": "Only as a fallback when your network blocks Hyperliquid via DNS. Cloudflare then sees which address is looked up.",
   "WalletConnect und die Arbitrum-Knoten für Ledger-Einzahlungen werden nur benutzt, wenn du diese Funktionen selbst startest. Alles lässt sich später in den Einstellungen ändern.": "WalletConnect and the Arbitrum nodes for Ledger deposits are only used when you start these features yourself. You can change everything later in Settings.",
   "LTX starten": "Start LTX",
-  "Fragt kurz nach dem Start und alle sechs Stunden bei GitHub nach einer neuen Version und prüft deren Signatur. Aus: Du prüfst selbst unter Einstellungen → Über LTX.": "Asks GitHub for a new version shortly after start and every six hours, and checks its signature. Off: you check yourself under Settings → About LTX."
+  "Fragt kurz nach dem Start und alle sechs Stunden bei GitHub nach einer neuen Version und prüft deren Signatur. Aus: Du prüfst selbst unter Einstellungen → Über LTX.": "Asks GitHub for a new version shortly after start and every six hours, and checks its signature. Off: you check yourself under Settings → About LTX.",
+  "Neue Designs": "New themes",
+  "Vier neue Designs sind da: Glas und Glas Hell mit schwebenden Liquid-Glass-Flächen und SF Pro, Broker im ruhigen Schwarz-Weiß-Look einer Neobroker-App und Bernstein als kantiges Terminal in SF Mono. Ein Klick wendet das Design sofort an.": "Four new themes are here: Glass and Glass Light with floating liquid glass surfaces and SF Pro, Broker with the calm black-and-white look of a neobroker app, and Amber as a sharp-edged terminal in SF Mono. One click applies a theme instantly.",
+  "Bisher": "Current",
+  "Alle Designs findest du später oben rechts und in den Einstellungen.": "You can find all themes later at the top right and in the settings.",
+  "Beim bisherigen bleiben": "Keep current theme"
 }

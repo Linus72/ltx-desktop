@@ -125,8 +125,8 @@ export function MarketsPage() {
   ];
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-px bg-hairline">
-      <div className="flex gap-px">
+    <div className="ltx-desk flex h-full min-h-0 flex-col">
+      <div className="ltx-stack flex">
         <Mini title={t("Gewinner 24h")} rows={movers.gainers} onPick={open} />
         <Mini title={t("Verlierer 24h")} rows={movers.losers} onPick={open} />
         <Mini title={t("Neue Listings")} rows={movers.fresh} onPick={open} />

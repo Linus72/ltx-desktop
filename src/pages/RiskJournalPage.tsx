@@ -73,7 +73,7 @@ function EquityChart({ stats }: { stats: JournalStats }) {
     const c = createChart(el.current, {
       localization: { locale: locale() },
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: T.panel }, textColor: T.secondary, fontSize: 11, attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: T.chart }, textColor: T.secondary, fontFamily: T.mono, fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: T.hairline }, horzLines: { color: T.hairline } },
       rightPriceScale: { borderColor: T.hairline },
       timeScale: { borderColor: T.hairline, timeVisible: true },
@@ -153,7 +153,7 @@ function SnapshotChart({ snap }: { snap: TradeSnapshot }) {
     if (!el.current) return;
     const c = createChart(el.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: T.panel }, textColor: T.secondary, fontSize: 11, attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: T.chart }, textColor: T.secondary, fontFamily: T.mono, fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: T.hairline }, horzLines: { color: T.hairline } },
       rightPriceScale: { borderColor: T.hairline },
       timeScale: { borderColor: T.hairline, timeVisible: true },

@@ -58,6 +58,97 @@
   --book-row: 24px;
 }
 
+:root {
+  --panel-gap: 1px;
+  --desk-pad: 0px;
+  --desk-bg: var(--color-hairline);
+}
+
+.ltx-app {
+  background: var(--ambient, var(--color-base));
+}
+.ltx-desk {
+  background: var(--desk-bg);
+  padding: var(--desk-pad);
+}
+.ltx-desk,
+.ltx-stack {
+  gap: var(--panel-gap);
+}
+
+:root:is([data-surface="cards"], [data-surface="glass"]) .ltx-trade {
+  gap: var(--panel-gap);
+  padding: var(--panel-gap);
+  background: transparent;
+}
+:root:is([data-surface="cards"], [data-surface="glass"]) .ltx-tstack {
+  gap: var(--panel-gap);
+}
+:root:is([data-surface="cards"], [data-surface="glass"]) .ltx-split-x {
+  width: var(--panel-gap);
+}
+:root:is([data-surface="cards"], [data-surface="glass"]) .ltx-split-y {
+  height: var(--panel-gap);
+}
+:root:is([data-surface="cards"], [data-surface="glass"]) :is(.ltx-panel, .ltx-desk > .bg-panel, .ltx-stack > .bg-panel) {
+  border-radius: var(--radius-panel);
+}
+:root[data-surface="cards"] .ltx-panel {
+  border-color: transparent;
+}
+:root[data-surface="cards"] .ltx-bar {
+  background-color: transparent;
+}
+
+:root[data-surface="glass"] {
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.015) 38%, rgb(255 255 255 / 0.03));
+  --glass-edge: rgb(255 255 255 / 0.09);
+  --glass-spec: rgb(255 255 255 / 0.17);
+  --glass-shadow: 0 18px 48px rgb(0 0 0 / 0.55);
+  --glass-overlay: rgb(26 26 30 / 0.62);
+  --glass-sticky: rgb(14 14 18 / 0.6);
+  --glass-scrim: rgb(0 0 0 / 0.35);
+}
+:root[data-surface="glass"][data-tone="light"] {
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.32) 45%, rgb(255 255 255 / 0.45));
+  --glass-edge: rgb(255 255 255 / 0.8);
+  --glass-spec: rgb(255 255 255 / 0.95);
+  --glass-shadow: 0 12px 40px rgb(36 48 90 / 0.13);
+  --glass-overlay: rgb(250 250 253 / 0.7);
+  --glass-sticky: rgb(248 249 252 / 0.72);
+  --glass-scrim: rgb(20 24 40 / 0.18);
+}
+:root[data-surface="glass"] :is(.ltx-panel, .ltx-desk > .bg-panel, .ltx-stack > .bg-panel, .rounded-panel.bg-panel) {
+  background-image: var(--glass-sheen);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-spec), var(--glass-shadow);
+}
+:root[data-surface="glass"] .ltx-bar {
+  background-image: var(--glass-sheen);
+}
+:root[data-surface="glass"] :is(.rounded-panel.bg-elevated, [role="dialog"]) {
+  background-color: var(--glass-overlay);
+  background-image: var(--glass-sheen);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-spec), 0 24px 64px rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+}
+:root[data-surface="glass"] .fixed.inset-0[class*="bg-base/"] {
+  background-color: var(--glass-scrim);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+:root[data-surface="glass"] .sticky.bg-panel {
+  background-color: var(--glass-sticky);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+:root[data-pill] :is(button:is(.bg-accent, .bg-long, .bg-short, .h-button), [role="radiogroup"].rounded-control, [role="radiogroup"] > .rounded-control) {
+  border-radius: 9999px;
+}
+
 @keyframes flash-up {
   from { background-color: color-mix(in srgb, var(--color-long) 28%, transparent); }
   to { background-color: transparent; }
@@ -141,6 +232,7 @@
     color: var(--color-primary);
     font-family: var(--font-sans);
     font-size: 12px;
+    font-feature-settings: var(--font-features, normal);
     -webkit-font-smoothing: antialiased;
     user-select: none;
     -webkit-user-select: none;
@@ -180,7 +272,7 @@
 @utility tnum {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tnum-tracking, -0.03em);
 }
 
 @utility glow-long {

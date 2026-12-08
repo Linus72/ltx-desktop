@@ -21,7 +21,7 @@ function HistoryChart({ points }: { points: FundingPoint[] }) {
     const c = createChart(el.current, {
       localization: { locale: locale() },
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: T.panel }, textColor: T.secondary, fontSize: 11, attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: T.chart }, textColor: T.secondary, fontFamily: T.mono, fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: T.hairline }, horzLines: { color: T.hairline } },
       rightPriceScale: { borderColor: T.hairline },
       timeScale: { borderColor: T.hairline, timeVisible: true },
@@ -85,7 +85,7 @@ export function FundingPage() {
   }, [rows, q, sort, byId]);
 
   return (
-    <div className="flex h-full min-h-0 gap-px bg-hairline">
+    <div className="ltx-desk flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col bg-panel">
         <div className="flex items-center gap-3 px-3 py-2 hairline-b">
           <input

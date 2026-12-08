@@ -72,7 +72,7 @@ export function TickerBar() {
   const ids = (favs || top).split(",").filter(Boolean);
   return (
     <div
-      className="flex h-[26px] shrink-0 items-center gap-0.5 overflow-x-auto bg-base px-2 hairline-b [scrollbar-width:none]"
+      className="flex h-[26px] shrink-0 items-center gap-0.5 overflow-x-auto px-2 hairline-b [scrollbar-width:none]"
       style={{ maskImage: "linear-gradient(90deg, #000 calc(100% - 64px), transparent)", WebkitMaskImage: "linear-gradient(90deg, #000 calc(100% - 64px), transparent)" }}
       data-tour="ticker"
     >
