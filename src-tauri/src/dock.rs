@@ -1,7 +1,7 @@
 use tauri::AppHandle;
 
 const ICON_SVG: &str = include_str!("../../assets/icon/app-icon.svg");
-const ORIGINAL_ACCENT: &str = "#C8FF2E";
+const ORIGINAL_ACCENT: &str = "#FFFFFF";
 const INK: &str = "#0B0D0F";
 
 pub fn parse_hex(s: &str) -> Option<String> {
