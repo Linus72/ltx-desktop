@@ -1,6 +1,6 @@
 [package]
 name = "ltx"
-version = "1.0.3"
+version = "1.0.4"
 description = "Local-first trading terminal for Hyperliquid. Native macOS app with a Rust core."
 license = "Apache-2.0"
 repository = "https://github.com/Linus72/ltx-desktop"
