@@ -12,12 +12,12 @@ A native macOS app with a Rust core. Non-custodial. No server, no account, no te
 
 <br>
 
-[![Download for macOS](https://img.shields.io/badge/Download_for_macOS-C8FF2E?style=for-the-badge&logo=apple&logoColor=111)](../../releases/latest)
+<a href="https://github.com/Linus72/ltx-desktop/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/Download_for_macOS-FFFFFF?style=for-the-badge&logo=apple&logoColor=000"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-000000?style=for-the-badge&logo=apple&logoColor=fff"></picture></a>
 
 [![Platform](https://img.shields.io/badge/macOS-12%2B-111?logo=apple&logoColor=white)](#install)
 [![Rust core](https://img.shields.io/badge/core-Rust-B7410E?logo=rust&logoColor=white)](#architecture)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
-[![License](https://img.shields.io/badge/license-Apache--2.0-C8FF2E)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-E5E5EA)](LICENSE)
 [![Status](https://img.shields.io/badge/status-beta-orange)](#status)
 
 [Install](#install) · [What's new](#whats-new-in-10) · [Features](#features) · [Privacy](#privacy) · [Security](#security-model) · [Architecture](#architecture) · [Build](#build-from-source) · [FAQ](#faq)
@@ -73,6 +73,7 @@ Most trading front ends are websites. Your keys live in a browser extension, eve
 
 ## What's new in 1.0
 
+- **Glass by default.** A fresh install starts in Glass, black liquid glass with SF Pro. Eight more themes are one click away in *Settings → Appearance*.
 - **Multiple take profits.** Up to five targets per order or position, each closing a share you choose (for example 30 %, 20 % and 50 %). Market orders get their targets right after the fill, limit orders once they are filled.
 - **Profit and loss before you trade.** The order panel, the confirmation and the position dialog show what you win at each take profit and what you lose at the stop, in USDC and in percent of your margin.
 - **Edit TP/SL on open positions**, with a preview before you save.
@@ -143,7 +144,7 @@ Enforced in the Rust core before any signature. The UI only displays state. Ever
 A guided setup under *Settings → Wallets & accounts* compares the options and walks you through each one step by step. Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HYPE staking.
 
 ### Make it yours
-- Nine themes (LTX, Glass, Glass Light, Broker, Amber, Night, Graphite, OLED, Light), from flat terminal to floating liquid glass, any accent color (it recolors the logo and the Dock icon too), compact or comfortable density, and red-up/green-down if that is your convention
+- Nine themes (Glass by default, plus Glass Light, LTX, Broker, Amber, Night, Graphite, OLED and Light), from flat terminal to floating liquid glass, any accent color (it recolors the logo and the Dock icon too), compact or comfortable density, and red-up/green-down if that is your convention
 - Layout presets (Standard, Pro, Scalper, Compact, Chart focus) with resizable panels and the order panel on either side
 - Remappable hotkeys, price alerts, sounds and macOS notifications for fills and new listings
 - First-run onboarding and a guided tour

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="LTX">
   <title>LTX</title>
-  <rect x="0" y="0" width="120" height="120" rx="27" fill="#C8FF2E"/>
-  <polygon points="24.88,27 38.88,27 38.88,79 54.99,79 62.77,93 24.88,93" fill="#0B0D0F"/>
-  <polygon points="56.8,76.09 78.63,41 95.12,41 64.58,90.09" fill="#0B0D0F"/>
+  <rect x="0" y="0" width="120" height="120" rx="27" fill="#FFFFFF"/>
+  <polygon points="24.88,27 38.88,27 38.88,79 54.99,79 62.77,93 24.88,93" fill="#000000"/>
+  <polygon points="56.8,76.09 78.63,41 95.12,41 64.58,90.09" fill="#000000"/>
 </svg>
