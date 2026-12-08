@@ -79,7 +79,7 @@ impl Default for Settings {
             tape_min_usd: Decimal::ZERO,
             feed_fps: 60,
             language: "auto".into(),
-            theme: "ltx".into(),
+            theme: "glas".into(),
             density: "kompakt".into(),
             up_red: false,
             show_ticker: true,

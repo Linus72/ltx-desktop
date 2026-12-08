@@ -10,7 +10,7 @@ import { ThemeCard } from "../components/settings/ThemePicker";
 export const DESIGN_INTRO_KEY = "design-intro-v1";
 
 export function markDesignIntroSeen() {
-  void ipc.setKv(DESIGN_INTRO_KEY, true).catch(() => {});
+  return ipc.setKv(DESIGN_INTRO_KEY, true).catch(() => {});
 }
 
 export function DesignIntro() {
@@ -25,7 +25,7 @@ export function DesignIntro() {
     ipc
       .getKv<boolean>(DESIGN_INTRO_KEY)
       .then((seen) => {
-        if (alive && !seen) setPrevious(useSettings.getState().s?.theme ?? "ltx");
+        if (alive && !seen) setPrevious(useSettings.getState().s?.theme ?? "glas");
       })
       .catch(() => {});
     return () => {
@@ -37,7 +37,7 @@ export function DesignIntro() {
 
   const close = (keep: boolean) => {
     if (!keep && previous !== s.theme) void save({ theme: previous });
-    markDesignIntroSeen();
+    void markDesignIntroSeen();
     setPrevious(null);
   };
   const prev = themeById(previous);

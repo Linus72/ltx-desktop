@@ -289,7 +289,7 @@ interface AppearanceState extends Appearance {
   light: boolean;
 }
 
-export const useAppearance = create<AppearanceState>(() => ({ theme: "ltx", density: "kompakt", upRed: false, accent: null, rev: 0, light: false }));
+export const useAppearance = create<AppearanceState>(() => ({ theme: "glas", density: "kompakt", upRed: false, accent: null, rev: 0, light: false }));
 
 const VARS: [keyof Palette, string][] = [
   ["base", "--color-base"],

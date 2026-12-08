@@ -181,8 +181,8 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   const layout = useLayout();
   const id = STEPS[step]!.id;
   const finish = async (tour: boolean) => {
+    await markDesignIntroSeen();
     await save({ onboarded: true });
-    markDesignIntroSeen();
     onClose();
     if (tour) setTimeout(() => useTour.getState().start(), 300);
   };
