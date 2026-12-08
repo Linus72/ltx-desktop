@@ -143,7 +143,7 @@ Enforced in the Rust core before any signature. The UI only displays state. Ever
 A guided setup under *Settings → Wallets & accounts* compares the options and walks you through each one step by step. Also included: sub-accounts, spot ⇄ perp transfers, withdrawals, vaults and HYPE staking.
 
 ### Make it yours
-- Five themes (LTX, Night, Graphite, OLED, Light), any accent color (it recolors the logo and the Dock icon too), compact or comfortable density, and red-up/green-down if that is your convention
+- Nine themes (LTX, Glass, Glass Light, Broker, Amber, Night, Graphite, OLED, Light), from flat terminal to floating liquid glass, any accent color (it recolors the logo and the Dock icon too), compact or comfortable density, and red-up/green-down if that is your convention
 - Layout presets (Standard, Pro, Scalper, Compact, Chart focus) with resizable panels and the order panel on either side
 - Remappable hotkeys, price alerts, sounds and macOS notifications for fills and new listings
 - First-run onboarding and a guided tour
