@@ -1167,3 +1167,42 @@ pub async fn pro_set_auto(plan_id: i64, auto: Option<crate::types::Automation>) 
     e.emit();
     Ok(())
 }
+
+fn screener() -> Result<Arc<crate::screener::Screener>> {
+    crate::screener::get().ok_or_else(|| AppError::Invalid("Screener nicht bereit".into()))
+}
+
+#[tauri::command]
+pub async fn screener_filters() -> Result<Vec<crate::types::ScreenerFilter>> {
+    Ok(screener()?.filters())
+}
+
+#[tauri::command]
+pub async fn screener_save_filter(filter: crate::types::ScreenerFilter) -> Result<Vec<crate::types::ScreenerFilter>> {
+    let sc = screener()?;
+    if filter.builtin || filter.id < 0 {
+        return Err(AppError::Invalid("Fertige Filter lassen sich nicht ändern".into()));
+    }
+    if filter.name.trim().is_empty() || filter.conds.is_empty() {
+        return Err(AppError::Invalid("Name und mindestens eine Bedingung nötig".into()));
+    }
+    crate::screener::filters::save(sc.db(), &filter)?;
+    Ok(sc.reload_filters())
+}
+
+#[tauri::command]
+pub async fn screener_delete_filter(id: i64) -> Result<Vec<crate::types::ScreenerFilter>> {
+    let sc = screener()?;
+    if id < 0 {
+        return Err(AppError::Invalid("Fertige Filter lassen sich nicht löschen".into()));
+    }
+    crate::screener::filters::delete(sc.db(), id)?;
+    Ok(sc.reload_filters())
+}
+
+#[tauri::command]
+pub async fn screener_set_alarm(id: i64, on: bool) -> Result<Vec<crate::types::ScreenerFilter>> {
+    let sc = screener()?;
+    crate::screener::filters::set_alarm(sc.db(), id, on)?;
+    Ok(sc.reload_filters())
+}

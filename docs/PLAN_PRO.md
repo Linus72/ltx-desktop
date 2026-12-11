@@ -31,7 +31,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 ## Phase 20: Screener
 
 - [x] Screener-Engine: Ringpuffer pro Markt, Fenster 5 min / 1 h / 24 h, OI-Änderung, Kerzen-Nachlader mit Gewichtsbudget
-- [ ] Filter (fertig und eigene, speicherbar), Alarm pro Filter
+- [x] Filter (fertig und eigene, speicherbar), Alarm pro Filter
 - [ ] Änderungsstrom an die UI
 - [ ] Seite „Screener" mit virtualisierter Tabelle, Klick öffnet den Markt
 - [ ] `cargo check` und `pnpm tsc --noEmit`
