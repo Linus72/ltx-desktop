@@ -70,7 +70,7 @@ fn limits() -> RiskLimits {
 }
 
 fn ctx<'a>(l: &'a RiskLimits, m: &'a Market, pos: Option<&'a Position>) -> Context<'a> {
-    Context { limits: l, market: m, mark: Some(dec!(100)), position: pos, leverage: Some(5), closing: false }
+    Context { limits: l, market: m, mark: Some(dec!(100)), position: pos, leverage: Some(5), closing: false, emergency: None }
 }
 
 fn order(is_buy: bool, px: &str, sz: &str, reduce_only: bool) -> Check {
@@ -298,6 +298,9 @@ fn bench_order_path() {
         cross_free: Some(d("10000")),
         limits: Some(&limits),
         position: None,
+        stop_mode: crate::types::StopMode::Exchange,
+        pro: None,
+        one_r: None,
     };
     let n = 2000u32;
     for _ in 0..50 {
@@ -306,7 +309,7 @@ fn bench_order_path() {
     let t = Instant::now();
     for i in 0..n {
         let p = build(&draft, &inputs);
-        let ctx = Context { limits: &limits, market: &m, mark: Some(d("60000")), position: None, leverage: Some(5), closing: false };
+        let ctx = Context { limits: &limits, market: &m, mark: Some(d("60000")), position: None, leverage: Some(5), closing: false, emergency: None };
         check(&ctx, &to_checks(&draft, &p)).unwrap();
         let action = json!({"type":"order","orders":[{"a":0,"b":true,"p":"59990","s":"0.01","r":false,"t":{"limit":{"tif":"Gtc"}}}],"grouping":"normalTpsl"});
         let _ = sign_l1(&signer, Network::Testnet, &action, 1_700_000_000_000 + i as u64, None, None).unwrap();

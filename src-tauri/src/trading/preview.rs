@@ -1,8 +1,10 @@
 use crate::tr;
 use crate::market::book::OrderBook;
 use crate::market::rounding::{lot, round_px, round_px_nearest, round_sz, tick_at};
+use crate::pro::plan;
 use crate::types::{
-    Market, MarketKind, OrderDraft, OrderKind, OrderPreview, Position, PreviewLeg, RiskLimits, SizeUnit, Tif, TpLevel, TpLevelPreview,
+    Market, MarketKind, OrderDraft, OrderKind, OrderPreview, Position, PreviewLeg, ProSettings, RiskLimits, SizeUnit, StopMode, Tif, TpLevel,
+    TpLevelPreview,
 };
 use rust_decimal::prelude::*;
 use rust_decimal_macros::dec;
@@ -21,6 +23,50 @@ pub struct Inputs<'a> {
     pub cross_free: Option<Decimal>,
     pub limits: Option<&'a RiskLimits>,
     pub position: Option<&'a Position>,
+    /// Standard-Stop-Modus aus den Einstellungen (der Entwurf kann ihn überschreiben).
+    pub stop_mode: StopMode,
+    pub pro: Option<&'a ProSettings>,
+    /// 1 R in USD aus den Regeln (festes Risiko), sonst Risiko bis zum lokalen Stop.
+    pub one_r: Option<Decimal>,
+}
+
+/// Wirksamer Stop-Modus eines Entwurfs: Stealth nur für öffnende Perp-Orders.
+pub fn stop_mode_of(d: &OrderDraft, i: &Inputs) -> StopMode {
+    if i.market.kind != MarketKind::Perp || d.reduce_only || d.kind == OrderKind::Twap {
+        return StopMode::Exchange;
+    }
+    d.stop_mode.unwrap_or(i.stop_mode)
+}
+
+/// Notfall-Stop zum lokalen Stop eines Stealth-Entwurfs.
+pub fn emergency_for(d: &OrderDraft, p: &OrderPreview, i: &Inputs) -> Option<super::risk::Emergency> {
+    if stop_mode_of(d, i) != StopMode::Stealth {
+        return None;
+    }
+    let m = i.market;
+    let pro = i.pro?;
+    let is_long = d.side.is_buy();
+    let entry = if d.kind == OrderKind::Scale {
+        let sz: Decimal = p.legs.iter().map(|l| l.sz).sum();
+        (!sz.is_zero()).then(|| p.legs.iter().map(|l| l.px * l.sz).sum::<Decimal>() / sz)
+    } else {
+        p.est_px.or(p.px).or(p.trigger_px).or(i.mark)
+    }?;
+    let stop = p.sl?;
+    let size = p.sz?;
+    let px = round_px_nearest(m, plan::emergency_px(is_long, entry, stop, pro.emergency_factor)?);
+    let one_r = i.one_r.unwrap_or_else(|| plan::loss_at(is_long, entry, stop, size));
+    Some(super::risk::Emergency {
+        is_long,
+        entry,
+        local_stop: stop,
+        px,
+        size,
+        liq: p.liq_px,
+        liq_gap_pct: pro.emergency_liq_gap_pct,
+        max_r: pro.emergency_max_r,
+        one_r,
+    })
 }
 
 pub fn max_leverage_for(m: &Market, notional: Decimal) -> Option<u32> {
@@ -227,6 +273,13 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
     p.tp = single_tp(d.tp, d.tps.as_deref()).map(|x| round_px_nearest(m, x));
     p.sl = d.sl.map(|x| round_px_nearest(m, x));
 
+    p.stop_mode = stop_mode_of(d, i);
+    if p.stop_mode == StopMode::Stealth {
+        if p.sl.is_none() {
+            p.warnings.push("Stealth braucht einen lokalen Stop".into());
+        }
+    }
+
     if let (OrderKind::Scale, Some(sc), Some(total)) = (d.kind, d.scale.as_ref(), sz) {
         let n = sc.count.clamp(2, 50);
         let skew = if sc.skew <= Decimal::ZERO { Decimal::ONE } else { sc.skew };
@@ -317,6 +370,14 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
         }
         p.reward_risk = reward_risk(p.tp_pnl, p.sl_pnl);
     }
+    let emergency = emergency_for(d, &p, i);
+    if let Some(e) = &emergency {
+        p.emergency_px = Some(e.px);
+        p.emergency_loss_usd = Some(e.loss_usd());
+        p.emergency_r = e.r();
+        p.liq_gap_pct = plan::liq_gap_pct(e.is_long, e.px, e.liq, e.entry);
+        p.warnings.push("Stealth: Stop und Ziel liegen nur lokal, an der Börse liegt der Notfall-Stop".into());
+    }
     if p.errors.is_empty() {
         if let Some(limits) = i.limits {
             let ctx = super::risk::Context {
@@ -326,6 +387,7 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
                 position: i.position,
                 leverage: i.leverage,
                 closing: false,
+                emergency,
             };
             if let Err(e) = super::risk::check(&ctx, &super::risk::to_checks(d, &p)) {
                 p.errors.push(e.to_string());

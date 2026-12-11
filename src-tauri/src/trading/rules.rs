@@ -192,6 +192,9 @@ pub struct Intent {
     pub free_margin: Option<Decimal>,
     pub adds_to_position: bool,
     pub twap: bool,
+    /// Stealth: `stop` ist lokal, an der Börse liegt nur der Notfall-Stop.
+    pub stealth: bool,
+    pub emergency: Option<Decimal>,
 }
 
 impl Intent {
@@ -269,6 +272,9 @@ pub fn evaluate(
         }
         if it.stop.is_none() {
             return Err(reject(tr!("Order ohne Stop-Loss wird nicht signiert. Bitte einen Stop setzen.")));
+        }
+        if it.stealth && it.emergency.is_none() {
+            return Err(reject("Stealth: Lokaler Stop und Notfall-Stop an der Börse sind Pflicht."));
         }
     }
     if let Some(stop) = it.stop {

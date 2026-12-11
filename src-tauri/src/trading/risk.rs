@@ -1,5 +1,6 @@
 use crate::tr;
 use crate::error::{AppError, Result};
+use crate::pro::plan;
 use crate::types::{Market, MarketKind, OrderDraft, OrderKind, OrderPreview, Position, RiskLimits};
 use rust_decimal::Decimal;
 
@@ -20,10 +21,67 @@ pub struct Context<'a> {
     pub position: Option<&'a Position>,
     pub leverage: Option<u32>,
     pub closing: bool,
+    /// Stealth: Notfall-Stop an der Börse zum lokalen Stop.
+    pub emergency: Option<Emergency>,
+}
+
+/// Prüfdaten des Notfall-Stops (Stealth-Modus).
+#[derive(Debug, Clone)]
+pub struct Emergency {
+    pub is_long: bool,
+    pub entry: Decimal,
+    pub local_stop: Decimal,
+    pub px: Decimal,
+    pub size: Decimal,
+    pub liq: Option<Decimal>,
+    pub liq_gap_pct: Decimal,
+    pub max_r: Decimal,
+    /// 1 R in USD.
+    pub one_r: Decimal,
+}
+
+impl Emergency {
+    pub fn loss_usd(&self) -> Decimal {
+        plan::loss_at(self.is_long, self.entry, self.px, self.size).round_dp(2)
+    }
+
+    pub fn r(&self) -> Option<Decimal> {
+        (self.one_r > Decimal::ZERO).then(|| (self.loss_usd() / self.one_r).round_dp(2))
+    }
+}
+
+/// Notfall-Stop prüfen: Seite, Abstand zur Liquidation, Verlust in R.
+pub fn check_emergency(e: &Emergency) -> Result<()> {
+    let fail = |m: String| Err(AppError::Risk(m));
+    let beyond = if e.is_long { e.px < e.local_stop } else { e.px > e.local_stop };
+    if !beyond {
+        return fail("Notfall-Stop muss hinter dem lokalen Stop liegen".into());
+    }
+    if !plan::liq_gap_ok(e.is_long, e.px, e.liq, e.entry, e.liq_gap_pct) {
+        return fail(format!(
+            "Notfall-Stop {} liegt zu nah am Liquidationspreis {} (mindestens {}% Abstand). Hebel senken oder Stop enger setzen.",
+            e.px,
+            e.liq.unwrap_or_default(),
+            e.liq_gap_pct
+        ));
+    }
+    if let Some(r) = e.r() {
+        if r > e.max_r {
+            return fail(format!(
+                "Verlust am Notfall-Stop {} USD = {r} R, erlaubt sind höchstens {} R",
+                e.loss_usd(),
+                e.max_r
+            ));
+        }
+    }
+    Ok(())
 }
 
 pub fn check(c: &Context, orders: &[Check]) -> Result<()> {
     let fail = |m: String| Err(AppError::Risk(m));
+    if let Some(e) = &c.emergency {
+        check_emergency(e)?;
+    }
     if c.market.kind == MarketKind::Outcome {
         return fail(tr!("Outcome-Märkte sind nicht handelbar"));
     }

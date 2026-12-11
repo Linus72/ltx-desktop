@@ -110,6 +110,9 @@ pub fn inputs<'a>(env: &'a Env<'a>, m: &'a Market, side: Side, snap: &'a Account
         cross_free: first.map(|f| f.cross_account_value - f.maintenance),
         limits: Some(&env.settings.risk),
         position: snap.positions.iter().find(|p| p.market_id == m.id),
+        stop_mode: env.settings.pro.stop_mode,
+        pro: Some(&env.settings.pro),
+        one_r: guard::engine().map(|g| g.rules()).filter(|r| r.fixed_risk).map(|r| r.risk_usd),
     }
 }
 
@@ -141,7 +144,8 @@ fn build(m: &Market, d: &OrderDraft, p: &OrderPreview) -> Result<(Vec<Value>, &'
         OrderKind::Twap => return Err(AppError::Invalid(tr!("TWAP wird separat gesendet"))),
     }
     let mut grouping = "na";
-    if m.kind == MarketKind::Perp && !d.kind.is_trigger() && (p.tp.is_some() || p.sl.is_some()) {
+    let stealth = p.stop_mode == crate::types::StopMode::Stealth;
+    if m.kind == MarketKind::Perp && !stealth && !d.kind.is_trigger() && (p.tp.is_some() || p.sl.is_some()) {
         grouping = "normalTpsl";
         if let Some(tp) = p.tp {
             orders.push(wire(a, !is_buy, trigger_worst_px(m, tp, !is_buy), sz, true, trigger_t(true, tp, true)));
@@ -289,6 +293,7 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
     if let Some(e) = p.errors.first() {
         return Err(AppError::Invalid(e.clone()));
     }
+    let emergency = preview::emergency_for(d, &p, &i);
     let ctx = risk::Context {
         limits: &env.settings.risk,
         market: &m,
@@ -296,6 +301,7 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
         position: i.position,
         leverage: i.leverage,
         closing: false,
+        emergency: emergency.clone(),
     };
     risk::check(&ctx, &risk::to_checks(d, &p))?;
     let (entry, size) = entry_and_size(d, &p, i.mark);
@@ -312,6 +318,8 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
         free_margin: if i.is_cross { i.cross_free } else { None },
         adds_to_position: pos.map(|ps| ps.is_long == d.side.is_buy()).unwrap_or(false),
         twap: d.kind == OrderKind::Twap,
+        stealth: p.stop_mode == crate::types::StopMode::Stealth,
+        emergency: emergency.as_ref().map(|e| e.px),
     };
     let guard = env.guard();
     let tilt = match &guard {
@@ -480,7 +488,7 @@ pub async fn modify(env: &Env<'_>, oid: u64, px: Option<Decimal>, trigger_px: Op
     }
     let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px);
     let position = snap.positions.iter().find(|p| p.market_id == m.id);
-    let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position, leverage: None, closing: false };
+    let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position, leverage: None, closing: false, emergency: None };
     risk::check(
         &ctx,
         &[Check { is_buy: o.is_buy, px: new_px, sz, reduce_only: o.reduce_only, is_trigger: o.is_trigger, is_market: false }],
@@ -556,7 +564,7 @@ pub async fn close_position(env: &Env<'_>, market_id: &str, pct: Decimal, limit_
             (slippage_px(&m, reference, is_buy, env.settings.slippage_pct), limit_t(Tif::Ioc), true)
         }
     };
-    let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true };
+    let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
     risk::check(&ctx, &[Check { is_buy, px, sz, reduce_only: true, is_trigger: false, is_market }])?;
     let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, sz, true, t)], "grouping": "na" });
     parse_statuses_send(env, action).await
@@ -582,6 +590,7 @@ pub async fn reverse_position(env: &Env<'_>, market_id: &str) -> Result<OrderRes
         position: Some(&pos),
         leverage: Some(pos.leverage),
         closing: false,
+        emergency: None,
     };
     risk::check(
         &ctx,
