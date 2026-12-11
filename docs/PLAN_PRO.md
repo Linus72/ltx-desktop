@@ -81,7 +81,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Sandbox: URI-Schema `ltxplugin://`, iframe ohne Rechte, CSP ohne Netzwerk, Nachrichten-Schnittstelle v1
 - [x] Installieren mit Rechte-Bestätigung, Plugin-Verwaltung, Indikator im Chart, Panel als Modul
 - [x] Zwei Beispiel-Plugins und `docs/PLUGINS.md`
-- [ ] `cargo check` und `pnpm tsc --noEmit`
+- [x] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 26: QA und Release
 
@@ -116,3 +116,7 @@ Stand 11.12.2026, Beginn Phase 18.
 - Phase 24: `/flat` pausiert laufende Algos und schließt dann jede Position über `close_position` (reduce-only, mit `risk::check`). `/cancel` nutzt dieselbe Prüfung wie die App, bei Stop-Pflicht bleibt der letzte Stop einer Position liegen. `/sperren` setzt eine Sperre der Art „fernbedienung“ bis Ende des Handelstags; wie alle Sperren läuft sie nur aus und lässt sich nicht vorzeitig aufheben.
 - Phase 24: Touch ID über `LAContext` mit Richtlinie 2 (Geräteeigentümer, Passwort als Rückfall), gestartet im Core vor der Aktion. Mainnet-Grenze: Nominal aus der Order-Vorschau, bei Algos Limit- oder Mark-Preis mal Gesamtgröße, beim Pair die Nominalgröße. Reduce-only und Schließen sind ausgenommen, ebenso Stops, Automationen und `/flat`. Touch ID auch beim Ändern der Chat-ID und beim Einschalten der Fernbedienung.
 - Phase 24: Die Oberfläche meldet Eingaben (Zeiger, Tasten, Scrollen) höchstens alle 15 s. Gesperrt lehnt der Command-Handler alles außer `app_lock_state`, `app_unlock` und `app_activity` ab. Ereignisse an die UI laufen weiter, der Sperrbildschirm verdeckt sie. Touch ID und App-Sperre auf echter Hardware in Phase 26 prüfen.
+- Phase 25: Tauri behandelt eigene URI-Schemata wie `ltxplugin://` als lokalen Ursprung. Plugins kommen trotzdem nicht an Commands: Der Aufrufschlüssel von Tauri steckt nur in Skripten des Hauptframes, die Sandbox gibt einen undurchsichtigen Ursprung, `connect-src 'none'` sperrt `fetch` auf `ipc:`, und der Command-Handler lehnt Aufrufe mit Origin `null` oder `ltxplugin:` ab. In Phase 26 mit einem Test-Plugin prüfen.
+- Phase 25: Ob WebKit `'self'` in einem Dokument mit undurchsichtigem Ursprung auf `ltxplugin://localhost` abbildet, ist nicht dokumentiert. Die Plugin-CSP erlaubt deshalb zusätzlich das Schema `ltxplugin:`. Ein Plugin könnte so statische Dateien eines anderen eingeschalteten Plugins laden, aber keine Daten, weil die nur per `postMessage` an das eigene Fenster gehen.
+- Phase 25: Die CSP der App erlaubt Frames jetzt nur von `ltxplugin://localhost` (vorher `frame-src 'none'`). Die Plugin-CSP setzt `frame-ancestors` auf die App und `sandbox allow-scripts`, falls eine Datei außerhalb des iframes geöffnet wird.
+- Phase 25: In API 1 zeichnen Indikator-Plugins nur im Preisbereich, Punkte und Marker müssen auf Kerzenzeiten liegen. Kerzen gibt es nur für `indicator`. Das Trade-Layout hat keine freien Modulplätze, Panels erscheinen deshalb als eigener Tab im unteren Bereich.
