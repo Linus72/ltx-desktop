@@ -105,9 +105,9 @@ pub fn on_fills(net: Network, account: &str, fills: &[Fill], uni: &UniverseServi
             let base = f.market_id.as_deref().and_then(|id| uni.market(id)).map(|m| m.base);
             let fee_usd = if base.as_deref() == Some(f.fee_token.as_str()) { f.fee * f.px } else { f.fee };
             let reference = rec.as_ref().and_then(|r| opt_dec(r.1.clone())).filter(|x| !x.is_zero());
-            let slip_px = reference.map(|rf| if f.is_buy { f.px - rf } else { rf - f.px });
-            let slip_bps = reference.zip(slip_px).map(|(rf, s)| (s / rf * Decimal::from(10_000)).round_dp(2));
-            let slip_usd = slip_px.map(|s| (s * f.sz).round_dp(4));
+            let slip = reference.map(|rf| slippage(f.is_buy, f.px, rf, f.sz));
+            let slip_bps = slip.map(|s| s.0);
+            let slip_usd = slip.map(|s| s.1);
             let delay = rec.as_ref().map(|r| (f.time - r.3).max(0));
             let kind = rec.as_ref().map(|r| r.0.clone()).unwrap_or_else(|| "Extern".into());
             c.execute(
@@ -176,4 +176,9 @@ pub fn fills_between(net: Network, account: &str, from: i64, to: i64) -> Vec<Exe
         Ok(rows)
     })
     .unwrap_or_default()
+}
+
+pub(crate) fn slippage(is_buy: bool, px: Decimal, reference: Decimal, sz: Decimal) -> (Decimal, Decimal) {
+    let worse = if is_buy { px - reference } else { reference - px };
+    ((worse / reference * Decimal::from(10_000)).round_dp(2), (worse * sz).round_dp(4))
 }

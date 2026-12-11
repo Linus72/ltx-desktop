@@ -83,8 +83,7 @@ impl ProEngine {
     }
 
     pub(crate) async fn on_reconnected(self: &Arc<Self>, st: &AppState, outage_ms: i64) {
-        let limit = st.settings().pro.materialize_after_secs as i64 * 1000;
-        if outage_ms <= limit || !self.has_stealth() {
+        if !materialize_due(outage_ms, st.settings().pro.materialize_after_secs) || !self.has_stealth() {
             return;
         }
         tokio::time::sleep(Duration::from_secs(2)).await;
@@ -118,4 +117,8 @@ impl ProEngine {
         let Some(st) = self.app_state() else { return };
         let _ = tokio::time::timeout(EXIT_BUDGET, self.materialize_all(&st, "Ruhezustand")).await;
     }
+}
+
+pub(crate) fn materialize_due(outage_ms: i64, after_secs: u32) -> bool {
+    outage_ms > i64::from(after_secs) * 1000
 }

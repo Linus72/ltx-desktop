@@ -43,6 +43,30 @@ impl Prices {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Link {
+    Up,
+    WentDown,
+    Down(i64),
+    Back(i64),
+}
+
+pub(crate) fn link(connected: bool, down_since: Option<i64>, now: i64) -> Link {
+    match (connected, down_since) {
+        (false, None) => Link::WentDown,
+        (false, Some(t)) => Link::Down(now - t),
+        (true, Some(t)) => Link::Back(now - t),
+        (true, None) => Link::Up,
+    }
+}
+
+pub(crate) fn rest_px(r: RestPx, source: TriggerSource) -> Option<Decimal> {
+    match source {
+        TriggerSource::Mark => r.mark.or(r.mid),
+        TriggerSource::Mid | TriggerSource::Last => r.mid.or(r.mark),
+    }
+}
+
 fn source_name(s: TriggerSource) -> &'static str {
     match s {
         TriggerSource::Mark => "Mark",
@@ -64,22 +88,22 @@ impl ProEngine {
         self.sync_trades(&core, &plans);
         let connected = core.hl.ws.is_connected();
         let down = *self.ws_down_since.lock();
-        match (connected, down) {
-            (false, None) => {
+        match link(connected, down, now) {
+            Link::WentDown => {
                 *self.ws_down_since.lock() = Some(now);
                 self.emit();
             }
-            (false, Some(t)) => self.disconnect_alarm(&st, now - t),
-            (true, Some(t)) => {
+            Link::Down(ms) => self.disconnect_alarm(&st, ms),
+            Link::Back(ms) => {
                 *self.ws_down_since.lock() = None;
                 self.prices.lock().alarmed = false;
                 self.refresh_rest(&core, &plans).await;
                 self.check_plans(&st, &core, &plans, true).await;
-                self.on_reconnected(&st, now - t).await;
+                self.on_reconnected(&st, ms).await;
                 self.emit();
                 return;
             }
-            (true, None) => {}
+            Link::Up => {}
         }
         if connected {
             self.check_plans(&st, &core, &plans, false).await;
@@ -178,10 +202,7 @@ impl ProEngine {
     pub(crate) fn price(&self, st: &AppState, core: &Core, p: &PositionPlan, rest: bool) -> Option<Decimal> {
         if rest {
             let r = *self.prices.lock().rest.get(&p.coin)?;
-            return match p.source {
-                TriggerSource::Mark => r.mark.or(r.mid),
-                TriggerSource::Mid | TriggerSource::Last => r.mid.or(r.mark),
-            };
+            return rest_px(r, p.source);
         }
         let ctx = core.universe.ctx(&p.market_id);
         match p.source {

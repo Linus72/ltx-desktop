@@ -72,7 +72,15 @@ pub fn alarm(kind: AlarmKind, title: &str, body: &str) {
     }
 }
 
-fn chunks(text: &str) -> Vec<String> {
+pub(crate) fn accept_chat(allowed: Option<i64>, from: i64) -> bool {
+    allowed == Some(from)
+}
+
+pub(crate) fn fresh(date_s: i64, now_ms: i64) -> bool {
+    now_ms / 1000 - date_s <= MAX_AGE_SECS
+}
+
+pub(crate) fn chunks(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     for line in text.lines() {
@@ -207,7 +215,7 @@ impl Telegram {
 
     async fn on_message(self: &Arc<Self>, m: &Value, chat: Option<i64>) {
         let Some(from) = m.pointer("/chat/id").and_then(|x| x.as_i64()) else { return };
-        if Some(from) != chat {
+        if !accept_chat(chat, from) {
             let c = m.get("chat");
             let name = ["title", "username", "first_name"].iter().find_map(|k| c.and_then(|c| c.get(*k)).and_then(|v| v.as_str())).unwrap_or("").to_string();
             let mut s = self.status.write();
@@ -216,7 +224,7 @@ impl Telegram {
             return;
         }
         let date = m.get("date").and_then(|d| d.as_i64()).unwrap_or(0);
-        if now_ms() / 1000 - date > MAX_AGE_SECS {
+        if !fresh(date, now_ms()) {
             return;
         }
         let Some(text) = m.get("text").and_then(|t| t.as_str()) else { return };

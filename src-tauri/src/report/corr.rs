@@ -55,7 +55,7 @@ pub struct Pair {
     pub beta: Option<Decimal>,
 }
 
-fn stats(a: &HashMap<i64, Decimal>, b: &HashMap<i64, Decimal>) -> Pair {
+pub(crate) fn stats(a: &HashMap<i64, Decimal>, b: &HashMap<i64, Decimal>) -> Pair {
     let xy: Vec<(Decimal, Decimal)> = a.iter().filter_map(|(t, x)| b.get(t).map(|y| (*x, *y))).collect();
     if xy.len() < MIN_N {
         return Pair { corr: None, beta: None };

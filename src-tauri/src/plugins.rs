@@ -51,7 +51,7 @@ pub fn init(data_dir: &Path, db: Arc<Db>) -> Arc<Plugins> {
         if let Err(e) = std::fs::create_dir_all(&dir) {
             tracing::warn!(error = %e, "Plugin-Ordner nicht anlegbar");
         }
-        Arc::new(Plugins { dir, db, pending: parking_lot::Mutex::new(HashMap::new()) })
+        Arc::new(Plugins::new(dir, db))
     })
     .clone()
 }
@@ -154,6 +154,10 @@ fn covered(m: &PluginManifest, approved: &[PluginPermission]) -> bool {
 }
 
 impl Plugins {
+    pub(crate) fn new(dir: PathBuf, db: Arc<Db>) -> Plugins {
+        Plugins { dir, db, pending: parking_lot::Mutex::new(HashMap::new()) }
+    }
+
     fn grants(&self) -> HashMap<String, Grant> {
         self.db.get(KEY).ok().flatten().unwrap_or_default()
     }

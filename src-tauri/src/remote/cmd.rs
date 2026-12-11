@@ -11,6 +11,10 @@ pub const HELP: &str = "LTX-Fernbedienung\n/status – Konto, Ergebnis, Sperren\
 const FLAT_WINDOW_MS: i64 = 60_000;
 const MAX_ORDERS: usize = 30;
 
+pub(crate) fn flat_confirmed(asked: Option<i64>, now: i64) -> bool {
+    asked.map(|t| (0..=FLAT_WINDOW_MS).contains(&(now - t))).unwrap_or(false)
+}
+
 pub fn word(text: &str) -> String {
     text.split_whitespace().next().unwrap_or("").split('@').next().unwrap_or("").to_lowercase()
 }
@@ -172,7 +176,7 @@ fn flat_ask(tg: &Arc<Telegram>, st: &AppState) -> String {
 
 async fn flat_confirm(tg: &Arc<Telegram>, st: &AppState) -> String {
     let asked = tg.flat_pending.lock().take();
-    if !asked.map(|t| now_ms() - t <= FLAT_WINDOW_MS).unwrap_or(false) {
+    if !flat_confirmed(asked, now_ms()) {
         return "Keine offene Anfrage. Erst /flat senden, dann innerhalb von 60 s /flat ok.".into();
     }
     let mut out = Vec::new();

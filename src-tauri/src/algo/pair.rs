@@ -30,6 +30,19 @@ pub struct Stats {
     pub n: u32,
 }
 
+pub(crate) fn excess_leg(ma: &Market, mb: &Market, fa: Decimal, fb: Decimal, sa: Decimal, sb: Decimal) -> Option<(bool, Decimal)> {
+    if sa.is_zero() || sb.is_zero() {
+        return None;
+    }
+    let (qa, qb) = (fa / sa, fb / sb);
+    if (qa - qb).abs() <= FILL_TOLERANCE {
+        return None;
+    }
+    let (on_a, m, filled, keep) = if qa > qb { (true, ma, fa, round_sz(ma, qb * sa)) } else { (false, mb, fb, round_sz(mb, qa * sb)) };
+    let excess = round_sz(m, filled - keep);
+    (!excess.is_zero()).then_some((on_a, excess))
+}
+
 fn returns(c: &[Candle]) -> HashMap<i64, Decimal> {
     c.windows(2).filter(|w| !w[0].c.is_zero()).map(|w| (w[1].t, w[1].c / w[0].c - Decimal::ONE)).collect()
 }
@@ -345,14 +358,12 @@ impl AlgoEngine {
             self.alarm("Paar nicht eröffnet", &text);
             status = PairStatus::Failed;
         } else {
-            let (qa, qb) = (fa / sa, fb / sb);
-            if (qa - qb).abs() > FILL_TOLERANCE {
-                let (m, is_long, filled, keep) = if qa > qb { (&ma, long_a, fa, round_sz(&ma, qb * sa)) } else { (&mb, !long_a, fb, round_sz(&mb, qa * sb)) };
-                let excess = round_sz(m, filled - keep);
-                if !excess.is_zero() {
+            if let Some((on_a, excess)) = excess_leg(&ma, &mb, fa, fb, sa, sb) {
+                let (m, is_long) = if on_a { (&ma, long_a) } else { (&mb, !long_a) };
+                {
                     match self.reduce_leg(st, m, is_long, excess).await {
                         Ok(x) => {
-                            if qa > qb {
+                            if on_a {
                                 fa -= x;
                             } else {
                                 fb -= x;

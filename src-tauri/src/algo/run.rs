@@ -26,6 +26,24 @@ pub fn jitter(pct: Decimal) -> Decimal {
     Decimal::ONE + u * pct / Decimal::ONE_HUNDRED
 }
 
+pub(crate) fn twap_slice(m: &Market, rest: Decimal, left: u32, factor: Decimal) -> Decimal {
+    let sz = round_sz(m, rest / Decimal::from(left.max(1)) * factor);
+    if left <= 1 || sz.is_zero() || sz > rest || round_sz(m, rest - sz).is_zero() {
+        rest
+    } else {
+        sz
+    }
+}
+
+pub(crate) fn iceberg_clip(m: &Market, rest: Decimal, visible: Decimal, factor: Decimal) -> Decimal {
+    let sz = round_sz(m, visible * factor).min(rest);
+    if sz.is_zero() || round_sz(m, rest - sz).is_zero() {
+        rest
+    } else {
+        sz
+    }
+}
+
 pub fn add_fill(a: &mut AlgoOrder, sz: Decimal, px: Decimal) {
     if sz <= Decimal::ZERO {
         return;
@@ -192,10 +210,7 @@ impl AlgoEngine {
             px = if buy { px.min(lim) } else { px.max(lim) };
         }
         let left = a.params.slices.saturating_sub(a.slices_sent).max(1);
-        let mut sz = round_sz(&m, rest / Decimal::from(left) * jitter(a.params.jitter_pct));
-        if left == 1 || sz.is_zero() || sz > rest || round_sz(&m, rest - sz).is_zero() {
-            sz = rest;
-        }
+        let sz = twap_slice(&m, rest, left, jitter(a.params.jitter_pct));
         let interval = (a.params.minutes as i64 * 60_000 / a.params.slices.max(1) as i64).max(super::MIN_SLICE_GAP_MS);
         let next = now + (Decimal::from(interval) * jitter(a.params.jitter_pct)).to_i64().unwrap_or(interval);
         let book = crate::pro::protect::book(st, &m.id);
@@ -290,11 +305,7 @@ impl AlgoEngine {
             self.halt(a.id, AlgoStatus::Failed, "Limitpreis fehlt");
             return;
         };
-        let vis = a.params.visible.unwrap_or(rest);
-        let mut sz = round_sz(&m, vis * jitter(a.params.jitter_pct)).min(rest);
-        if sz.is_zero() || round_sz(&m, rest - sz).is_zero() {
-            sz = rest;
-        }
+        let sz = iceberg_clip(&m, rest, a.params.visible.unwrap_or(rest), jitter(a.params.jitter_pct));
         let tif = if a.params.alo { Tif::Alo } else { Tif::Gtc };
         let book = crate::pro::protect::book(st, &m.id);
         let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: book.as_ref() };
