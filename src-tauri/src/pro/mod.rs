@@ -25,6 +25,8 @@ use tauri::{AppHandle, Manager};
 
 static ENGINE: OnceLock<Arc<ProEngine>> = OnceLock::new();
 
+type CandleCache = HashMap<(String, String), (i64, Vec<crate::types::Candle>)>;
+
 pub fn init(db: Arc<Db>, hub: Arc<Hub>) -> Arc<ProEngine> {
     ENGINE.get_or_init(|| Arc::new(ProEngine::new(db, hub))).clone()
 }
@@ -51,7 +53,7 @@ pub struct ProEngine {
     pub(crate) placed: Mutex<HashMap<i64, i64>>,
     pub(crate) prices: Mutex<stealth::Prices>,
     pub(crate) exiting: AtomicBool,
-    pub(crate) candles: Mutex<HashMap<(String, String), (i64, Vec<crate::types::Candle>)>>,
+    pub(crate) candles: Mutex<CandleCache>,
     pub(crate) orphans: Mutex<Vec<u64>>,
 }
 

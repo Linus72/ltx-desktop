@@ -64,7 +64,7 @@ pub fn list(db: &Db) -> Vec<CalendarEvent> {
 }
 
 fn exists(db: &Db, time: i64, title: &str) -> bool {
-    db.with(|c| Ok(c.query_row("SELECT COUNT(*) FROM calendar WHERE time = ?1 AND title = ?2", params![time, title], |r| r.get::<_, i64>(0))?))
+    db.with(|c| c.query_row("SELECT COUNT(*) FROM calendar WHERE time = ?1 AND title = ?2", params![time, title], |r| r.get::<_, i64>(0)))
         .map(|n| n > 0)
         .unwrap_or(false)
 }

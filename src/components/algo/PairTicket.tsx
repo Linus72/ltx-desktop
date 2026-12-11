@@ -35,13 +35,14 @@ export function PairTicket() {
   const key = useDebounced(`${a}|${b}|${notional}|${ratio}`);
 
   useEffect(() => {
-    if (!a || !b || a === b || !Number(notional)) {
+    const [qa, qb, qn, qr] = key.split("|");
+    if (!qa || !qb || qa === qb || !Number(qn)) {
       setQ(null);
       return;
     }
     let live = true;
     ipc
-      .pairQuote(a, b, notional, ratio)
+      .pairQuote(qa, qb, qn!, qr as PairRatio)
       .then((r) => live && (setQ(r), setQErr(null)))
       .catch((e) => live && setQErr(errorText(e)));
     return () => {

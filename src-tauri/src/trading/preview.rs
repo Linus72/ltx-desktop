@@ -274,10 +274,8 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
     p.sl = d.sl.map(|x| round_px_nearest(m, x));
 
     p.stop_mode = stop_mode_of(d, i);
-    if p.stop_mode == StopMode::Stealth {
-        if p.sl.is_none() {
-            p.warnings.push("Stealth braucht einen lokalen Stop".into());
-        }
+    if p.stop_mode == StopMode::Stealth && p.sl.is_none() {
+        p.warnings.push("Stealth braucht einen lokalen Stop".into());
     }
 
     if let (OrderKind::Scale, Some(sc), Some(total)) = (d.kind, d.scale.as_ref(), sz) {

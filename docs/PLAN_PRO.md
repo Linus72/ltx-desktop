@@ -88,7 +88,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 Ab hier sind Tests, Starten der App und Durchklicken erlaubt.
 
 - [x] Unit-Tests: Stealth-Auslösung (Lücken, Wiederverbindung), Materialisieren, Notfall-Stop, Automationen nur enger, Slicing, Pair-Ausgleich, Screener-Fenster, Slippage, Korrelation und Beta, Telegram-Parser und Chat-ID, Plugin-Rechte
-- [ ] `cargo clippy`, `cargo test`, ESLint ohne Hinweise
+- [x] `cargo clippy`, `cargo test`, ESLint ohne Hinweise
 - [ ] Testnet-Durchlauf jeder Funktion mit kleinen Größen, Ergebnis in `docs/QA.md`
 - [ ] Ausfalltests: WLAN aus, App hart beenden, Mac schlafen legen
 - [ ] Gefundene Fehler beheben

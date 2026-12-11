@@ -83,10 +83,13 @@ export function PluginFrame({
   hRef.current = handlers;
   const onBridgeRef = useRef(onBridge);
   onBridgeRef.current = onBridge;
+  const infoRef = useRef(info);
+  infoRef.current = info;
   const key = `${info.url}|${info.approved.join(",")}`;
 
   useEffect(() => {
     const el = ref.current;
+    const info = infoRef.current;
     if (!el || !info.url) return;
     const b = new PluginBridge(el, info, () => ({ market: activeMarket(), theme: theme() }), {
       lines: (l) => hRef.current?.lines?.(l),

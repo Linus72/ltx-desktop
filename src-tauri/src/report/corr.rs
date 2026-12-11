@@ -15,7 +15,9 @@ pub const BENCH: &str = "BTC";
 
 type Returns = Arc<HashMap<i64, Decimal>>;
 
-static CACHE: LazyLock<Mutex<HashMap<(Network, String), (i64, Returns)>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+type Cache = HashMap<(Network, String), (i64, Returns)>;
+
+static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn log_returns(c: &[Candle]) -> HashMap<i64, Decimal> {
     c.windows(2)

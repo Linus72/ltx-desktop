@@ -111,9 +111,9 @@ pub async fn build(hl: &Hyperliquid, uni: &UniverseService, net: Network, user: 
         hours.entry(hour_of(p.time)).or_default().funding(p.usdc);
     }
     let mut by_market: Vec<ExecBucket> = markets.into_iter().map(|(k, (l, a))| a.done(k, l)).collect();
-    by_market.sort_by(|a, b| b.notional.cmp(&a.notional));
+    by_market.sort_by_key(|b| std::cmp::Reverse(b.notional));
     let mut by_kind: Vec<ExecBucket> = kinds.into_iter().map(|(k, a)| a.done(k.clone(), k)).collect();
-    by_kind.sort_by(|a, b| b.notional.cmp(&a.notional));
+    by_kind.sort_by_key(|b| std::cmp::Reverse(b.notional));
     let by_hour = hours.into_iter().map(|(h, a)| a.done(h.to_string(), format!("{h:02}:00"))).collect();
     let fills_total = fills.len() as u32;
     Ok(ExecReport {

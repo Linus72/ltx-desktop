@@ -24,19 +24,21 @@ export function CarryTicket() {
   useEffect(() => {
     void ipc.carryMarkets().then((l) => {
       setMarkets(l);
-      if (l.length && !perp) setPerp(l[0]!.perpId);
+      if (l.length) setPerp((cur) => cur || l[0]!.perpId);
     });
   }, []);
 
   useEffect(() => {
-    if (!perp || !Number(notional)) {
+    const cut = key.lastIndexOf("|");
+    const [qPerp, qNotional] = [key.slice(0, cut), key.slice(cut + 1)];
+    if (!qPerp || !Number(qNotional)) {
       setQ(null);
       return;
     }
     let live = true;
     const run = () =>
       ipc
-        .carryQuote(perp, notional)
+        .carryQuote(qPerp, qNotional)
         .then((r) => {
           if (!live) return;
           setQ(r);
@@ -51,9 +53,10 @@ export function CarryTicket() {
     };
   }, [key]);
 
+  const suggest = q?.stopSuggestPct;
   useEffect(() => {
-    if (q?.stopSuggestPct && !stop) setStop(q.stopSuggestPct);
-  }, [q?.stopSuggestPct]);
+    if (suggest) setStop((cur) => cur || suggest);
+  }, [suggest]);
 
   const missingStop = requireStop && !stop.trim();
 
