@@ -44,6 +44,8 @@ function UpdateChip() {
       <RotateCw size={10} strokeWidth={2.25} />
       {t("Update {version} · Neu starten", { version: st.version })}
     </button>
+  );
+}
 
 function Protection() {
   const s = usePro((x) => x.s);

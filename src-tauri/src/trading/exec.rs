@@ -270,7 +270,7 @@ pub async fn send_tp_levels(env: &Env<'_>, m: &Market, is_long: bool, total: Dec
         .await
         .ok_or_else(|| AppError::Invalid(tr!("Position ist noch nicht sichtbar. Setze die TPs bitte unter Positionen.")))?;
     let is_buy = !is_long;
-    let ctx = risk::Context { limits: &env.settings.risk, market: m, mark, position: Some(&pos), leverage: None, closing: true };
+    let ctx = risk::Context { limits: &env.settings.risk, market: m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
     let checks: Vec<Check> = legs
         .iter()
         .map(|l| Check { is_buy, px: l.px, sz: l.sz, reduce_only: true, is_trigger: true, is_market: true })

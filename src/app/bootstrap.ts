@@ -60,6 +60,7 @@ export async function bootstrap() {
         break;
       case "update":
         useUpdate.getState().set(e.data);
+        break;
       case "pro":
         usePro.getState().set(e.data);
         break;
