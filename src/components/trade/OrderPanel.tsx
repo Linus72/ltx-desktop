@@ -17,6 +17,7 @@ import { useOrderForm } from "../../stores/orderForm";
 import { Button, Checkbox, NumberInput, Row, Segmented } from "../ui";
 import { Slider } from "../Slider";
 import { buildDraft } from "./draft";
+import { AutomationsSection } from "./Automations";
 import { RiskSizeBlock } from "../risk/RiskSizeBlock";
 import { TpLevelsEditor, TpLevelsList } from "./TpLevels";
 import { ChecklistGate, LockCard } from "../risk/RiskGuard";
@@ -92,7 +93,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
     sizeRef.current?.focus();
   }, [pickedSize]);
 
-  const formKey = JSON.stringify([f.kind, f.tif, f.px, f.triggerPx, f.size, f.sizeUnit, f.sizePct, f.reduceOnly, f.tpsl, f.tps, f.sl, f.stopMode, f.scaleStart, f.scaleEnd, f.scaleCount, f.scaleSkew, f.twapMinutes, f.twapRandomize]);
+  const formKey = JSON.stringify([f.kind, f.tif, f.px, f.triggerPx, f.size, f.sizeUnit, f.sizePct, f.reduceOnly, f.tpsl, f.tps, f.sl, f.stopMode, f.auto, f.targets, f.scaleStart, f.scaleEnd, f.scaleCount, f.scaleSkew, f.twapMinutes, f.twapRandomize]);
   useEffect(() => {
     if (!marketId) return;
     const t = setTimeout(async () => {
@@ -314,6 +315,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
           )}
         </div>
       )}
+      {mkind === "perp" && f.tpsl && !f.reduceOnly && f.kind !== "twap" && <AutomationsSection />}
       {mkind === "perp" && <RiskSizeBlock marketId={marketId} />}
       {mkind === "perp" && (
         <Checkbox

@@ -25,7 +25,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Trailing: nativ (`trailingStop`) im Modus Börse, lokal im Modus Stealth und für Swing, Notfall-Stop in groben Stufen
 - [x] Bracket-Tickets mit bis zu drei Zielen, Gegenstücke anpassen oder löschen
 - [x] Protokoll und Journal-Einträge je Auslösung
-- [ ] Oberfläche: Automationen im Order-Panel und in der Positionszeile
+- [x] Oberfläche: Automationen im Order-Panel und in der Positionszeile
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 20: Screener

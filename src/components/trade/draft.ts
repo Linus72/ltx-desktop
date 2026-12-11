@@ -20,6 +20,8 @@ export function buildDraft(f: OrderForm, marketId: string, side: Side): OrderDra
     tps: f.tpsl ? (tpPayload(f.tps).tps ?? undefined) : undefined,
     sl: f.tpsl ? opt(f.sl) : null,
     stopMode: f.tpsl && f.stopMode ? f.stopMode : undefined,
+    auto: f.tpsl && f.auto ? f.auto : undefined,
+    targets: f.tpsl ? f.targets.filter((t) => opt(t.px) && opt(t.pct)).map((t) => ({ px: t.px, pct: t.pct })) : undefined,
     scale:
       f.kind === "scale" && opt(f.scaleStart) && opt(f.scaleEnd)
         ? { startPx: f.scaleStart, endPx: f.scaleEnd, count: Number(f.scaleCount) || 2, skew: opt(f.scaleSkew) ?? "1" }

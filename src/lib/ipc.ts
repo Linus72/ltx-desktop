@@ -40,6 +40,8 @@ import type {
   JournalStats,
   TradeSnapshot,
   ProState,
+  AutoTemplate,
+  Automation,
 } from "../bindings";
 
 export const ipc = {
@@ -154,6 +156,10 @@ export const ipc = {
   applyAppIcon: (accent: string | null) => invoke<void>("apply_app_icon", { accent }),
   proState: () => invoke<ProState>("pro_state"),
   proMaterialize: (planId: number | null) => invoke<string>("pro_materialize", { planId }),
+  proTemplates: () => invoke<AutoTemplate[]>("pro_templates"),
+  proTemplateSave: (name: string, auto: Automation) => invoke<AutoTemplate[]>("pro_template_save", { name, auto }),
+  proTemplateDelete: (id: number) => invoke<AutoTemplate[]>("pro_template_delete", { id }),
+  proSetAuto: (planId: number, auto: Automation | null) => invoke<void>("pro_set_auto", { planId, auto }),
 };
 
 export function errorText(e: unknown): string {

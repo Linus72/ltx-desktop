@@ -7,6 +7,7 @@ import { t } from "../../lib/i18n";
 import { fmtNum } from "../../lib/format";
 import { useAccount } from "../../stores/account";
 import { usePro } from "../../stores/pro";
+import { PlanDialog } from "./Automations";
 import { useMarkets } from "../../stores/markets";
 import { useSettings } from "../../stores/settings";
 import { Button, ConfirmButton, Dialog, NumberInput, Row, Segmented } from "../ui";
@@ -22,12 +23,20 @@ export function usePositionActions() {
   const canTrade = useAccount((s) => Boolean(s.snap.active?.canTrade));
   const oneClick = useSettings((s) => s.s?.oneClick ?? false);
   const plans = usePro((x) => x.s?.plans);
+  const [planId, setPlanId] = useState<number | null>(null);
   const render = (p: Position) => {
     if (!canTrade) return null;
-    const stealth = plans?.find((x) => x.coin === p.coin && x.mode === "stealth" && x.state === "active");
+    const plan = plans?.find((x) => x.coin === p.coin && x.state !== "closed");
+    const stealth = plan?.mode === "stealth" && plan.state === "active" ? plan : undefined;
     const closeNow = () => void act(t("Position schließen"), () => ipc.closePosition(p.marketId, "100"));
     return (
       <div className="flex items-center justify-end gap-1">
+        {plan && (
+          <Button className={small} variant="outline" title={t("Regeln und Protokoll des Plans")} onClick={() => setPlanId(plan.id)}>
+            {t("Plan")}
+            {plan.auto || plan.targets.length ? " ⚙" : ""}
+          </Button>
+        )}
         {stealth && (
           <Button
             className={small}
@@ -82,7 +91,13 @@ export function usePositionActions() {
       </div>
     );
   };
-  const dialog = dlg && <PositionDialog dlg={dlg} onClose={() => setDlg(null)} />;
+  const openPlan = planId != null ? plans?.find((x) => x.id === planId) : undefined;
+  const dialog = (
+    <>
+      {dlg && <PositionDialog dlg={dlg} onClose={() => setDlg(null)} />}
+      {openPlan && <PlanDialog plan={openPlan} onClose={() => setPlanId(null)} />}
+    </>
+  );
   const openTpsl = canTrade ? (p: Position) => setDlg({ kind: "tpsl", p }) : undefined;
   return { render, dialog, openTpsl };
 }
