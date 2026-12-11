@@ -63,7 +63,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Risiko-Regel korreliertes Gesamtrisiko
 - [x] Steuer-Export als CSV
 - [x] Oberfläche: Seite „Auswertung"
-- [ ] `cargo check` und `pnpm tsc --noEmit`
+- [x] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 24: Fernbedienung und Sicherheit
 
@@ -109,3 +109,6 @@ Stand 11.12.2026, Beginn Phase 18.
 - Phase 22: Die Fälligkeit eines Outcomes liest LTX aus den Beschreibungsfeldern `expiry`, `time` oder `scheduledStart` (Format `JJJJMMTT-HHMM`, UTC) von Outcome oder Frage. Das Format ist nicht formal dokumentiert; auf Testnet prüfen (Phase 26). Fehlt es, zeigt die Liste „ohne Angabe“.
 - Phase 22: Für Outcomes liefert das Universum nur den Kontext der ersten Seite. Die Wahrscheinlichkeit der Gegenseite ist als 1 − Preis abgeleitet und mit ≈ markiert.
 - Phase 22: Die Nachrichtensperre prüft nur Orders mit bekanntem Markt; Reduce-only bleibt immer erlaubt. Zeiten im CSV gelten als UTC, im ICS zählt `Z` oder `TZID`, sonst UTC.
+- Phase 23: Ausführungsdaten entstehen ab jetzt beim Signieren (Order, Exit, Schließen, Umkehren, TP/SL). Ältere Fills und Orders aus anderen Oberflächen erscheinen im Bericht als „Extern“ ohne Slippage. Für Stops und Ziele ist die Referenz der Auslösepreis statt des Mids. Gebühren in einem Basis-Token (Spot-Kauf) rechnet LTX mit dem Fill-Preis in USD um.
+- Phase 23: Korrelationen aus Log-Renditen von 1-h-Kerzen über 30 Tage, 30 Minuten zwischengespeichert. Vor einer neuen Order lädt der Core fehlende Kerzen höchstens 3 s lang; fehlt eine Korrelation, zählt die Position nicht mit und es kommt ein Hinweis.
+- Phase 23: Der Steuer-Export nutzt `userFillsByTime`, `userFunding` und `userNonFundingLedgerUpdates`. Die API liefert höchstens 10 000 Fills; die Datei meldet das. Ablage in `~/Downloads/LTX`, vorhandene Dateien werden nicht überschrieben.
