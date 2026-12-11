@@ -1100,3 +1100,14 @@ pub async fn set_language(lang: String) -> Result<()> {
     Ok(())
 }
 
+
+// ---------------------------------------------------------------- Pro: Positionspläne
+
+fn pro_engine() -> Result<Arc<crate::pro::ProEngine>> {
+    crate::pro::get().ok_or_else(|| AppError::Other("Pro-Modul nicht bereit".into()))
+}
+
+#[tauri::command]
+pub async fn pro_state() -> Result<crate::types::ProState> {
+    Ok(pro_engine()?.state())
+}

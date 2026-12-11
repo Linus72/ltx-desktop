@@ -9,7 +9,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 ## Phase 18: Stealth-Stops und Ausfallsicherheit
 
 - [x] Typen und Einstellungen: Stop-Modus, Preisquelle, Positionsplan, Pro-Einstellungen
-- [ ] Positionspläne in SQLite, Abgleich nach Neustart, Meldung bei Positionen ohne Stop
+- [x] Positionspläne in SQLite, Abgleich nach Neustart, Meldung bei Positionen ohne Stop
 - [ ] Risiko-Engine: Notfall-Stop in `risk::check` (Seite, Liquidationsabstand, Verlust in R), Stop-Pflicht als Notfall-Stop plus lokaler Stop, Vorschau
 - [ ] Order-Pfad Stealth: Einstieg ohne Börsen-Stop, Notfall-Stop sofort nach Fill, Schutzwächter (nachsetzen, sonst schließen und Alarm)
 - [ ] Stealth-Wächter: Mark/Mid/Last, reduce-only IOC mit Slippage-Grenze, lokales Ziel, REST-Preise bei WS-Ausfall, Preisprüfung nach Wiederverbindung

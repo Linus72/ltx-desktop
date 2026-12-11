@@ -20,6 +20,7 @@ mod logging;
 pub mod market;
 pub mod network;
 mod notify;
+pub mod pro;
 mod state;
 pub mod trading;
 pub mod types;
@@ -57,6 +58,7 @@ pub fn run() {
             let hub = Arc::new(hub::Hub::default());
             trading::guard::init(db.clone(), hub.clone());
             journal::init(db.clone(), hub.clone());
+            let pro_engine = pro::init(db.clone(), hub.clone());
             let net = settings.network;
             let core = tauri::async_runtime::block_on(async {
                 core::Core::start(net, db.clone(), hub.clone(), handle.clone())
@@ -88,6 +90,7 @@ pub fn run() {
                 user_signer: Default::default(),
                 bridge_cancel: Mutex::new(None),
             });
+            pro_engine.start(app.handle().clone());
             let st = app.state::<AppState>();
             if let Some(accent) = st.settings().accent {
                 dock::apply(app.handle(), Some(&accent));
@@ -188,6 +191,7 @@ pub fn run() {
             commands::ledger_user_action,
             commands::ledger_deposit,
             commands::apply_app_icon,
+            commands::pro_state,
         ])
         .run(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden");

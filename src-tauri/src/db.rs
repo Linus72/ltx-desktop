@@ -41,6 +41,11 @@ CREATE INDEX IF NOT EXISTS journal_acc ON journal (net, account, opened_at);
 CREATE TABLE IF NOT EXISTS setups (
   name TEXT PRIMARY KEY, created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS pro_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, net TEXT NOT NULL, account TEXT NOT NULL, coin TEXT NOT NULL,
+  state TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pro_plans_acc ON pro_plans (net, account, state);
 CREATE TABLE IF NOT EXISTS reports (
   net TEXT NOT NULL, account TEXT NOT NULL, day TEXT NOT NULL, md TEXT NOT NULL, created_at INTEGER NOT NULL,
   PRIMARY KEY (net, account, day)

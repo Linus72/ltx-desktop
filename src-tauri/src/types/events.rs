@@ -48,4 +48,6 @@ pub enum AppEvent {
     Update(UpdateStatus),
     /// Positionspläne, Schutzstatus und Verbindungsausfall.
     Pro(Box<ProState>),
+    /// Alarm mit Ton (zusätzlich zur Mitteilung).
+    Alarm(Notice),
 }
