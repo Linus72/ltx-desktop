@@ -236,6 +236,7 @@ pub fn run() {
             commands::calendar_delete,
             commands::calendar_import,
             commands::outcomes,
+            commands::exec_report,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

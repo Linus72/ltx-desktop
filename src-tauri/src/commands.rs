@@ -1364,3 +1364,11 @@ pub async fn calendar_import(state: S<'_>) -> Result<Option<crate::types::Import
 pub async fn outcomes(state: S<'_>) -> Result<crate::types::OutcomeBook> {
     crate::outcome::book(&state).await
 }
+
+#[tauri::command]
+pub async fn exec_report(state: S<'_>, month: Option<String>) -> Result<crate::types::ExecReport> {
+    let user = active_user(&state)?;
+    let core = state.core();
+    let month = month.unwrap_or_else(crate::report::monthly::current_month);
+    crate::report::monthly::build(&core.hl, &core.universe, core.net, &user, &month).await
+}

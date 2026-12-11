@@ -1,3 +1,5 @@
+pub mod monthly;
+
 use crate::db::Db;
 use crate::market::book::OrderBook;
 use crate::market::universe::UniverseService;

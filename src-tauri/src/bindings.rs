@@ -52,5 +52,6 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     CalendarEvent::export_all_to(dir)?;
     ImportResult::export_all_to(dir)?;
     OutcomeBook::export_all_to(dir)?;
+    ExecReport::export_all_to(dir)?;
     Ok(())
 }
