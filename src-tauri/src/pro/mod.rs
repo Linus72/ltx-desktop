@@ -137,7 +137,7 @@ impl ProEngine {
     }
 
     pub fn local_orders(&self) -> usize {
-        0
+        crate::algo::get().map(|a| a.running()).unwrap_or(0)
     }
 
     fn ensure_scope(&self, next: Option<(Network, String)>) {

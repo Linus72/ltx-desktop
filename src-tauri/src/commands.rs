@@ -1218,3 +1218,34 @@ pub async fn screener_close() -> Result<()> {
     screener()?.close();
     Ok(())
 }
+
+fn algos() -> Result<Arc<crate::algo::AlgoEngine>> {
+    crate::algo::get().ok_or_else(|| AppError::Invalid("Algo-Engine nicht bereit".into()))
+}
+
+#[tauri::command]
+pub async fn algo_state(state: State<'_, AppState>) -> Result<crate::types::AlgoState> {
+    let e = algos()?;
+    e.ensure_scope();
+    Ok(e.state(&state))
+}
+
+#[tauri::command]
+pub async fn algo_submit(state: State<'_, AppState>, params: crate::types::AlgoParams) -> Result<crate::types::AlgoOrder> {
+    algos()?.submit(&state, params).await
+}
+
+#[tauri::command]
+pub async fn algo_pause(state: State<'_, AppState>, id: i64) -> Result<()> {
+    algos()?.pause(&state, id).await
+}
+
+#[tauri::command]
+pub async fn algo_resume(state: State<'_, AppState>, id: i64) -> Result<()> {
+    algos()?.resume(&state, id).await
+}
+
+#[tauri::command]
+pub async fn algo_cancel(state: State<'_, AppState>, id: i64) -> Result<()> {
+    algos()?.cancel(&state, id).await
+}

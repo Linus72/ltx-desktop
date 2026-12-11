@@ -32,9 +32,10 @@ pub struct BookView {
     pub time: i64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Side {
+    #[default]
     Buy,
     Sell,
 }

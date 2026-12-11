@@ -38,9 +38,9 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 
 ## Phase 21: Lokales TWAP, Iceberg, Pair-Ticket
 
-- [ ] Algo-Engine: lokales TWAP mit Streuung, Pausen und Prüfung gesamt und je Slice
-- [ ] Iceberg
-- [ ] Persistenz, nach Neustart fragen statt fortsetzen
+- [x] Algo-Engine: lokales TWAP mit Streuung, Pausen und Prüfung gesamt und je Slice
+- [x] Iceberg
+- [x] Persistenz, nach Neustart fragen statt fortsetzen
 - [ ] Pair-Ticket: Verhältnis (Notional oder Beta), Leg-Ausgleich, Verhältnis-Chart, Paar-PnL
 - [ ] Carry-Ticket: Basis und Funding
 - [ ] Oberfläche: Algo-Aufträge, Pair- und Carry-Ticket

@@ -316,6 +316,16 @@ impl Screener {
         }
     }
 
+    pub async fn predicted(&self, coin: &str) -> Option<Decimal> {
+        let stale = now_ms() - self.inner.lock().pred_at > PRED_EVERY_MS;
+        if stale {
+            let core = self.state()?.core();
+            self.inner.lock().pred_at = now_ms();
+            self.load_predicted(&core).await;
+        }
+        self.inner.lock().pred.get(coin).copied()
+    }
+
     async fn load_predicted(&self, core: &crate::core::Core) {
         let Ok(v) = core.hl.info.info("predictedFundings").await else { return };
         let mut map = HashMap::new();

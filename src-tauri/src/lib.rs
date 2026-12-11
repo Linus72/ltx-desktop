@@ -21,6 +21,7 @@ pub mod market;
 pub mod network;
 mod notify;
 pub mod power;
+pub mod algo;
 pub mod pro;
 pub mod screener;
 mod state;
@@ -62,6 +63,7 @@ pub fn run() {
             journal::init(db.clone(), hub.clone());
             let pro_engine = pro::init(db.clone(), hub.clone());
             let screener = screener::init(db.clone());
+            let algos = algo::init(db.clone(), hub.clone());
             let net = settings.network;
             let core = tauri::async_runtime::block_on(async {
                 core::Core::start(net, db.clone(), hub.clone(), handle.clone())
@@ -96,6 +98,7 @@ pub fn run() {
             pro_engine.start(app.handle().clone());
             power::watch_sleep();
             screener.start(app.handle().clone());
+            algos.start(app.handle().clone());
             let st = app.state::<AppState>();
             if let Some(accent) = st.settings().accent {
                 dock::apply(app.handle(), Some(&accent));
@@ -208,6 +211,11 @@ pub fn run() {
             commands::screener_set_alarm,
             commands::screener_open,
             commands::screener_close,
+            commands::algo_state,
+            commands::algo_submit,
+            commands::algo_pause,
+            commands::algo_resume,
+            commands::algo_cancel,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

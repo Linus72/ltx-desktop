@@ -41,5 +41,11 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     AutoTemplate::export_all_to(dir)?;
     ScreenerBatch::export_all_to(dir)?;
     ScreenerFilter::export_all_to(dir)?;
+    AlgoState::export_all_to(dir)?;
+    AlgoParams::export_all_to(dir)?;
+    PairDraft::export_all_to(dir)?;
+    PairQuote::export_all_to(dir)?;
+    CarryMarket::export_all_to(dir)?;
+    CarryQuote::export_all_to(dir)?;
     Ok(())
 }

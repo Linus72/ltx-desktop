@@ -10,6 +10,7 @@ mod transfers;
 mod risk;
 mod stops;
 mod screener;
+mod algo;
 
 pub use feed::*;
 pub use market::*;
@@ -23,3 +24,4 @@ pub use transfers::*;
 pub use risk::*;
 pub use stops::*;
 pub use screener::*;
+pub use algo::*;
