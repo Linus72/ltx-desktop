@@ -7,8 +7,8 @@ use crate::trading::exec::{self, Env};
 use crate::trading::risk::Emergency;
 use crate::trading::rules::Intent;
 use crate::types::{
-    AccountSnapshot, Market, MarketKind, OrderDraft, OrderKind, OrderPreview, OrderResult, OrderStatusView, PlanState, PositionPlan,
-    StopMode,
+    AccountSnapshot, Market, MarketKind, OrderDraft, OrderKind, OrderPreview, OrderResult, OrderStatusView, PlanState, PlanTarget,
+    PositionPlan, StopMode,
 };
 use rust_decimal::Decimal;
 use std::sync::Arc;
@@ -34,6 +34,18 @@ pub async fn after_place(
         return;
     }
     let Some(stop) = it.stop else { return };
+    let targets: Vec<PlanTarget> = d
+        .targets
+        .iter()
+        .flatten()
+        .take(3)
+        .map(|t| PlanTarget {
+            px: crate::market::rounding::round_px(m, t.px, rust_decimal::RoundingStrategy::MidpointNearestEven),
+            pct: t.pct,
+            done: false,
+            oid: None,
+        })
+        .collect();
     let filled = r.statuses.iter().find_map(|s| match s {
         OrderStatusView::Filled { total_sz, avg_px, .. } if !total_sz.is_zero() => Some((*total_sz, *avg_px)),
         _ => None,
@@ -59,7 +71,8 @@ pub async fn after_place(
                 initial_size: it.size,
                 initial_stop: stop,
                 stop,
-                take_profit: p.tp.or(d.tp),
+                take_profit: if targets.is_empty() { p.tp.or(d.tp) } else { None },
+                targets: targets.clone(),
                 emergency: emergency.map(|x| x.px),
                 auto: d.auto.as_ref().map(|a| a.fresh()),
                 ..Default::default()

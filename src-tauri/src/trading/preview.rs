@@ -369,6 +369,25 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
             }
         }
         p.reward_risk = reward_risk(p.tp_pnl, p.sl_pnl);
+    if let Some(ts) = d.targets.as_ref().filter(|t| !t.is_empty()) {
+        if m.kind != MarketKind::Perp || d.reduce_only {
+            p.errors.push("Ziele nur beim Eröffnen einer Perp-Position".into());
+        }
+        if ts.len() > 3 {
+            p.errors.push("Höchstens drei Ziele".into());
+        }
+        if p.sl.is_none() {
+            p.errors.push("Bracket braucht einen Stop".into());
+        }
+        let sum: Decimal = ts.iter().map(|t| t.pct).sum();
+        if sum > Decimal::ONE_HUNDRED || ts.iter().any(|t| t.pct <= Decimal::ZERO) {
+            p.errors.push("Anteile der Ziele müssen über 0 % liegen und zusammen höchstens 100 % ergeben".into());
+        }
+        if let Some(r) = fill_ref {
+            if ts.iter().any(|t| (is_buy && t.px <= r) || (!is_buy && t.px >= r)) {
+                p.errors.push("Ein Ziel liegt auf der falschen Seite des Preises".into());
+            }
+        }
     }
     let emergency = emergency_for(d, &p, i);
     if let Some(e) = &emergency {

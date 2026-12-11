@@ -1,5 +1,6 @@
 //! Pro-Erweiterung: Positionspläne mit Stealth-Stops, Notfall-Stops und Schutzwächter.
 pub mod auto;
+pub mod bracket;
 pub mod materialize;
 pub mod plan;
 pub mod protect;
@@ -51,6 +52,7 @@ pub struct ProEngine {
     pub(crate) prices: Mutex<stealth::Prices>,
     pub(crate) exiting: AtomicBool,
     pub(crate) candles: Mutex<HashMap<(String, String), (i64, Vec<crate::types::Candle>)>>,
+    pub(crate) orphans: Mutex<Vec<u64>>,
 }
 
 impl ProEngine {
@@ -71,6 +73,7 @@ impl ProEngine {
             prices: Mutex::new(stealth::Prices::default()),
             exiting: AtomicBool::new(false),
             candles: Mutex::new(HashMap::new()),
+            orphans: Mutex::new(Vec::new()),
         }
     }
 
@@ -126,6 +129,8 @@ impl ProEngine {
         self.sync(&snap);
         self.watch_protection(&st, &snap).await;
         self.run_automations(&st, &snap).await;
+        self.run_targets(&st, &snap).await;
+        self.cancel_orphans(&st, &snap).await;
         let need = st.settings().pro.keep_awake && (!snap.positions.is_empty() || !self.plans.read().is_empty() || self.local_orders() > 0);
         self.awake.store(crate::power::keep_awake(need), Ordering::Relaxed);
         self.emit();
@@ -251,6 +256,13 @@ impl ProEngine {
                         self.alarm("Notfall-Stop ausgelöst", &format!("{}: Position über den Notfall-Stop an der Börse geschlossen", p.coin));
                     } else if by_stop {
                         self.notify(NoticeLevel::Warning, "Stop ausgelöst", &format!("{}: Stop an der Börse ausgeführt", p.coin));
+                    }
+                    {
+                        let mut o = self.orphans.lock();
+                        o.extend(p.targets.iter().filter_map(|t| t.oid));
+                        o.extend(p.auto.as_ref().and_then(|a| a.trail_oid));
+                        o.extend(p.emergency_oid);
+                        o.extend(p.stop_oid);
                     }
                     self.update_plan(id, |pl| {
                         pl.state = PlanState::Closed;
