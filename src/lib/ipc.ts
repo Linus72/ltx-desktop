@@ -62,6 +62,7 @@ import type {
   PortfolioRisk,
   TaxExport,
   TelegramStatus,
+  PluginState,
 } from "../bindings";
 
 export const ipc = {
@@ -220,6 +221,9 @@ export const ipc = {
   appUnlock: () => invoke<boolean>("app_unlock"),
   appLockNow: () => invoke<boolean>("app_lock_now"),
   appActivity: () => invoke<void>("app_activity"),
+  pluginState: () => invoke<PluginState>("plugin_state"),
+  pluginSetEnabled: (id: string, on: boolean, approve: boolean) => invoke<PluginState>("plugin_set_enabled", { id, on, approve }),
+  pluginRemove: (id: string) => invoke<PluginState>("plugin_remove", { id }),
 };
 
 export const LOCKED_MSG = "LTX ist gesperrt. Mit Touch ID entsperren.";

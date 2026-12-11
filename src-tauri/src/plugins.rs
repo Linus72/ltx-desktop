@@ -122,6 +122,9 @@ pub fn parse_manifest(bytes: &[u8]) -> Result<PluginManifest> {
         }
         permissions.push(perm);
     }
+    if kind == PluginKind::Panel && permissions.contains(&PluginPermission::Candles) {
+        return Err(AppError::Invalid("Kerzen bekommen in API 1 nur Plugins vom Typ indicator".into()));
+    }
     permissions.sort();
     Ok(PluginManifest { id: raw.id, name, version, api: raw.api, kind, entry: raw.entry, permissions })
 }
@@ -255,4 +258,82 @@ impl Plugins {
         tracing::info!(plugin = id, "Plugin gelöscht");
         Ok(self.state())
     }
+}
+
+pub const CSP: &str = "default-src 'none'; script-src 'self' ltxplugin: 'unsafe-inline'; style-src 'self' ltxplugin: 'unsafe-inline'; img-src 'self' ltxplugin: data: blob:; font-src 'self' ltxplugin:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors tauri://localhost http://localhost:1420; sandbox allow-scripts";
+const MAX_SERVE: u64 = 5 * 1024 * 1024;
+
+fn mime(path: &Path) -> Option<&'static str> {
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    Some(match ext.as_str() {
+        "html" | "htm" => "text/html; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "json" => "application/json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "woff" => "font/woff",
+        "woff2" => "font/woff2",
+        "txt" => "text/plain; charset=utf-8",
+        _ => return None,
+    })
+}
+
+fn decode(s: &str) -> Option<String> {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' {
+            let h = s.get(i + 1..i + 3)?;
+            out.push(u8::from_str_radix(h, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+impl Plugins {
+    pub fn file(&self, path: &str) -> Option<(Vec<u8>, &'static str)> {
+        let decoded = decode(path)?;
+        let (id, rel) = decoded.trim_start_matches('/').split_once('/')?;
+        let (dir, _) = self.active(id)?;
+        let full = dir.join(safe_rel(rel)?);
+        let meta = regular_file(&full)?;
+        if meta.len() > MAX_SERVE {
+            return None;
+        }
+        let root = dir.canonicalize().ok()?;
+        if !full.canonicalize().ok()?.starts_with(&root) {
+            return None;
+        }
+        let ct = mime(&full)?;
+        Some((std::fs::read(&full).ok()?, ct))
+    }
+}
+
+pub fn respond(req: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
+    use tauri::http::{header, Method, Response, StatusCode};
+    let found = (req.method() == Method::GET && req.uri().host() == Some("localhost"))
+        .then(|| get().and_then(|p| p.file(req.uri().path())))
+        .flatten();
+    let (status, body, ct) = match found {
+        Some((body, ct)) => (StatusCode::OK, body, ct),
+        None => (StatusCode::NOT_FOUND, b"Nicht gefunden".to_vec(), "text/plain; charset=utf-8"),
+    };
+    Response::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, ct)
+        .header(header::CONTENT_SECURITY_POLICY, CSP)
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::REFERRER_POLICY, "no-referrer")
+        .body(body)
+        .unwrap_or_default()
 }

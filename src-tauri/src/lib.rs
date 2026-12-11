@@ -122,6 +122,9 @@ pub fn run() {
             updater::spawn(app.handle().clone());
             Ok(())
         })
+        .register_asynchronous_uri_scheme_protocol(plugins::SCHEME, |_ctx, req, responder| {
+            tauri::async_runtime::spawn_blocking(move || responder.respond(plugins::respond(&req)));
+        })
         .invoke_handler({
             let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
             commands::app_events,
@@ -260,6 +263,11 @@ pub fn run() {
             commands::plugin_remove,
         ];
             move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+                let origin = invoke.message.headers().get("Origin").and_then(|v| v.to_str().ok()).unwrap_or("");
+                if origin == "null" || origin.starts_with("ltxplugin:") {
+                    invoke.resolver.reject("Plugins haben keinen Zugriff auf LTX-Befehle");
+                    return true;
+                }
                 if !applock::allowed(invoke.message.command()) {
                     invoke.resolver.reject(applock::LOCKED_MSG);
                     return true;
