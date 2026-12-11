@@ -1,6 +1,7 @@
 //! Pro-Erweiterung: Positionspläne mit Stealth-Stops, Notfall-Stops und Schutzwächter.
 pub mod plan;
 pub mod protect;
+pub mod stealth;
 pub mod store;
 
 use crate::db::Db;
@@ -45,6 +46,7 @@ pub struct ProEngine {
     pub(crate) awake: AtomicBool,
     pub(crate) busy: Mutex<HashSet<i64>>,
     pub(crate) placed: Mutex<HashMap<i64, i64>>,
+    pub(crate) prices: Mutex<stealth::Prices>,
 }
 
 impl ProEngine {
@@ -62,6 +64,7 @@ impl ProEngine {
             awake: AtomicBool::new(false),
             busy: Mutex::new(HashSet::new()),
             placed: Mutex::new(HashMap::new()),
+            prices: Mutex::new(stealth::Prices::default()),
         }
     }
 
@@ -82,6 +85,15 @@ impl ProEngine {
             loop {
                 t.tick().await;
                 me.tick().await;
+            }
+        });
+        let me = self.clone();
+        tauri::async_runtime::spawn(async move {
+            let mut t = tokio::time::interval(Duration::from_millis(250));
+            t.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            loop {
+                t.tick().await;
+                me.stealth_tick().await;
             }
         });
     }
@@ -124,6 +136,8 @@ impl ProEngine {
         *self.plans.write() = plans;
         self.reported.lock().clear();
         self.protection.write().clear();
+        self.prices.lock().reset();
+        self.placed.lock().clear();
     }
 
     pub fn add_plan(&self, mut plan: PositionPlan) -> Result<PositionPlan> {

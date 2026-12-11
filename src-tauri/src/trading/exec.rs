@@ -405,6 +405,26 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
     Ok((r, pending))
 }
 
+fn guard_reduce(env: &Env<'_>, perp: bool, is_buy: bool, px: Decimal, sz: Decimal) -> Result<()> {
+    let Some((g, net, user)) = env.guard() else { return Ok(()) };
+    let it = rules::Intent {
+        reduce_only: true,
+        perp,
+        is_buy,
+        entry: px,
+        stop: None,
+        size: sz,
+        leverage: None,
+        margin: None,
+        free_margin: None,
+        adds_to_position: false,
+        twap: false,
+        stealth: false,
+        emergency: None,
+    };
+    g.check_order(net, &user, &env.snapshot(), &it).map(|_| ())
+}
+
 pub fn first_oid(r: &OrderResult) -> Option<u64> {
     r.statuses.iter().find_map(|s| match s {
         OrderStatusView::Resting { oid } | OrderStatusView::Filled { oid, .. } if *oid > 0 => Some(*oid),
@@ -427,21 +447,27 @@ pub async fn place_stop(env: &Env<'_>, market_id: &str, trigger: Decimal) -> Res
     let px = trigger_worst_px(&m, trig, is_buy);
     let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
     risk::check(&ctx, &[Check { is_buy, px, sz: pos.size, reduce_only: true, is_trigger: true, is_market: true }])?;
+    guard_reduce(env, m.kind == MarketKind::Perp, is_buy, px, pos.size)?;
     let order = wire(m.asset_id, is_buy, px, pos.size, true, trigger_t(true, trig, false));
     let action = json!({ "type": "order", "orders": [order], "grouping": "positionTpsl" });
     parse_statuses_send(env, action).await
 }
 
-pub async fn exit_ioc(env: &Env<'_>, market_id: &str, reference: Decimal, slippage_pct: Decimal) -> Result<OrderResult> {
+pub async fn exit_ioc(env: &Env<'_>, market_id: &str, sz: Option<Decimal>, reference: Decimal, slippage_pct: Decimal) -> Result<OrderResult> {
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     let snap = env.snapshot();
     let pos = position_of(&snap, market_id)?;
     let is_buy = !pos.is_long;
+    let sz = round_sz(&m, sz.unwrap_or(pos.size).min(pos.size));
+    if sz.is_zero() {
+        return Err(AppError::Invalid("Größe zu klein".into()));
+    }
     let px = slippage_px(&m, reference, is_buy, slippage_pct);
     let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px.or(c.mid_px));
     let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
-    risk::check(&ctx, &[Check { is_buy, px, sz: pos.size, reduce_only: true, is_trigger: false, is_market: true }])?;
-    let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, pos.size, true, limit_t(Tif::Ioc))], "grouping": "na" });
+    risk::check(&ctx, &[Check { is_buy, px, sz, reduce_only: true, is_trigger: false, is_market: true }])?;
+    guard_reduce(env, m.kind == MarketKind::Perp, is_buy, px, sz)?;
+    let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, sz, true, limit_t(Tif::Ioc))], "grouping": "na" });
     parse_statuses_send(env, action).await
 }
 
