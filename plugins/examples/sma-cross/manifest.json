@@ -1,0 +1,9 @@
+{
+  "id": "sma-cross",
+  "name": "SMA-Kreuzung",
+  "version": "1.0.0",
+  "api": 1,
+  "type": "indicator",
+  "entry": "index.html",
+  "permissions": ["candles"]
+}

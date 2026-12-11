@@ -1,0 +1,28 @@
+:root {
+  --panel: #111418;
+  --primary: #e6e8eb;
+  --muted: #7d8590;
+  --long: #2ebd85;
+  --short: #f6465d;
+  --hairline: #22272e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--panel);
+  color: var(--primary);
+  font: 12px/1.4 -apple-system, "SF Pro Text", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+header { display: flex; gap: 14px; align-items: baseline; }
+#market { font-weight: 600; font-size: 13px; }
+.dim { color: var(--muted); }
+.bar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--hairline); }
+#bid { background: var(--long); width: 50%; transition: width 0.2s; }
+#ask { background: var(--short); flex: 1; }
+.row { display: flex; justify-content: space-between; align-items: baseline; }
+.big { font-size: 18px; font-weight: 600; }

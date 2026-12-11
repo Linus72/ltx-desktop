@@ -1,0 +1,9 @@
+{
+  "id": "book-imbalance",
+  "name": "Buch-Ungleichgewicht",
+  "version": "1.0.0",
+  "api": 1,
+  "type": "panel",
+  "entry": "index.html",
+  "permissions": ["book", "ticker"]
+}

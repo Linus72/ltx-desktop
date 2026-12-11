@@ -80,7 +80,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Manifest, Rechteprüfung, Plugin-Ordner, Standard aus
 - [x] Sandbox: URI-Schema `ltxplugin://`, iframe ohne Rechte, CSP ohne Netzwerk, Nachrichten-Schnittstelle v1
 - [x] Installieren mit Rechte-Bestätigung, Plugin-Verwaltung, Indikator im Chart, Panel als Modul
-- [ ] Zwei Beispiel-Plugins und `docs/PLUGINS.md`
+- [x] Zwei Beispiel-Plugins und `docs/PLUGINS.md`
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 26: QA und Release
