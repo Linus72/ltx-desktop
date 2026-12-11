@@ -20,7 +20,7 @@ mod logging;
 pub mod market;
 pub mod network;
 mod notify;
-mod power;
+pub mod power;
 pub mod pro;
 mod state;
 pub mod trading;
