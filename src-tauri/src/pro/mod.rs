@@ -50,6 +50,7 @@ pub struct ProEngine {
     pub(crate) placed: Mutex<HashMap<i64, i64>>,
     pub(crate) prices: Mutex<stealth::Prices>,
     pub(crate) exiting: AtomicBool,
+    pub(crate) candles: Mutex<HashMap<(String, String), (i64, Vec<crate::types::Candle>)>>,
 }
 
 impl ProEngine {
@@ -69,6 +70,7 @@ impl ProEngine {
             placed: Mutex::new(HashMap::new()),
             prices: Mutex::new(stealth::Prices::default()),
             exiting: AtomicBool::new(false),
+            candles: Mutex::new(HashMap::new()),
         }
     }
 

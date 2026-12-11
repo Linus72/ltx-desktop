@@ -1,5 +1,5 @@
 //! Reine Logik der Positionspläne: Auslösen, Notfall-Stop, Liquidationsabstand, nur enger.
-use crate::types::{OpenOrder, PositionPlan};
+use crate::types::{Candle, OpenOrder, PositionPlan};
 use rust_decimal::Decimal;
 
 /// Börsen-Stops, die eine Position schließen (Trigger, reduce-only, Gegenseite, Stop-Typ).
@@ -105,5 +105,54 @@ pub fn breakeven_px(is_long: bool, entry: Decimal, buffer_bps: Decimal) -> Decim
         entry * (Decimal::ONE + f)
     } else {
         entry * (Decimal::ONE - f)
+    }
+}
+
+/// ATR nach Wilder über abgeschlossene Kerzen.
+pub fn atr(c: &[Candle], n: usize) -> Option<Decimal> {
+    if n == 0 || c.len() < n + 1 {
+        return None;
+    }
+    let trs: Vec<Decimal> = c
+        .windows(2)
+        .map(|w| {
+            let (p, x) = (&w[0], &w[1]);
+            (x.h - x.l).max((x.h - p.c).abs()).max((x.l - p.c).abs())
+        })
+        .collect();
+    let nd = Decimal::from(n as u64);
+    let mut a = trs[..n].iter().copied().sum::<Decimal>() / nd;
+    for tr in &trs[n..] {
+        a = (a * (nd - Decimal::ONE) + tr) / nd;
+    }
+    Some(a)
+}
+
+/// Letztes Swing-Tief (Long) bzw. -Hoch (Short) der letzten `n` Kerzen.
+pub fn swing(c: &[Candle], n: usize, is_long: bool) -> Option<Decimal> {
+    if n == 0 || c.len() < n {
+        return None;
+    }
+    let w = &c[c.len() - n..];
+    if is_long {
+        w.iter().map(|x| x.l).min()
+    } else {
+        w.iter().map(|x| x.h).max()
+    }
+}
+
+/// Bester Preis seit Start des Trailings.
+pub fn better(is_long: bool, best: Option<Decimal>, px: Decimal) -> Decimal {
+    match best {
+        Some(b) if (is_long && b >= px) || (!is_long && b <= px) => b,
+        _ => px,
+    }
+}
+
+pub fn trail_from(is_long: bool, best: Decimal, dist: Decimal) -> Decimal {
+    if is_long {
+        best - dist
+    } else {
+        best + dist
     }
 }

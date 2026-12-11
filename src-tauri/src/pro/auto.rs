@@ -4,7 +4,8 @@ use crate::market::rounding::{round_px, round_sz};
 use crate::market::universe::now_ms;
 use crate::state::AppState;
 use crate::trading::exec::{self, Env};
-use crate::types::{AccountSnapshot, Automation, PlanState, PositionPlan, StopMode};
+use crate::core::Core;
+use crate::types::{AccountSnapshot, Automation, Candle, PlanState, PositionPlan, StopMode, TrailKind};
 use rust_decimal::prelude::*;
 use std::sync::Arc;
 
@@ -135,9 +136,98 @@ impl ProEngine {
                     }
                 }
             }
+            if a.trail != TrailKind::Off && !left.is_zero() {
+                self.trail(&env, &core, &pl, &mut a, px).await;
+            }
             if a != before {
                 self.update_plan(pl.id, |x| x.auto = Some(a));
             }
+        }
+    }
+}
+
+const ATR_N: usize = 14;
+
+impl ProEngine {
+    async fn closed_candles(&self, core: &Core, coin: &str, interval: &str, n: usize) -> Option<Vec<Candle>> {
+        let key = (coin.to_string(), interval.to_string());
+        let now = now_ms();
+        let iv = crate::hl::interval_ms(interval);
+        if let Some((at, c)) = self.candles.lock().get(&key) {
+            if now - at < iv.min(60_000) && c.len() >= n {
+                return Some(c.clone());
+            }
+        }
+        let start = now - iv * (n as i64 + 3);
+        let mut c = match core.ex.candles(coin, interval, start, now).await {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::warn!(%e, coin, "Kerzen für Trailing nicht geladen");
+                return None;
+            }
+        };
+        c.retain(|x| x.t + iv <= now);
+        self.candles.lock().insert(key, (now, c.clone()));
+        Some(c)
+    }
+
+    /// Trailing: nativ an der Börse (Prozent, ATR) im Modus Börse, sonst lokal über `tighten_stop`.
+    async fn trail(self: &Arc<Self>, env: &Env<'_>, core: &Core, pl: &PositionPlan, a: &mut Automation, px: Decimal) {
+        let native = pl.mode == StopMode::Exchange && matches!(a.trail, TrailKind::Pct | TrailKind::Atr);
+        let atr = if a.trail == TrailKind::Atr {
+            match self.closed_candles(core, &pl.coin, &a.interval, ATR_N + 2).await.and_then(|c| plan::atr(&c, ATR_N)) {
+                Some(x) => Some(x * a.atr_mult),
+                None => return,
+            }
+        } else {
+            None
+        };
+        if native {
+            if a.trail_oid.is_some() {
+                return;
+            }
+            let retrace = match atr {
+                Some(d) => exec::Retrace::Px(d),
+                None => exec::Retrace::Pct(a.trail_pct),
+            };
+            match exec::place_trailing(env, &pl.market_id, retrace).await {
+                Ok(oid) => {
+                    a.trail_oid = Some(oid);
+                    let what = atr.map(|d| format!("{} Abstand", d.round_dp(6))).unwrap_or_else(|| format!("{} %", a.trail_pct));
+                    self.record(pl, "trail", &format!("Trailing-Stop an der Börse gestartet ({what})"));
+                }
+                Err(e) => {
+                    a.trail = TrailKind::Off;
+                    self.record(pl, "trail", &format!("Trailing-Stop an der Börse fehlgeschlagen: {e}"));
+                }
+            }
+            return;
+        }
+        let cand = match a.trail {
+            TrailKind::Pct => {
+                let best = plan::better(pl.is_long, a.trail_best, px);
+                a.trail_best = Some(best);
+                plan::trail_from(pl.is_long, best, best * a.trail_pct / Decimal::ONE_HUNDRED)
+            }
+            TrailKind::Atr => {
+                let best = plan::better(pl.is_long, a.trail_best, px);
+                a.trail_best = Some(best);
+                plan::trail_from(pl.is_long, best, atr.unwrap_or_default())
+            }
+            TrailKind::Swing => {
+                let n = a.swing_lookback.max(1) as usize;
+                match self.closed_candles(core, &pl.coin, &a.interval, n).await.and_then(|c| plan::swing(&c, n, pl.is_long)) {
+                    Some(x) => x,
+                    None => return,
+                }
+            }
+            TrailKind::Off => return,
+        };
+        if plan::tighten(pl.is_long, pl.stop, cand).is_none() {
+            return;
+        }
+        if let Err(e) = self.tighten_stop(env, pl.id, cand, "Trailing").await {
+            tracing::warn!(%e, coin = %pl.coin, "Trailing-Schritt fehlgeschlagen");
         }
     }
 }

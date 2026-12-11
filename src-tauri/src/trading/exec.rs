@@ -468,6 +468,46 @@ pub async fn place_tpsl(env: &Env<'_>, market_id: &str, sl: Option<Decimal>, tp:
     parse_statuses_send(env, action).await
 }
 
+pub enum Retrace {
+    Pct(Decimal),
+    Px(Decimal),
+}
+
+pub async fn place_trailing(env: &Env<'_>, market_id: &str, retrace: Retrace) -> Result<u64> {
+    let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
+    if m.kind != MarketKind::Perp {
+        return Err(AppError::Invalid("Trailing-Stop nur für Perps".into()));
+    }
+    let snap = env.snapshot();
+    let pos = position_of(&snap, market_id)?;
+    let is_buy = !pos.is_long;
+    let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px).ok_or_else(|| AppError::Invalid("Kein Mark-Preis".into()))?;
+    let retracement = match retrace {
+        Retrace::Pct(p) if p > Decimal::ZERO && p < Decimal::ONE_HUNDRED => json!({ "pct": format!("{}%", to_wire(p.round_dp(2))) }),
+        Retrace::Px(x) if x > Decimal::ZERO => json!({ "px": to_wire(round_px(&m, x, RoundingStrategy::MidpointNearestEven)) }),
+        _ => return Err(AppError::Invalid("Trailing-Abstand ungültig".into())),
+    };
+    let px = trigger_worst_px(&m, mark, is_buy);
+    let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark: Some(mark), position: Some(&pos), leverage: None, closing: true, emergency: None };
+    risk::check(&ctx, &[Check { is_buy, px, sz: pos.size, reduce_only: true, is_trigger: true, is_market: true }])?;
+    guard_reduce(env, true, is_buy, px, pos.size)?;
+    let action = json!({
+        "type": "trailingStop",
+        "asset": m.asset_id,
+        "isBuy": is_buy,
+        "sz": to_wire(pos.size),
+        "reduceOnly": true,
+        "retracement": retracement,
+        "activationPx": Value::Null
+    });
+    let sent = send_l1(env.hl, env.acc, action).await?;
+    let data = sent.resp.get("data").or_else(|| sent.resp.get("response").and_then(|r| r.get("data")));
+    if let Some(e) = data.and_then(|d| d.get("error")).and_then(|e| e.as_str()) {
+        return Err(AppError::Exchange(crate::hl::exchange_api::humanize(e)));
+    }
+    data.and_then(|d| d.get("oid")).and_then(|o| o.as_u64()).ok_or_else(|| AppError::Exchange("Trailing-Stop ohne Order-ID".into()))
+}
+
 pub async fn exit_ioc(env: &Env<'_>, market_id: &str, sz: Option<Decimal>, reference: Decimal, slippage_pct: Decimal) -> Result<OrderResult> {
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     let snap = env.snapshot();
