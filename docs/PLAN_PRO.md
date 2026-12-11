@@ -53,7 +53,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Risiko-Regel Nachrichtensperre (warnen oder blocken)
 - [x] Outcome-Märkte: Liste mit Fälligkeit, Positionen im Portfolio, Ticket nur lesend
 - [x] Oberfläche: Kalender, Kennzeichen, Zuordnung der Handelszeiten
-- [ ] `cargo check` und `pnpm tsc --noEmit`
+- [x] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 23: Auswertung
 
@@ -105,3 +105,7 @@ Stand 11.12.2026, Beginn Phase 18.
 - Phase 21: Ob Börsen-Stops mit `positionTpsl` mitwachsen, wenn die Position größer wird, sagt die Doku nicht. TWAP, Iceberg und Pair setzen den Stop deshalb nach jedem Fill mit der neuen Positionsgröße neu und stornieren den alten. Auf Testnet prüfen (Phase 26).
 - Phase 21: Bestes Gebot/Angebot für Slices kommt aus dem Live-Buch, sonst per `l2Book` (Gewicht 2). Hebel für den Carry-Stop-Vorschlag kommt aus `activeAssetData` (Gewicht 20, 60 s zwischengespeichert).
 - Phase 21: Hoch/Tief der Verhältnis-Kerzen ist eine Näherung (Hoch A / Hoch B, Tief A / Tief B), Eröffnung und Schluss sind exakt.
+- Phase 22: `hip3_sessions.json` liegt im App-Datenordner und wird beim ersten Start leer angelegt. LTX liefert keine Sitzungen, Zuordnungen oder Feiertage mit. Zeitzonen über `jiff` mit der Zeitzonen-Datenbank von macOS. Eine Lücke über 36 Stunden zwischen Schluss und nächster Öffnung gilt als Wochenend-Lücke.
+- Phase 22: Die Fälligkeit eines Outcomes liest LTX aus den Beschreibungsfeldern `expiry`, `time` oder `scheduledStart` (Format `JJJJMMTT-HHMM`, UTC) von Outcome oder Frage. Das Format ist nicht formal dokumentiert; auf Testnet prüfen (Phase 26). Fehlt es, zeigt die Liste „ohne Angabe“.
+- Phase 22: Für Outcomes liefert das Universum nur den Kontext der ersten Seite. Die Wahrscheinlichkeit der Gegenseite ist als 1 − Preis abgeleitet und mit ≈ markiert.
+- Phase 22: Die Nachrichtensperre prüft nur Orders mit bekanntem Markt; Reduce-only bleibt immer erlaubt. Zeiten im CSV gelten als UTC, im ICS zählt `Z` oder `TZID`, sonst UTC.
