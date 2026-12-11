@@ -69,7 +69,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 
 - [x] Telegram: Token im Schlüsselbund, Chat-ID, Long-Polling, Host freigeben
 - [x] Telegram-Befehle mit Bestätigung für `/flat`
-- [ ] Alarme aufs Handy
+- [x] Alarme aufs Handy
 - [ ] Touch ID für Mainnet-Orders über Grenze, Risiko-Limits, Netzwechsel, Schlüssel
 - [ ] App-Sperre nach Inaktivität
 - [ ] Oberfläche: Einstellungen „Fernbedienung" und „Sicherheit", Sperrbildschirm

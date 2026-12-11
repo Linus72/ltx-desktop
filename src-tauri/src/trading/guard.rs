@@ -126,6 +126,9 @@ impl RiskEngine {
         }
         let _ = self.db.set(&Self::lock_key(net, acc), l);
         tracing::warn!(kind = %l.kind, until = l.until, "Risiko-Sperre");
+        if l.kind == "tageslimit" {
+            crate::remote::alarm(crate::remote::AlarmKind::DailyLimit, "Tageslimit erreicht", &format!("{} Gesperrt bis {}, nur Reduce-only.", l.reason, rules::clock(l.until)));
+        }
         self.hub.emit(AppEvent::Notice(Notice {
             level: NoticeLevel::Error,
             title: tr!("Handel gesperrt"),

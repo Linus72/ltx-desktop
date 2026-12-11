@@ -106,10 +106,9 @@ impl ProEngine {
             }
             p.alarmed = true;
         }
-        self.alarm(
-            "Verbindung unterbrochen",
-            &format!("{open} offene Position(en). LTX prüft Stealth-Stops per REST weiter, an der Börse liegen die Notfall-Stops."),
-        );
+        let body = format!("{open} offene Position(en). LTX prüft Stealth-Stops per REST weiter, an der Börse liegen die Notfall-Stops.");
+        self.alarm("Verbindung unterbrochen", &body);
+        self.remote(crate::remote::AlarmKind::Disconnect, "Verbindung zu Hyperliquid unterbrochen", &body);
     }
 
     fn sync_trades(self: &Arc<Self>, core: &Arc<Core>, plans: &[PositionPlan]) {
@@ -214,6 +213,9 @@ impl ProEngine {
             push_log(x, "trigger", &text);
         });
         self.journal_note(&p.coin, &text);
+        if what.contains("Stop") {
+            self.remote(crate::remote::AlarmKind::Stop, &format!("{what} ausgelöst"), &format!("{} {}: {text}", p.coin, if p.is_long { "Long" } else { "Short" }));
+        }
         let size = st.accounts.snapshot.read().positions.iter().find(|x| x.coin == p.coin && x.is_long == p.is_long).map(|x| x.size);
         let Some(mut remaining) = size else {
             self.busy_end(p.id);

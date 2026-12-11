@@ -234,7 +234,7 @@ impl Screener {
         }
         if let Some(e) = crate::pro::get() {
             e.notify(NoticeLevel::Info, &title, &body);
-            e.remote(&format!("{title}\n{body}"));
+            e.remote(crate::remote::AlarmKind::Screener, &title, &body);
         }
     }
 

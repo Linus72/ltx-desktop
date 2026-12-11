@@ -367,6 +367,13 @@ impl Journal {
             );
         }
         let _ = self.save(net, &acc_db, &mut row);
+        let recent = row.t.closed_at.map(|c| crate::market::universe::now_ms() - c < 10 * 60_000).unwrap_or(false);
+        let emergency = crate::pro::get().map(|e| e.is_emergency_oid(row.last_oid)).unwrap_or(false);
+        if recent && !emergency && row.t.exit_reason.as_deref() == Some("Stop") {
+            let pnl = row.t.pnl_usd.map(|p| format!("Ergebnis {} $", p.round_dp(2))).unwrap_or_default();
+            let r = row.t.r.map(|r| format!(" ({} R)", r.round_dp(2))).unwrap_or_default();
+            crate::remote::alarm(crate::remote::AlarmKind::Stop, "Stop ausgelöst", &format!("{}: Position per Stop geschlossen. {pnl}{r}", row.t.coin));
+        }
         if let Some(g) = crate::trading::guard::engine() {
             g.on_trade_closed(net, &acc_db);
         }

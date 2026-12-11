@@ -253,7 +253,9 @@ impl ProEngine {
                         "Position geschlossen"
                     };
                     if by_emergency {
-                        self.alarm("Notfall-Stop ausgelöst", &format!("{}: Position über den Notfall-Stop an der Börse geschlossen", p.coin));
+                        let body = format!("{}: Position über den Notfall-Stop an der Börse geschlossen", p.coin);
+                        self.alarm("Notfall-Stop ausgelöst", &body);
+                        self.remote(crate::remote::AlarmKind::Emergency, "Notfall-Stop ausgelöst", &body);
                     } else if by_stop {
                         self.notify(NoticeLevel::Warning, "Stop ausgelöst", &format!("{}: Stop an der Börse ausgeführt", p.coin));
                     }
@@ -346,8 +348,12 @@ impl ProEngine {
         }
     }
 
-    pub fn remote(&self, text: &str) {
-        tracing::debug!(text, "Fernmeldung");
+    pub fn remote(&self, kind: crate::remote::AlarmKind, title: &str, body: &str) {
+        crate::remote::alarm(kind, title, body);
+    }
+
+    pub fn is_emergency_oid(&self, oid: u64) -> bool {
+        self.plans.read().iter().any(|p| p.emergency_oid == Some(oid))
     }
 
     pub fn journal_note(&self, coin: &str, text: &str) {
