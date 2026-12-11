@@ -47,5 +47,10 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     PairQuote::export_all_to(dir)?;
     CarryMarket::export_all_to(dir)?;
     CarryQuote::export_all_to(dir)?;
+    SessionsFile::export_all_to(dir)?;
+    MarketHours::export_all_to(dir)?;
+    CalendarEvent::export_all_to(dir)?;
+    ImportResult::export_all_to(dir)?;
+    OutcomeBook::export_all_to(dir)?;
     Ok(())
 }

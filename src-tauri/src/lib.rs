@@ -22,6 +22,7 @@ pub mod network;
 mod notify;
 pub mod power;
 pub mod algo;
+pub mod sessions;
 pub mod pro;
 pub mod screener;
 mod state;
@@ -51,6 +52,7 @@ pub fn run() {
             }
             let data_dir = app.path().app_data_dir()?;
             let db = Arc::new(db::Db::open(&data_dir.join("ltx.sqlite"))?);
+            sessions::init(&data_dir);
             let mut settings: types::Settings = db.get("settings").ok().flatten().unwrap_or_default();
             network::set_mainnet_unlocked(settings.mainnet_unlocked);
             dns::set_enabled(settings.dns_over_https);
@@ -222,6 +224,9 @@ pub fn run() {
             commands::pair_close,
             commands::carry_markets,
             commands::carry_quote,
+            commands::sessions_get,
+            commands::sessions_save,
+            commands::market_hours,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

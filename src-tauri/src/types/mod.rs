@@ -11,6 +11,7 @@ mod risk;
 mod stops;
 mod screener;
 mod algo;
+mod venue;
 
 pub use feed::*;
 pub use market::*;
@@ -25,3 +26,4 @@ pub use risk::*;
 pub use stops::*;
 pub use screener::*;
 pub use algo::*;
+pub use venue::*;

@@ -48,7 +48,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 
 ## Phase 22: Neue Märkte
 
-- [ ] HIP-3-Handelszeiten: Konfigurationsdatei, Kennzeichen, Mark-Oracle-Abstand, Wochenend-Warnung
+- [x] HIP-3-Handelszeiten: Konfigurationsdatei, Kennzeichen, Mark-Oracle-Abstand, Wochenend-Warnung
 - [ ] Terminkalender mit ICS- und CSV-Import
 - [ ] Risiko-Regel Nachrichtensperre (warnen oder blocken)
 - [ ] Outcome-Märkte: Liste mit Fälligkeit, Positionen im Portfolio, Ticket nur lesend

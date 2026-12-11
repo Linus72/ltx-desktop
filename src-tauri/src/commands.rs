@@ -1281,3 +1281,36 @@ pub async fn carry_quote(state: State<'_, AppState>, perp_id: String, notional: 
     let n = notional.parse().map_err(|_| AppError::Invalid("Größe ungültig".into()))?;
     algos()?.carry_quote(&state, &perp_id, n).await
 }
+
+fn sessions() -> Result<Arc<crate::sessions::Sessions>> {
+    crate::sessions::get().ok_or_else(|| AppError::Invalid("Handelszeiten nicht bereit".into()))
+}
+
+#[tauri::command]
+pub async fn sessions_get() -> Result<crate::types::SessionsFile> {
+    Ok(sessions()?.reload())
+}
+
+#[tauri::command]
+pub async fn sessions_save(file: crate::types::SessionsFile) -> Result<crate::types::SessionsFile> {
+    sessions()?.save(file)
+}
+
+#[tauri::command]
+pub async fn market_hours(state: S<'_>) -> Result<Vec<crate::types::MarketHours>> {
+    let s = sessions()?;
+    let core = state.core();
+    let now = crate::market::universe::now_ms();
+    Ok(s
+        .mapped()
+        .iter()
+        .filter_map(|id| {
+            let mut h = s.hours(id, now)?;
+            h.mark_oracle_pct = core.universe.ctx(id).and_then(|c| match (c.mark_px, c.oracle_px) {
+                (Some(m), Some(o)) if !o.is_zero() => Some(((m - o) / o * rust_decimal::Decimal::ONE_HUNDRED).round_dp(3)),
+                _ => None,
+            });
+            Some(h)
+        })
+        .collect())
+}

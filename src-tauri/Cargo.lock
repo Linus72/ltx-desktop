@@ -4374,6 +4374,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "hex",
+ "jiff 1.0.3",
  "keyring",
  "objc2",
  "objc2-app-kit",

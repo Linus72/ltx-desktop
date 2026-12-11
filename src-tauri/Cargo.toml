@@ -29,6 +29,7 @@ futures-util = { version = "0.3", default-features = false, features = ["sink", 
 rust_decimal = { version = "1", features = ["serde-str", "maths"] }
 rust_decimal_macros = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = "1"
 alloy = { version = "1", default-features = false, features = ["std", "signer-local", "sol-types", "signer-ledger", "eip712", "dyn-abi", "consensus", "eips", "network"] }
 rmp-serde = "1"
 rusqlite = { version = "0.32", features = ["bundled"] }
