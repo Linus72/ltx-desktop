@@ -332,6 +332,8 @@ fn checked(env: &Env<'_>, d: &OrderDraft, slice: Option<Option<Decimal>>) -> Res
         twap: d.kind == OrderKind::Twap,
         stealth: slice.is_none() && p.stop_mode == crate::types::StopMode::Stealth,
         emergency: emergency.as_ref().map(|e| e.px),
+        market_id: m.id.clone(),
+        coin: m.coin.clone(),
     };
     let tilt = match env.guard() {
         Some((g, net, user)) => g.check_order(net, &user, &snap, &intent)?,
@@ -456,6 +458,8 @@ async fn submit(env: &Env<'_>, d: &OrderDraft, slice: Option<Option<Decimal>>) -
 fn guard_reduce(env: &Env<'_>, perp: bool, is_buy: bool, px: Decimal, sz: Decimal) -> Result<()> {
     let Some((g, net, user)) = env.guard() else { return Ok(()) };
     let it = rules::Intent {
+        market_id: String::new(),
+        coin: String::new(),
         reduce_only: true,
         perp,
         is_buy,

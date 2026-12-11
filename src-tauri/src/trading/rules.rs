@@ -114,6 +114,12 @@ pub fn stricter(old: &RiskRules, new: &RiskRules) -> RiskRules {
     out.tilt_pause = old.tilt_pause || new.tilt_pause;
     out.checklist_on = old.checklist_on || new.checklist_on;
     out.change_lock = old.change_lock || new.change_lock;
+    out.news_lock = old.news_lock || new.news_lock;
+    if old.news_lock {
+        out.news_before_min = old.news_before_min.max(new.news_before_min);
+        out.news_after_min = old.news_after_min.max(new.news_after_min);
+        out.news_block = old.news_block || new.news_block;
+    }
     if old.fixed_risk || (old.daily_loss && old.daily_loss_in_r) {
         out.risk_usd = old.risk_usd.min(new.risk_usd);
     }
@@ -195,6 +201,8 @@ pub struct Intent {
     /// Stealth: `stop` ist lokal, an der Börse liegt nur der Notfall-Stop.
     pub stealth: bool,
     pub emergency: Option<Decimal>,
+    pub market_id: String,
+    pub coin: String,
 }
 
 impl Intent {
@@ -241,6 +249,11 @@ fn to_unit(r: &RiskRules, usd: Decimal) -> Decimal {
 
 pub fn clock(ms: i64) -> String {
     Local.timestamp_millis_opt(ms).single().map(|t| t.format("%H:%M").to_string()).unwrap_or_default()
+}
+
+pub fn news_message(e: &crate::types::CalendarEvent, now: i64) -> String {
+    let when = if e.time >= now { format!("um {}", clock(e.time)) } else { format!("seit {}", clock(e.time)) };
+    format!("Nachrichtensperre: {} {when}", e.title)
 }
 
 pub fn evaluate(

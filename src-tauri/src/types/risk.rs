@@ -35,6 +35,10 @@ pub struct RiskRules {
     pub checklist: Vec<String>,
     pub day_start_hour: u8,
     pub change_lock: bool,
+    pub news_lock: bool,
+    pub news_before_min: u32,
+    pub news_after_min: u32,
+    pub news_block: bool,
 }
 
 impl Default for RiskRules {
@@ -69,6 +73,10 @@ impl Default for RiskRules {
             ],
             day_start_hour: 0,
             change_lock: false,
+            news_lock: false,
+            news_before_min: 15,
+            news_after_min: 15,
+            news_block: true,
         }
     }
 }

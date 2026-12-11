@@ -221,8 +221,21 @@ impl RiskEngine {
         let (stats, _) = self.day_stats(net, acc, snap, &r);
         let lock = self.lock(net, acc);
         let (_, ready) = self.checklist(&r);
-        match rules::evaluate(&r, &stats, lock.as_ref(), it, ready, now_ms()) {
+        let now = now_ms();
+        let news = if r.news_lock && !it.reduce_only && !it.market_id.is_empty() {
+            crate::calendar::hit(&self.db, r.news_before_min, r.news_after_min, &it.market_id, &it.coin, now)
+        } else {
+            None
+        };
+        match rules::evaluate(&r, &stats, lock.as_ref(), it, ready, now) {
             Ok(v) => {
+                if let Some(e) = &news {
+                    let msg = rules::news_message(e, now);
+                    if r.news_block {
+                        return Err(AppError::Risk(msg));
+                    }
+                    self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: "Nachrichtensperre".into(), body: msg }));
+                }
                 if !v.tilt.is_empty() {
                     self.hub.emit(AppEvent::Notice(Notice {
                         level: NoticeLevel::Warning,
