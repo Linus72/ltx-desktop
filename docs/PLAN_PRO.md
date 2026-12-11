@@ -34,7 +34,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Filter (fertig und eigene, speicherbar), Alarm pro Filter
 - [x] Änderungsstrom an die UI
 - [x] Seite „Screener" mit virtualisierter Tabelle, Klick öffnet den Markt
-- [ ] `cargo check` und `pnpm tsc --noEmit`
+- [x] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 21: Lokales TWAP, Iceberg, Pair-Ticket
 
