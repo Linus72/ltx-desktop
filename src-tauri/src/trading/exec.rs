@@ -375,6 +375,7 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
     let mut r = OrderResult { core_us: (sent.sent_at - t0).as_micros() as u64, ..parse_statuses(&sent) };
     remember(r.ok);
     tracing::info!(market = %m.id, ok = r.ok, "Order gesendet");
+    crate::pro::protect::after_place(env, &m, d, &p, &intent, emergency.as_ref(), &r).await;
     let mut pending = None;
     if let (true, Some(levels)) = (r.ok, multi) {
         let is_long = d.side.is_buy();
@@ -402,6 +403,46 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
         }
     }
     Ok((r, pending))
+}
+
+pub fn first_oid(r: &OrderResult) -> Option<u64> {
+    r.statuses.iter().find_map(|s| match s {
+        OrderStatusView::Resting { oid } | OrderStatusView::Filled { oid, .. } if *oid > 0 => Some(*oid),
+        _ => None,
+    })
+}
+
+pub async fn place_stop(env: &Env<'_>, market_id: &str, trigger: Decimal) -> Result<OrderResult> {
+    let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
+    let snap = env.snapshot();
+    let pos = position_of(&snap, market_id)?;
+    let is_buy = !pos.is_long;
+    let trig = round_px(&m, trigger, RoundingStrategy::MidpointNearestEven);
+    let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px);
+    if let Some(mk) = mark {
+        if if pos.is_long { trig >= mk } else { trig <= mk } {
+            return Err(AppError::Invalid("Stop liegt auf der falschen Seite des Mark-Preises".into()));
+        }
+    }
+    let px = trigger_worst_px(&m, trig, is_buy);
+    let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
+    risk::check(&ctx, &[Check { is_buy, px, sz: pos.size, reduce_only: true, is_trigger: true, is_market: true }])?;
+    let order = wire(m.asset_id, is_buy, px, pos.size, true, trigger_t(true, trig, false));
+    let action = json!({ "type": "order", "orders": [order], "grouping": "positionTpsl" });
+    parse_statuses_send(env, action).await
+}
+
+pub async fn exit_ioc(env: &Env<'_>, market_id: &str, reference: Decimal, slippage_pct: Decimal) -> Result<OrderResult> {
+    let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
+    let snap = env.snapshot();
+    let pos = position_of(&snap, market_id)?;
+    let is_buy = !pos.is_long;
+    let px = slippage_px(&m, reference, is_buy, slippage_pct);
+    let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px.or(c.mid_px));
+    let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
+    risk::check(&ctx, &[Check { is_buy, px, sz: pos.size, reduce_only: true, is_trigger: false, is_market: true }])?;
+    let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, pos.size, true, limit_t(Tif::Ioc))], "grouping": "na" });
+    parse_statuses_send(env, action).await
 }
 
 fn find_order(snap: &AccountSnapshot, oid: u64) -> Result<OpenOrder> {
@@ -496,6 +537,11 @@ pub async fn modify(env: &Env<'_>, oid: u64, px: Option<Decimal>, trigger_px: Op
     let order = wire(m.asset_id, o.is_buy, new_px, sz, o.reduce_only, t);
     let action = json!({ "type": "batchModify", "modifies": [{ "oid": oid, "order": order }] });
     let r = parse_statuses(&send_l1(env.hl, env.acc, action).await?);
+    if r.ok && o.is_trigger && o.order_type.contains("Stop") {
+        if let (Some(e), Some(t)) = (crate::pro::get(), trigger_px) {
+            e.on_stop_moved(&o.coin, oid, round_px(&m, t, RoundingStrategy::MidpointNearestEven));
+        }
+    }
     Ok(OrderResult { message: if r.ok { tr!("Order geändert") } else { r.message.clone() }, ..r })
 }
 
@@ -666,6 +712,9 @@ pub async fn set_position_tpsl(
         orders.push(wire(m.asset_id, is_buy, trigger_worst_px(&m, s, is_buy), pos.size, true, trigger_t(true, s, false)));
     }
     if orders.is_empty() && multi.is_none() {
+        if let Some(e) = crate::pro::get() {
+            e.on_stop_set(&m.coin, None);
+        }
         return Ok(OrderResult { statuses: vec![], ok: true, message: tr!("TP/SL entfernt"), ..Default::default() });
     }
     let mut r = if orders.is_empty() {
@@ -690,6 +739,11 @@ pub async fn set_position_tpsl(
                 r.ok = false;
                 r.message = if r.message.is_empty() { e.to_string() } else { tr!("{}, aber TPs nicht gesetzt: {}", r.message, e) };
             }
+        }
+    }
+    if r.ok {
+        if let Some(e) = crate::pro::get() {
+            e.on_stop_set(&m.coin, sl);
         }
     }
     Ok(r)

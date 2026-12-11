@@ -1,0 +1,235 @@
+use super::{get, plan, push_log, ProEngine};
+use crate::error::{AppError, Result};
+use crate::market::book::OrderBook;
+use crate::market::universe::now_ms;
+use crate::state::AppState;
+use crate::trading::exec::{self, Env};
+use crate::trading::risk::Emergency;
+use crate::trading::rules::Intent;
+use crate::types::{
+    AccountSnapshot, Market, MarketKind, OrderDraft, OrderKind, OrderPreview, OrderResult, OrderStatusView, PlanState, PositionPlan,
+    StopMode,
+};
+use rust_decimal::Decimal;
+use std::sync::Arc;
+
+const PLACE_GRACE_MS: i64 = 10_000;
+const MAX_ATTEMPTS: u32 = 2;
+
+pub fn book(st: &AppState, market_id: &str) -> Option<OrderBook> {
+    st.feed_for(market_id).map(|f| f.book.read().clone()).filter(|b| b.ready)
+}
+
+pub async fn after_place(
+    env: &Env<'_>,
+    m: &Market,
+    d: &OrderDraft,
+    p: &OrderPreview,
+    it: &Intent,
+    emergency: Option<&Emergency>,
+    r: &OrderResult,
+) {
+    let Some(e) = get() else { return };
+    if !r.ok || m.kind != MarketKind::Perp || it.reduce_only || d.kind == OrderKind::Twap {
+        return;
+    }
+    let Some(stop) = it.stop else { return };
+    let filled = r.statuses.iter().find_map(|s| match s {
+        OrderStatusView::Filled { total_sz, avg_px, .. } if !total_sz.is_zero() => Some((*total_sz, *avg_px)),
+        _ => None,
+    });
+    let id = match e.plan_for(&m.coin).filter(|pl| pl.is_long == it.is_buy) {
+        Some(pl) => {
+            e.update_plan(pl.id, |x| push_log(x, "entry", "Position vergrößert"));
+            pl.id
+        }
+        None => {
+            let Some((net, account)) = e.scope() else { return };
+            let plan = PositionPlan {
+                net,
+                account,
+                market_id: m.id.clone(),
+                coin: m.coin.clone(),
+                is_long: it.is_buy,
+                mode: p.stop_mode,
+                source: env.settings.pro.trigger_source,
+                slippage_pct: env.settings.pro.stealth_slippage_pct,
+                entry: Some(it.entry),
+                size: it.size,
+                initial_size: it.size,
+                initial_stop: stop,
+                stop,
+                take_profit: p.tp.or(d.tp),
+                emergency: emergency.map(|x| x.px),
+                ..Default::default()
+            };
+            match e.add_plan(plan) {
+                Ok(pl) => pl.id,
+                Err(err) => {
+                    tracing::warn!(%err, "Positionsplan nicht gespeichert");
+                    e.alarm("Plan nicht gespeichert", &format!("{}: Positionsplan konnte nicht gespeichert werden", m.coin));
+                    return;
+                }
+            }
+        }
+    };
+    let Some((sz, px)) = filled else { return };
+    let mode = e.update_plan(id, |pl| {
+        if pl.state == PlanState::Pending {
+            pl.state = PlanState::Active;
+            pl.entry = Some(px);
+            pl.size = sz;
+            pl.initial_size = pl.initial_size.max(sz);
+            push_log(pl, "entry", &format!("Ausgeführt: {sz} @ {px}"));
+        }
+        pl.mode
+    });
+    if mode == Some(StopMode::Stealth) {
+        e.secure(env, id).await;
+    }
+}
+
+impl ProEngine {
+    pub(crate) fn busy_begin(&self, id: i64) -> bool {
+        self.busy.lock().insert(id)
+    }
+
+    pub(crate) fn busy_end(&self, id: i64) {
+        self.busy.lock().remove(&id);
+    }
+
+    /// Setzt den Börsen-Stop eines Plans (Notfall-Stop im Stealth-Modus), zwei Versuche, sonst schließen.
+    pub async fn secure(self: &Arc<Self>, env: &Env<'_>, id: i64) {
+        if !self.busy_begin(id) {
+            return;
+        }
+        let mut last = String::new();
+        for _ in 0..MAX_ATTEMPTS {
+            match self.place_protection(env, id).await {
+                Ok(()) => {
+                    self.busy_end(id);
+                    return;
+                }
+                Err(err) => {
+                    last = err.to_string();
+                    tracing::warn!(id, %last, "Schutz-Stop fehlgeschlagen");
+                    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+                }
+            }
+        }
+        self.fail_safe(env, id, &last).await;
+        self.busy_end(id);
+    }
+
+    async fn place_protection(&self, env: &Env<'_>, id: i64) -> Result<()> {
+        let pl = self.plans.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid("Plan fehlt".into()))?;
+        let px = match pl.mode {
+            StopMode::Stealth => pl
+                .emergency
+                .or_else(|| plan::emergency_px(pl.is_long, pl.entry?, pl.initial_stop, env.settings.pro.emergency_factor))
+                .ok_or_else(|| AppError::Invalid("Notfall-Stop fehlt".into()))?,
+            StopMode::Exchange => pl.stop,
+        };
+        let r = exec::place_stop(env, &pl.market_id, px).await?;
+        if !r.ok {
+            return Err(AppError::Invalid(r.message));
+        }
+        let oid = exec::first_oid(&r);
+        self.placed.lock().insert(id, now_ms());
+        self.update_plan(id, |x| match x.mode {
+            StopMode::Stealth => {
+                x.emergency = Some(px);
+                x.emergency_oid = oid;
+                push_log(x, "emergency", &format!("Notfall-Stop an der Börse @ {px}"));
+            }
+            StopMode::Exchange => {
+                x.stop_oid = oid;
+                push_log(x, "stop", &format!("Stop an der Börse @ {px}"));
+            }
+        });
+        Ok(())
+    }
+
+    async fn fail_safe(&self, env: &Env<'_>, id: i64, why: &str) {
+        let Some(pl) = self.plans.read().iter().find(|p| p.id == id).cloned() else { return };
+        let closed = exec::close_position(env, &pl.market_id, Decimal::ONE_HUNDRED, None).await;
+        let text = match &closed {
+            Ok(r) if r.ok => format!("Stop ließ sich nicht setzen ({why}). Position geschlossen."),
+            Ok(r) => format!("Stop ließ sich nicht setzen ({why}). Schließen fehlgeschlagen: {}", r.message),
+            Err(e) => format!("Stop ließ sich nicht setzen ({why}). Schließen fehlgeschlagen: {e}"),
+        };
+        self.update_plan(id, |x| push_log(x, "failsafe", &text));
+        self.journal_note(&pl.coin, &text);
+        self.alarm("Position ungeschützt", &format!("{}: {text}", pl.coin));
+    }
+
+    /// Schutzwächter: fehlende Börsen-Stops nachsetzen.
+    pub(crate) async fn watch_protection(self: &Arc<Self>, st: &AppState, snap: &AccountSnapshot) {
+        let core = st.core();
+        if !core.hl.ws.is_connected() {
+            return;
+        }
+        let now = now_ms();
+        let plans = self.open_plans();
+        for pl in plans.iter().filter(|p| matches!(p.state, PlanState::Active | PlanState::Triggered)) {
+            if !snap.positions.iter().any(|x| x.coin == pl.coin && x.is_long == pl.is_long) {
+                continue;
+            }
+            let stops: Vec<u64> = plan::closing_stops(&snap.open_orders, &pl.coin, pl.is_long).map(|o| o.oid).collect();
+            if !stops.is_empty() {
+                let known = |o: Option<u64>| o.map(|o| stops.contains(&o)).unwrap_or(false);
+                let fix = match pl.mode {
+                    StopMode::Stealth if !known(pl.emergency_oid) => Some(stops[0]),
+                    StopMode::Exchange if !known(pl.stop_oid) => Some(stops[0]),
+                    _ => None,
+                };
+                if let Some(oid) = fix {
+                    self.update_plan(pl.id, |x| match x.mode {
+                        StopMode::Stealth => x.emergency_oid = Some(oid),
+                        StopMode::Exchange => x.stop_oid = Some(oid),
+                    });
+                }
+                continue;
+            }
+            if self.placed.lock().get(&pl.id).map(|t| now - t < PLACE_GRACE_MS).unwrap_or(false) {
+                continue;
+            }
+            let settings = st.settings();
+            let b = book(st, &pl.market_id);
+            let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: b.as_ref() };
+            self.update_plan(pl.id, |x| push_log(x, "guard", "Börsen-Stop fehlt, wird nachgesetzt"));
+            self.secure(&env, pl.id).await;
+        }
+    }
+
+    pub fn on_stop_set(&self, coin: &str, sl: Option<Decimal>) {
+        let Some(pl) = self.plan_for(coin) else { return };
+        self.update_plan(pl.id, |x| match sl {
+            Some(s) => {
+                x.mode = StopMode::Exchange;
+                x.stop = s;
+                x.stop_oid = None;
+                x.emergency_oid = None;
+                push_log(x, "stop", &format!("Stop an der Börse gesetzt @ {s}"));
+            }
+            None => {
+                x.state = PlanState::Closed;
+                push_log(x, "stop", "Stop entfernt, Plan beendet");
+            }
+        });
+    }
+
+    pub fn on_stop_moved(&self, coin: &str, oid: u64, px: Decimal) {
+        let Some(pl) = self.plan_for(coin) else { return };
+        self.update_plan(pl.id, |x| {
+            if x.emergency_oid == Some(oid) {
+                x.emergency = Some(px);
+                push_log(x, "emergency", &format!("Notfall-Stop verschoben @ {px}"));
+            } else if x.mode == StopMode::Exchange {
+                x.stop = px;
+                x.stop_oid = Some(oid);
+                push_log(x, "stop", &format!("Stop verschoben @ {px}"));
+            }
+        });
+    }
+}

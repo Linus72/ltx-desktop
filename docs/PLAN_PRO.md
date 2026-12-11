@@ -11,7 +11,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Typen und Einstellungen: Stop-Modus, Preisquelle, Positionsplan, Pro-Einstellungen
 - [x] Positionspläne in SQLite, Abgleich nach Neustart, Meldung bei Positionen ohne Stop
 - [x] Risiko-Engine: Notfall-Stop in `risk::check` (Seite, Liquidationsabstand, Verlust in R), Stop-Pflicht als Notfall-Stop plus lokaler Stop, Vorschau
-- [ ] Order-Pfad Stealth: Einstieg ohne Börsen-Stop, Notfall-Stop sofort nach Fill, Schutzwächter (nachsetzen, sonst schließen und Alarm)
+- [x] Order-Pfad Stealth: Einstieg ohne Börsen-Stop, Notfall-Stop sofort nach Fill, Schutzwächter (nachsetzen, sonst schließen und Alarm)
 - [ ] Stealth-Wächter: Mark/Mid/Last, reduce-only IOC mit Slippage-Grenze, lokales Ziel, REST-Preise bei WS-Ausfall, Preisprüfung nach Wiederverbindung
 - [ ] Materialisieren: beim Beenden, vor dem Ruhezustand, nach WS-Ausfall über N s, per Knopf
 - [ ] Wachhalten per IOKit Power Assertion

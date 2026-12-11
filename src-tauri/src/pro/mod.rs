@@ -1,5 +1,6 @@
 //! Pro-Erweiterung: Positionspläne mit Stealth-Stops, Notfall-Stops und Schutzwächter.
 pub mod plan;
+pub mod protect;
 pub mod store;
 
 use crate::db::Db;
@@ -12,7 +13,7 @@ use crate::types::{
     AccountSnapshot, AppEvent, Notice, NoticeLevel, PlanEvent, PlanState, PositionPlan, ProState, ProtectionRow, StopMode,
 };
 use parking_lot::{Mutex, RwLock};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -42,6 +43,8 @@ pub struct ProEngine {
     last_emit: Mutex<String>,
     pub(crate) ws_down_since: Mutex<Option<i64>>,
     pub(crate) awake: AtomicBool,
+    pub(crate) busy: Mutex<HashSet<i64>>,
+    pub(crate) placed: Mutex<HashMap<i64, i64>>,
 }
 
 impl ProEngine {
@@ -57,6 +60,8 @@ impl ProEngine {
             last_emit: Mutex::new(String::new()),
             ws_down_since: Mutex::new(None),
             awake: AtomicBool::new(false),
+            busy: Mutex::new(HashSet::new()),
+            placed: Mutex::new(HashMap::new()),
         }
     }
 
@@ -73,6 +78,7 @@ impl ProEngine {
         let me = self.clone();
         tauri::async_runtime::spawn(async move {
             let mut t = tokio::time::interval(Duration::from_secs(1));
+            t.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
                 t.tick().await;
                 me.tick().await;
@@ -100,6 +106,7 @@ impl ProEngine {
             s.clone()
         };
         self.sync(&snap);
+        self.watch_protection(&st, &snap).await;
         self.emit();
     }
 
