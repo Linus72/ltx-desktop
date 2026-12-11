@@ -39,5 +39,7 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     FundingPayment::export_all_to(dir)?;
     ProState::export_all_to(dir)?;
     AutoTemplate::export_all_to(dir)?;
+    ScreenerBatch::export_all_to(dir)?;
+    ScreenerFilter::export_all_to(dir)?;
     Ok(())
 }

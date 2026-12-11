@@ -346,6 +346,10 @@ impl ProEngine {
         }
     }
 
+    pub fn remote(&self, text: &str) {
+        tracing::debug!(text, "Fernmeldung");
+    }
+
     pub fn journal_note(&self, coin: &str, text: &str) {
         let (Some(j), Some((net, acc))) = (crate::journal::get(), self.scope()) else { return };
         j.append_note(net, &acc, coin, text);
