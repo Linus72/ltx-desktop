@@ -299,3 +299,5 @@ pub fn run() {
 mod tests;
 #[cfg(test)]
 mod risk_tests;
+#[cfg(test)]
+mod pro_tests;
