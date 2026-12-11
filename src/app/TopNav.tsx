@@ -12,6 +12,7 @@ import {
   Palette,
   Percent,
   PieChart,
+  Radar,
   Search,
   Settings,
   type LucideIcon,
@@ -33,6 +34,7 @@ import { t } from "../lib/i18n";
 
 export const PAGE_ICONS: Record<PageId, LucideIcon> = {
   markets: LayoutGrid,
+  screener: Radar,
   perps: CandlestickChart,
   spot: Coins,
   portfolio: PieChart,
@@ -55,6 +57,7 @@ const PRIMARY: { id: PageId; label: string }[] = [
 ];
 
 const MORE: { id: PageId; label: string; hint: string }[] = [
+  { id: "screener", label: "Screener", hint: "Alle Märkte mit Filtern, relativem Volumen und Alarmen" },
   { id: "funding", label: "Funding", hint: "Raten aller Perps, Venue-Vergleich, Verlauf" },
   { id: "transfer", label: "Transfer", hint: "Perp ⇄ Spot, Ein- und Auszahlung" },
   { id: "vaults", label: "Vaults", hint: "In Strategien anderer Trader investieren" },

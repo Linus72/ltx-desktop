@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 export type PageId =
   | "markets"
+  | "screener"
   | "perps"
   | "spot"
   | "portfolio"
@@ -16,6 +17,7 @@ export type PageId =
 
 export const PAGES: { id: PageId; label: string; inNav: boolean }[] = [
   { id: "markets", label: "Markets", inNav: true },
+  { id: "screener", label: "Screener", inNav: true },
   { id: "perps", label: "Perps", inNav: true },
   { id: "spot", label: "Spot", inNav: true },
   { id: "portfolio", label: "Portfolio", inNav: true },

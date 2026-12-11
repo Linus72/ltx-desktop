@@ -5,6 +5,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { t } from "../lib/i18n";
 
 const MarketsPage = lazy(() => import("../pages/MarketsPage").then((m) => ({ default: m.MarketsPage })));
+const ScreenerPage = lazy(() => import("../pages/ScreenerPage").then((m) => ({ default: m.ScreenerPage })));
 const PortfolioPage = lazy(() => import("../pages/PortfolioPage").then((m) => ({ default: m.PortfolioPage })));
 const OrdersPage = lazy(() => import("../pages/OrdersPage").then((m) => ({ default: m.OrdersPage })));
 const FundingPage = lazy(() => import("../pages/FundingPage").then((m) => ({ default: m.FundingPage })));
@@ -17,6 +18,7 @@ const SettingsPage = lazy(() => import("../pages/SettingsPage").then((m) => ({ d
 
 const pages: Record<PageId, () => ReactNode> = {
   markets: () => <MarketsPage />,
+  screener: () => <ScreenerPage />,
   perps: () => <TradePage kind="perp" key="perp" />,
   spot: () => <TradePage kind="spot" key="spot" />,
   portfolio: () => <PortfolioPage />,

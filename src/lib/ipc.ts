@@ -42,6 +42,8 @@ import type {
   ProState,
   AutoTemplate,
   Automation,
+  ScreenerBatch,
+  ScreenerFilter,
 } from "../bindings";
 
 export const ipc = {
@@ -160,6 +162,16 @@ export const ipc = {
   proTemplateSave: (name: string, auto: Automation) => invoke<AutoTemplate[]>("pro_template_save", { name, auto }),
   proTemplateDelete: (id: number) => invoke<AutoTemplate[]>("pro_template_delete", { id }),
   proSetAuto: (planId: number, auto: Automation | null) => invoke<void>("pro_set_auto", { planId, auto }),
+  screenerOpen(onBatch: (b: ScreenerBatch) => void) {
+    const ch = new Channel<ScreenerBatch>();
+    ch.onmessage = onBatch;
+    return invoke<void>("screener_open", { onBatch: ch });
+  },
+  screenerClose: () => invoke<void>("screener_close"),
+  screenerFilters: () => invoke<ScreenerFilter[]>("screener_filters"),
+  screenerSaveFilter: (filter: ScreenerFilter) => invoke<ScreenerFilter[]>("screener_save_filter", { filter }),
+  screenerDeleteFilter: (id: number) => invoke<ScreenerFilter[]>("screener_delete_filter", { id }),
+  screenerSetAlarm: (id: number, on: boolean) => invoke<ScreenerFilter[]>("screener_set_alarm", { id, on }),
 };
 
 export function errorText(e: unknown): string {
