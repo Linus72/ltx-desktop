@@ -1481,3 +1481,22 @@ pub async fn app_activity() -> Result<()> {
     crate::applock::touch();
     Ok(())
 }
+
+fn plugins() -> Result<std::sync::Arc<crate::plugins::Plugins>> {
+    crate::plugins::get().ok_or_else(|| AppError::Other("Plugins nicht bereit".into()))
+}
+
+#[tauri::command]
+pub async fn plugin_state() -> Result<crate::types::PluginState> {
+    Ok(plugins()?.state())
+}
+
+#[tauri::command]
+pub async fn plugin_set_enabled(id: String, on: bool, approve: bool) -> Result<crate::types::PluginState> {
+    plugins()?.set_enabled(&id, on, approve)
+}
+
+#[tauri::command]
+pub async fn plugin_remove(id: String) -> Result<crate::types::PluginState> {
+    plugins()?.remove(&id)
+}

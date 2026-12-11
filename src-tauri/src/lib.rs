@@ -26,6 +26,7 @@ pub mod applock;
 pub mod auth;
 pub mod calendar;
 pub mod outcome;
+pub mod plugins;
 pub mod remote;
 pub mod report;
 pub mod sessions;
@@ -60,6 +61,7 @@ pub fn run() {
             let db = Arc::new(db::Db::open(&data_dir.join("ltx.sqlite"))?);
             sessions::init(&data_dir);
             report::init(db.clone());
+            plugins::init(&data_dir, db.clone());
             let mut settings: types::Settings = db.get("settings").ok().flatten().unwrap_or_default();
             network::set_mainnet_unlocked(settings.mainnet_unlocked);
             dns::set_enabled(settings.dns_over_https);
@@ -253,6 +255,9 @@ pub fn run() {
             commands::app_unlock,
             commands::app_lock_now,
             commands::app_activity,
+            commands::plugin_state,
+            commands::plugin_set_enabled,
+            commands::plugin_remove,
         ];
             move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
                 if !applock::allowed(invoke.message.command()) {

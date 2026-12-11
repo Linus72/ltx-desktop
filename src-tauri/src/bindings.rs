@@ -56,5 +56,7 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     PortfolioRisk::export_all_to(dir)?;
     TaxExport::export_all_to(dir)?;
     TelegramStatus::export_all_to(dir)?;
+    PluginState::export_all_to(dir)?;
+    PluginInspect::export_all_to(dir)?;
     Ok(())
 }

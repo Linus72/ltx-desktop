@@ -1,0 +1,258 @@
+use crate::db::Db;
+use crate::error::{AppError, Result};
+use crate::types::{PluginInfo, PluginKind, PluginManifest, PluginPermission, PluginState};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+pub const SCHEME: &str = "ltxplugin";
+pub const API: u32 = 1;
+const KEY: &str = "plugins";
+const MANIFEST: &str = "manifest.json";
+const MAX_MANIFEST: u64 = 64 * 1024;
+
+static SVC: OnceLock<Arc<Plugins>> = OnceLock::new();
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+struct Grant {
+    enabled: bool,
+    approved: Vec<PluginPermission>,
+}
+
+#[derive(Deserialize)]
+struct RawManifest {
+    id: String,
+    name: String,
+    version: String,
+    api: u32,
+    #[serde(rename = "type")]
+    kind: String,
+    entry: String,
+    #[serde(default)]
+    permissions: Vec<String>,
+}
+
+pub struct Plugins {
+    pub(crate) dir: PathBuf,
+    db: Arc<Db>,
+    pub(crate) pending: parking_lot::Mutex<HashMap<String, Pending>>,
+}
+
+pub(crate) struct Pending {
+    pub src: PathBuf,
+    pub manifest: PluginManifest,
+    pub at: i64,
+}
+
+pub fn init(data_dir: &Path, db: Arc<Db>) -> Arc<Plugins> {
+    SVC.get_or_init(|| {
+        let dir = data_dir.join("plugins");
+        if let Err(e) = std::fs::create_dir_all(&dir) {
+            tracing::warn!(error = %e, "Plugin-Ordner nicht anlegbar");
+        }
+        Arc::new(Plugins { dir, db, pending: parking_lot::Mutex::new(HashMap::new()) })
+    })
+    .clone()
+}
+
+pub fn get() -> Option<Arc<Plugins>> {
+    SVC.get().cloned()
+}
+
+pub fn valid_id(id: &str) -> bool {
+    let n = id.len();
+    (2..=40).contains(&n)
+        && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && id.bytes().next().map(|b| b.is_ascii_alphanumeric()).unwrap_or(false)
+}
+
+pub fn safe_rel(rel: &str) -> Option<PathBuf> {
+    if rel.is_empty() || rel.len() > 200 || rel.contains('\\') || rel.contains('\0') || rel.starts_with('/') {
+        return None;
+    }
+    let p = Path::new(rel);
+    let ok = p.components().all(|c| match c {
+        Component::Normal(s) => s.to_str().map(|s| !s.starts_with('.')).unwrap_or(false),
+        _ => false,
+    });
+    ok.then(|| p.to_path_buf())
+}
+
+fn permission(p: &str) -> Option<PluginPermission> {
+    Some(match p {
+        "candles" => PluginPermission::Candles,
+        "ticker" => PluginPermission::Ticker,
+        "markets" => PluginPermission::Markets,
+        "book" => PluginPermission::Book,
+        _ => return None,
+    })
+}
+
+pub fn parse_manifest(bytes: &[u8]) -> Result<PluginManifest> {
+    let raw: RawManifest = serde_json::from_slice(bytes).map_err(|e| AppError::Invalid(format!("manifest.json ungültig: {e}")))?;
+    if !valid_id(&raw.id) {
+        return Err(AppError::Invalid("ID: 2 bis 40 Zeichen, nur a–z, 0–9 und Bindestrich".into()));
+    }
+    let name = raw.name.trim().to_string();
+    if name.is_empty() || name.chars().count() > 60 {
+        return Err(AppError::Invalid("Name: 1 bis 60 Zeichen".into()));
+    }
+    let version = raw.version.trim().to_string();
+    if version.is_empty() || version.len() > 20 || !version.bytes().all(|b| b.is_ascii_alphanumeric() || b".+-".contains(&b)) {
+        return Err(AppError::Invalid("Version ungültig".into()));
+    }
+    if raw.api != API {
+        return Err(AppError::Invalid(format!("API-Version {} wird nicht unterstützt, LTX kennt nur {API}", raw.api)));
+    }
+    let kind = match raw.kind.as_str() {
+        "indicator" => PluginKind::Indicator,
+        "panel" => PluginKind::Panel,
+        k => return Err(AppError::Invalid(format!("Unbekannter Typ „{k}“, erlaubt sind indicator und panel"))),
+    };
+    let entry_ok = safe_rel(&raw.entry).is_some() && (raw.entry.ends_with(".html") || raw.entry.ends_with(".htm"));
+    if !entry_ok {
+        return Err(AppError::Invalid("entry muss eine HTML-Datei im Plugin-Ordner sein".into()));
+    }
+    let mut permissions = Vec::new();
+    for p in &raw.permissions {
+        let perm = permission(p).ok_or_else(|| AppError::Invalid(format!("Unbekanntes Recht „{p}“, erlaubt sind candles, ticker, markets und book")))?;
+        if permissions.contains(&perm) {
+            return Err(AppError::Invalid(format!("Recht „{p}“ doppelt")));
+        }
+        permissions.push(perm);
+    }
+    permissions.sort();
+    Ok(PluginManifest { id: raw.id, name, version, api: raw.api, kind, entry: raw.entry, permissions })
+}
+
+pub(crate) fn regular_file(p: &Path) -> Option<std::fs::Metadata> {
+    let m = std::fs::symlink_metadata(p).ok()?;
+    m.file_type().is_file().then_some(m)
+}
+
+pub(crate) fn read_manifest(dir: &Path) -> Result<PluginManifest> {
+    let path = dir.join(MANIFEST);
+    let meta = regular_file(&path).ok_or_else(|| AppError::Invalid("manifest.json fehlt".into()))?;
+    if meta.len() > MAX_MANIFEST {
+        return Err(AppError::Invalid("manifest.json ist zu groß".into()));
+    }
+    let bytes = std::fs::read(&path).map_err(|e| AppError::Invalid(format!("manifest.json nicht lesbar: {e}")))?;
+    let m = parse_manifest(&bytes)?;
+    let entry = safe_rel(&m.entry).map(|r| dir.join(r));
+    if entry.as_deref().and_then(regular_file).is_none() {
+        return Err(AppError::Invalid(format!("Einstiegsdatei {} fehlt", m.entry)));
+    }
+    Ok(m)
+}
+
+fn covered(m: &PluginManifest, approved: &[PluginPermission]) -> bool {
+    m.permissions.iter().all(|p| approved.contains(p))
+}
+
+impl Plugins {
+    fn grants(&self) -> HashMap<String, Grant> {
+        self.db.get(KEY).ok().flatten().unwrap_or_default()
+    }
+
+    fn save_grants(&self, g: &HashMap<String, Grant>) -> Result<()> {
+        self.db.set(KEY, g)
+    }
+
+    pub(crate) fn set_grant(&self, id: &str, enabled: bool, approved: Vec<PluginPermission>) -> Result<()> {
+        let mut g = self.grants();
+        g.insert(id.to_string(), Grant { enabled, approved });
+        self.save_grants(&g)
+    }
+
+    fn folder(&self, id: &str) -> Result<PathBuf> {
+        if !valid_id(id) {
+            return Err(AppError::Invalid("Plugin-ID ungültig".into()));
+        }
+        Ok(self.dir.join(id))
+    }
+
+    pub fn state(&self) -> PluginState {
+        let grants = self.grants();
+        let mut plugins = Vec::new();
+        if let Ok(rd) = std::fs::read_dir(&self.dir) {
+            for e in rd.flatten() {
+                let Ok(ft) = e.file_type() else { continue };
+                let Some(folder) = e.file_name().to_str().map(str::to_string) else { continue };
+                if !ft.is_dir() || folder.starts_with('.') {
+                    continue;
+                }
+                let g = grants.get(&folder).cloned().unwrap_or_default();
+                let res = read_manifest(&e.path()).and_then(|m| {
+                    if m.id == folder {
+                        Ok(m)
+                    } else {
+                        Err(AppError::Invalid(format!("Ordner „{folder}“ passt nicht zur ID „{}“", m.id)))
+                    }
+                });
+                let info = match res {
+                    Ok(m) => {
+                        let needs = !covered(&m, &g.approved);
+                        let enabled = g.enabled && !needs;
+                        PluginInfo {
+                            url: enabled.then(|| format!("{SCHEME}://localhost/{}/{}", m.id, m.entry)),
+                            folder,
+                            enabled,
+                            approved: g.approved,
+                            needs_approval: needs,
+                            error: None,
+                            manifest: Some(m),
+                        }
+                    }
+                    Err(err) => PluginInfo { folder, manifest: None, enabled: false, approved: g.approved, needs_approval: false, url: None, error: Some(err.to_string()) },
+                };
+                plugins.push(info);
+            }
+        }
+        plugins.sort_by(|a, b| {
+            let n = |p: &PluginInfo| p.manifest.as_ref().map(|m| m.name.to_lowercase()).unwrap_or_else(|| p.folder.clone());
+            n(a).cmp(&n(b))
+        });
+        PluginState { dir: self.dir.display().to_string(), plugins }
+    }
+
+    pub fn active(&self, id: &str) -> Option<(PathBuf, PluginManifest)> {
+        let dir = self.folder(id).ok()?;
+        let m = read_manifest(&dir).ok()?;
+        let g = self.grants().get(id).cloned()?;
+        (m.id == id && g.enabled && covered(&m, &g.approved)).then_some((dir, m))
+    }
+
+    pub fn set_enabled(&self, id: &str, on: bool, approve: bool) -> Result<PluginState> {
+        let m = read_manifest(&self.folder(id)?)?;
+        if m.id != id {
+            return Err(AppError::Invalid("Ordnername passt nicht zur ID".into()));
+        }
+        let mut g = self.grants();
+        let e = g.entry(id.to_string()).or_default();
+        if approve {
+            e.approved = m.permissions.clone();
+        }
+        if on && !covered(&m, &e.approved) {
+            return Err(AppError::Invalid("Erst die Rechte des Plugins bestätigen".into()));
+        }
+        e.enabled = on;
+        self.save_grants(&g)?;
+        tracing::info!(plugin = id, on, "Plugin geschaltet");
+        Ok(self.state())
+    }
+
+    pub fn remove(&self, id: &str) -> Result<PluginState> {
+        let dir = self.folder(id)?;
+        let meta = std::fs::symlink_metadata(&dir).map_err(|_| AppError::Invalid("Plugin nicht gefunden".into()))?;
+        if !meta.file_type().is_dir() {
+            return Err(AppError::Invalid("Plugin nicht gefunden".into()));
+        }
+        std::fs::remove_dir_all(&dir).map_err(|e| AppError::Other(format!("Plugin nicht löschbar: {e}")))?;
+        let mut g = self.grants();
+        g.remove(id);
+        self.save_grants(&g)?;
+        tracing::info!(plugin = id, "Plugin gelöscht");
+        Ok(self.state())
+    }
+}

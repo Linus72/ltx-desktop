@@ -14,6 +14,7 @@ mod algo;
 mod venue;
 mod report;
 mod remote;
+mod plugin;
 
 pub use feed::*;
 pub use market::*;
@@ -31,3 +32,4 @@ pub use algo::*;
 pub use venue::*;
 pub use report::*;
 pub use remote::*;
+pub use plugin::*;

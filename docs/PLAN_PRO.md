@@ -77,7 +77,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 
 ## Phase 25: Plugin-System (nur lesend)
 
-- [ ] Manifest, Rechteprüfung, Plugin-Ordner, Standard aus
+- [x] Manifest, Rechteprüfung, Plugin-Ordner, Standard aus
 - [ ] Sandbox: URI-Schema `ltxplugin://`, iframe ohne Rechte, CSP ohne Netzwerk, Nachrichten-Schnittstelle v1
 - [ ] Installieren mit Rechte-Bestätigung, Plugin-Verwaltung, Indikator im Chart, Panel als Modul
 - [ ] Zwei Beispiel-Plugins und `docs/PLUGINS.md`
