@@ -369,6 +369,7 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
             }
         }
         p.reward_risk = reward_risk(p.tp_pnl, p.sl_pnl);
+    }
     if let Some(ts) = d.targets.as_ref().filter(|t| !t.is_empty()) {
         if m.kind != MarketKind::Perp || d.reduce_only {
             p.errors.push("Ziele nur beim Eröffnen einer Perp-Position".into());

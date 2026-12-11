@@ -26,7 +26,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Bracket-Tickets mit bis zu drei Zielen, Gegenstücke anpassen oder löschen
 - [x] Protokoll und Journal-Einträge je Auslösung
 - [x] Oberfläche: Automationen im Order-Panel und in der Positionszeile
-- [ ] `cargo check` und `pnpm tsc --noEmit`
+- [x] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 20: Screener
 
