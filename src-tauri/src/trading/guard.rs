@@ -243,6 +243,28 @@ impl RiskEngine {
                     }
                     self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: "Nachrichtensperre".into(), body: msg }));
                 }
+                if r.corr_risk && !it.reduce_only && !it.market_id.is_empty() {
+                    let risks = self.risk_map(net, acc, snap);
+                    let legs: Vec<rules::CorrLeg> = snap
+                        .positions
+                        .iter()
+                        .map(|p| rules::CorrLeg {
+                            name: p.coin.clone(),
+                            same_dir_corr: crate::report::corr::corr(net, &it.coin, &p.coin).map(|c| if p.is_long == it.is_buy { c } else { -c }),
+                            risk: risks.get(&p.market_id).copied().flatten(),
+                        })
+                        .collect();
+                    let cv = rules::correlated_risk(&r, it, &legs);
+                    if let Some(msg) = cv.over {
+                        if r.corr_block {
+                            return Err(AppError::Risk(msg));
+                        }
+                        self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: "Korreliertes Risiko".into(), body: msg }));
+                    }
+                    if !cv.notes.is_empty() {
+                        self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Info, title: "Korreliertes Risiko".into(), body: cv.notes.join(" · ") }));
+                    }
+                }
                 if !v.tilt.is_empty() {
                     self.hub.emit(AppEvent::Notice(Notice {
                         level: NoticeLevel::Warning,

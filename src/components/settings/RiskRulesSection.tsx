@@ -120,6 +120,17 @@ const RULES: RuleDef[] = [
     ],
   },
   {
+    name: "Korreliertes Gesamtrisiko",
+    desc: "Zählt das Risiko aller offenen Positionen, die in Risikorichtung mindestens so stark mit dem neuen Markt korrelieren (1-h-Kerzen, 30 Tage), plus das neue Risiko.",
+    toggle: "corrRisk",
+    chip: (r) => `ab ${fmtNum(r.corrThreshold)} · max. ${fmtNum(r.corrMaxR)} R · ${r.corrBlock ? "blocken" : "warnen"}`,
+    fields: [
+      { key: "corrThreshold", label: "Korrelation ab", kind: "num" },
+      { key: "corrMaxR", label: "Maximal (R)", kind: "num" },
+      { key: "corrBlock", label: "Blocken statt warnen", kind: "bool" },
+    ],
+  },
+  {
     name: "Tilt-Erkennung",
     desc: "Warnt bei größerer Position direkt nach Verlust, Wiedereinstieg unter 60 s nach Stop und Stop weiter weg. Optional mit Pause.",
     toggle: "tilt",

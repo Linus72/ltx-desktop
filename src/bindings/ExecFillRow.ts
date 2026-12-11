@@ -1,0 +1,1 @@
+export type ExecFillRow = { tid: number, time: number, oid: number, marketId: string | null, coin: string, kind: string, isBuy: boolean, px: string, sz: string, notional: string, maker: boolean, feeUsd: string, reference: string | null, spreadBps: string | null, slipBps: string | null, slipUsd: string | null, delayMs: number | null, };

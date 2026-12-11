@@ -1,0 +1,1 @@
+export type ExecBucket = { key: string, label: string, fills: number, notional: string, fees: string, funding: string | null, slipUsd: string, slipBps: string | null, makerPct: string | null, delayMs: number | null, };

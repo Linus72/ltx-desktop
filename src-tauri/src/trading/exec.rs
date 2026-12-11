@@ -370,7 +370,21 @@ pub async fn place_slice(env: &Env<'_>, d: &OrderDraft, stop: Option<Decimal>) -
     submit(env, d, Some(stop)).await.map(|(r, _)| r)
 }
 
+async fn warm_corr(env: &Env<'_>, d: &OrderDraft) {
+    if d.reduce_only || !guard::engine().map(|g| g.rules().corr_risk).unwrap_or(false) {
+        return;
+    }
+    let Some(m) = env.uni.market(&d.market_id) else { return };
+    let mut coins: Vec<String> = env.acc.snapshot.read().positions.iter().map(|p| p.coin.clone()).collect();
+    if coins.is_empty() {
+        return;
+    }
+    coins.push(m.coin);
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(3), crate::report::corr::warm(env.hl, &coins)).await;
+}
+
 async fn submit(env: &Env<'_>, d: &OrderDraft, slice: Option<Option<Decimal>>) -> Result<(OrderResult, Option<PendingTps>)> {
+    warm_corr(env, d).await;
     let t0 = std::time::Instant::now();
     let Checked { m, p, intent, emergency, tilt } = checked(env, d, slice)?;
     let guard = env.guard();

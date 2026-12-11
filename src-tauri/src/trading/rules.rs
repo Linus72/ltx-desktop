@@ -120,6 +120,12 @@ pub fn stricter(old: &RiskRules, new: &RiskRules) -> RiskRules {
         out.news_after_min = old.news_after_min.max(new.news_after_min);
         out.news_block = old.news_block || new.news_block;
     }
+    out.corr_risk = old.corr_risk || new.corr_risk;
+    if old.corr_risk {
+        out.corr_threshold = old.corr_threshold.min(new.corr_threshold);
+        out.corr_max_r = old.corr_max_r.min(new.corr_max_r);
+        out.corr_block = old.corr_block || new.corr_block;
+    }
     if old.fixed_risk || (old.daily_loss && old.daily_loss_in_r) {
         out.risk_usd = old.risk_usd.min(new.risk_usd);
     }
@@ -249,6 +255,50 @@ fn to_unit(r: &RiskRules, usd: Decimal) -> Decimal {
 
 pub fn clock(ms: i64) -> String {
     Local.timestamp_millis_opt(ms).single().map(|t| t.format("%H:%M").to_string()).unwrap_or_default()
+}
+
+pub struct CorrLeg {
+    pub name: String,
+    pub same_dir_corr: Option<Decimal>,
+    pub risk: Option<Decimal>,
+}
+
+#[derive(Debug, Default)]
+pub struct CorrVerdict {
+    pub over: Option<String>,
+    pub notes: Vec<String>,
+}
+
+pub fn correlated_risk(r: &RiskRules, it: &Intent, legs: &[CorrLeg]) -> CorrVerdict {
+    let mut v = CorrVerdict::default();
+    if !r.corr_risk || it.reduce_only || r.risk_usd <= Decimal::ZERO {
+        return v;
+    }
+    let mut total = match it.risk() {
+        Some(x) => x,
+        None => {
+            v.notes.push("Neue Order ohne Stop, ihr Risiko zählt nicht mit".into());
+            Decimal::ZERO
+        }
+    };
+    let mut names = Vec::new();
+    for l in legs {
+        match (l.same_dir_corr, l.risk) {
+            (Some(c), Some(x)) if c >= r.corr_threshold => {
+                total += x;
+                names.push(format!("{} ({c})", l.name));
+            }
+            (Some(c), None) if c >= r.corr_threshold => v.notes.push(format!("{}: korreliert, aber ohne Stop, Risiko unbekannt", l.name)),
+            (None, _) => v.notes.push(format!("{}: Korrelation unbekannt", l.name)),
+            _ => {}
+        }
+    }
+    let in_r = total / r.risk_usd;
+    if in_r > r.corr_max_r {
+        let with = if names.is_empty() { String::new() } else { format!(" mit {}", names.join(", ")) };
+        v.over = Some(format!("Korreliertes Risiko {} R über {} R{with}", in_r.round_dp(2), r.corr_max_r.normalize()));
+    }
+    v
 }
 
 pub fn news_message(e: &crate::types::CalendarEvent, now: i64) -> String {

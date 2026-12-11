@@ -39,6 +39,12 @@ pub struct RiskRules {
     pub news_before_min: u32,
     pub news_after_min: u32,
     pub news_block: bool,
+    pub corr_risk: bool,
+    #[ts(type = "string")]
+    pub corr_threshold: Decimal,
+    #[ts(type = "string")]
+    pub corr_max_r: Decimal,
+    pub corr_block: bool,
 }
 
 impl Default for RiskRules {
@@ -77,6 +83,10 @@ impl Default for RiskRules {
             news_before_min: 15,
             news_after_min: 15,
             news_block: true,
+            corr_risk: false,
+            corr_threshold: Decimal::new(7, 1),
+            corr_max_r: Decimal::from(3),
+            corr_block: true,
         }
     }
 }
