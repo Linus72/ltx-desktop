@@ -1,4 +1,4 @@
-use crate::algo::pair::excess_leg;
+use crate::algo::pair::{excess_leg, same_asset, spot_for};
 use crate::algo::run::{iceberg_clip, twap_slice};
 use crate::db::Db;
 use crate::plugins::{parse_manifest, safe_rel, valid_id, Plugins};
@@ -200,6 +200,47 @@ fn pair_accepts_fills_within_tolerance() {
     assert_eq!(excess_leg(&ma, &mb, dec!(1), dec!(1.99), dec!(1), dec!(2)), None);
     assert_eq!(excess_leg(&ma, &mb, dec!(1), dec!(2), dec!(1), dec!(2)), None);
     assert_eq!(excess_leg(&ma, &mb, dec!(1), dec!(1), Decimal::ZERO, dec!(2)), None);
+}
+
+fn spot(coin: &str, base: &str, quote: &str, canonical: bool, asset_id: u32) -> Market {
+    Market {
+        id: format!("spot:{coin}"),
+        kind: MarketKind::Spot,
+        coin: coin.into(),
+        display: format!("{base}/{quote}"),
+        base: base.into(),
+        quote: quote.into(),
+        asset_id,
+        is_canonical: canonical,
+        ..market(2)
+    }
+}
+
+#[test]
+fn carry_finds_spot_pair_for_perp() {
+    let mut perp = market(2);
+    perp.coin = "HYPE".into();
+    let list = [spot("@107", "HYPE", "USDC", false, 10_107), spot("@9", "HYPE", "USDT", false, 10_009), spot("PURR/USDC", "PURR", "USDC", true, 10_000)];
+    assert_eq!(spot_for(&perp, list.iter()).map(|s| s.coin), Some("@107".into()));
+    let twin = [spot("@300", "HYPE", "USDC", false, 10_300), spot("@200", "HYPE", "USDC", false, 10_200)];
+    assert_eq!(spot_for(&perp, twin.iter()).map(|s| s.coin), Some("@200".into()));
+    let mut gone = spot("@107", "HYPE", "USDC", false, 10_107);
+    gone.delisted = true;
+    assert!(spot_for(&perp, [gone].iter()).is_none());
+    let mut hip3 = perp.clone();
+    hip3.dex = "xyz".into();
+    assert!(spot_for(&hip3, list.iter()).is_none());
+}
+
+#[test]
+fn carry_rejects_same_name_with_other_price() {
+    assert!(same_asset(Some(dec!(58.83)), Some(dec!(58.85))));
+    assert!(same_asset(Some(dec!(100)), Some(dec!(95))));
+    assert!(!same_asset(Some(dec!(100)), Some(dec!(94.9))));
+    assert!(!same_asset(Some(dec!(0.75)), Some(dec!(0.000685))));
+    assert!(!same_asset(Some(dec!(48.3)), Some(dec!(100.75))));
+    assert!(!same_asset(None, Some(dec!(1))));
+    assert!(!same_asset(Some(dec!(1)), Some(Decimal::ZERO)));
 }
 
 // ----------------------------------------------------------------- Screener-Fenster
@@ -527,6 +568,33 @@ async fn live_outcome_expiry_format() {
         println!("{}: Outcomes {} | mit Fälligkeit {with} | ohne {}", net.as_str(), list.len(), without.len());
         for d in without.iter().take(5) {
             println!("  ohne Fälligkeit: {d}");
+        }
+    }
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_carry_pairs() {
+    use crate::exchange::Exchange;
+    use crate::network::Network;
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    for net in [Network::Testnet, Network::Mainnet] {
+        let u = crate::hl::Hyperliquid::new(net).load_universe().await.expect("Universum");
+        let pairs: Vec<String> = u
+            .markets
+            .iter()
+            .filter_map(|p| spot_for(p, u.markets.iter()).map(|s| (p.coin.clone(), s.coin)))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|(p, s)| format!("{p} {s}"))
+            .collect();
+        let mids = crate::hl::Hyperliquid::new(net).info.info("allMids").await.expect("allMids");
+        let px = |c: &str| mids.get(c).and_then(|v| v.as_str()).and_then(|v| v.parse::<Decimal>().ok());
+        let same: Vec<&String> = pairs.iter().filter(|x| x.split_once(' ').map(|(p, s)| same_asset(px(p), px(s))).unwrap_or(false)).collect();
+        println!("{}: Carry-Paare {} {:?}", net.as_str(), pairs.len(), pairs);
+        println!("  mit gleichem Preis {}: {same:?}", same.len());
+        if net == Network::Mainnet {
+            assert!(same.iter().any(|p| p.starts_with("HYPE ")), "HYPE fehlt");
         }
     }
 }
