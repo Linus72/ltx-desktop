@@ -21,7 +21,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 ## Phase 19: Trade-Automationen
 
 - [x] Typen, Vorlagen in SQLite, zentrale Regel „nur enger"
-- [ ] Einstand bei +x R, Teilverkäufe, Zeit-Stop
+- [x] Einstand bei +x R, Teilverkäufe, Zeit-Stop
 - [ ] Trailing: nativ (`trailingStop`) im Modus Börse, lokal im Modus Stealth und für Swing, Notfall-Stop in groben Stufen
 - [ ] Bracket-Tickets mit bis zu drei Zielen, Gegenstücke anpassen oder löschen
 - [ ] Protokoll und Journal-Einträge je Auslösung

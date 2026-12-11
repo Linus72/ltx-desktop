@@ -61,6 +61,7 @@ pub async fn after_place(
                 stop,
                 take_profit: p.tp.or(d.tp),
                 emergency: emergency.map(|x| x.px),
+                auto: d.auto.as_ref().map(|a| a.fresh()),
                 ..Default::default()
             };
             match e.add_plan(plan) {

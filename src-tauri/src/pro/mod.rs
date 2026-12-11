@@ -123,6 +123,7 @@ impl ProEngine {
         };
         self.sync(&snap);
         self.watch_protection(&st, &snap).await;
+        self.run_automations(&st, &snap).await;
         let need = st.settings().pro.keep_awake && (!snap.positions.is_empty() || !self.plans.read().is_empty() || self.local_orders() > 0);
         self.awake.store(crate::power::keep_awake(need), Ordering::Relaxed);
         self.emit();
