@@ -108,3 +108,13 @@ pub struct PortfolioRisk {
     pub days: u32,
     pub benchmark: String,
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TaxExport {
+    pub path: String,
+    pub fills: u32,
+    pub fundings: u32,
+    pub transfers: u32,
+    pub notes: Vec<String>,
+}

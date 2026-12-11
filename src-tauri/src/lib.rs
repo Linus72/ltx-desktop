@@ -238,6 +238,7 @@ pub fn run() {
             commands::outcomes,
             commands::exec_report,
             commands::portfolio_risk,
+            commands::tax_export,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

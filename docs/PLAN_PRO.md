@@ -61,7 +61,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Monatsübersicht nach Markt, Ordertyp und Tageszeit
 - [x] Portfolio-Risiko: Korrelationsmatrix, BTC-Beta, beta-gewichtetes Exposure
 - [x] Risiko-Regel korreliertes Gesamtrisiko
-- [ ] Steuer-Export als CSV
+- [x] Steuer-Export als CSV
 - [ ] Oberfläche: Seite „Auswertung"
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 

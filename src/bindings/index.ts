@@ -121,6 +121,7 @@ export type * from "./StopMode";
 export type * from "./StoredMarket";
 export type * from "./SubAccountInfo";
 export type * from "./TapeTrade";
+export type * from "./TaxExport";
 export type * from "./Tif";
 export type * from "./TpLevel";
 export type * from "./TpLevelPreview";

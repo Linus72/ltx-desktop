@@ -1,5 +1,6 @@
 pub mod corr;
 pub mod monthly;
+pub mod tax;
 
 use crate::db::Db;
 use crate::market::book::OrderBook;
