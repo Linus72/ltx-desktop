@@ -63,6 +63,7 @@ import type {
   TaxExport,
   TelegramStatus,
   PluginState,
+  PluginInspect,
 } from "../bindings";
 
 export const ipc = {
@@ -224,6 +225,8 @@ export const ipc = {
   pluginState: () => invoke<PluginState>("plugin_state"),
   pluginSetEnabled: (id: string, on: boolean, approve: boolean) => invoke<PluginState>("plugin_set_enabled", { id, on, approve }),
   pluginRemove: (id: string) => invoke<PluginState>("plugin_remove", { id }),
+  pluginInspect: () => invoke<PluginInspect | null>("plugin_inspect"),
+  pluginInstall: (token: string, confirmed: boolean) => invoke<PluginState>("plugin_install", { token, confirmed }),
 };
 
 export const LOCKED_MSG = "LTX ist gesperrt. Mit Touch ID entsperren.";

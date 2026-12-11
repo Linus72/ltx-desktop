@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Network,
   Palette,
+  Puzzle,
   Scale,
   Search,
   Send,
@@ -21,6 +22,7 @@ import { WalletsSection } from "../components/settings/WalletsSection";
 import { RiskRulesSection } from "../components/settings/RiskRulesSection";
 import { ProSection } from "../components/settings/ProSection";
 import { RemoteSection, SecuritySection } from "../components/settings/SecuritySections";
+import { PluginsSection } from "../components/settings/PluginsSection";
 import { useNav } from "../stores/nav";
 import { HotkeysSection } from "../components/settings/HotkeysSection";
 import {
@@ -136,6 +138,15 @@ const SECTIONS: Sec[] = [
     description: "Vorlagen und Module der Trade-Seite.",
     keywords: "layout panel vorlage modul favoriten leiste template preset module favorites bar",
     render: () => <LayoutSection />,
+  },
+  {
+    id: "plugins",
+    group: "System",
+    label: "Plugins",
+    icon: Puzzle,
+    description: "Eigene Indikatoren und Panels, nur lesend, abgeschottet ohne Netzwerk.",
+    keywords: "plugin erweiterung indikator panel sandbox rechte installieren",
+    render: () => <PluginsSection />,
   },
   {
     id: "notifications",

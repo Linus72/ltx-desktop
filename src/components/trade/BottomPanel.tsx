@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ConnectPrompt } from "../ConnectPrompt";
-import { Clock, History, Layers, ListChecks, Percent, Timer, Wallet } from "lucide-react";
+import { Clock, History, Layers, ListChecks, Percent, Puzzle, Timer, Wallet } from "lucide-react";
 import type { OpenOrder, Position } from "../../bindings";
 import { Tabs } from "../Panel";
 import { useAccount } from "../../stores/account";
 import { t } from "../../lib/i18n";
+import { enabledOf, usePlugins } from "../../stores/plugins";
+import { PluginFrame } from "../plugins/PluginFrame";
 import {
   BalancesTable,
   FillsTable,
@@ -15,7 +17,7 @@ import {
   TwapTable,
 } from "./AccountTables";
 
-type Tab = "positions" | "open" | "history" | "fills" | "funding" | "balances" | "twap";
+type Tab = "positions" | "open" | "history" | "fills" | "funding" | "balances" | "twap" | `plugin:${string}`;
 
 export function BottomPanel({
   kind,
@@ -47,7 +49,9 @@ export function BottomPanel({
   const perpOrders = snap.openOrders.filter((o) => !o.marketId.startsWith("spot:"));
   const spotOrders = snap.openOrders.filter((o) => o.marketId.startsWith("spot:"));
   const orders = kind === "perp" ? perpOrders : spotOrders;
-  const tabs = (
+  const pluginState = usePlugins((s) => s.state);
+  const panels = useMemo(() => enabledOf(pluginState, "panel"), [pluginState]);
+  const base = (
     kind === "perp"
       ? [
           { id: "positions", label: t("Positionen"), badge: snap.positions.length, icon: Layers },
@@ -65,7 +69,10 @@ export function BottomPanel({
           { id: "fills", label: "Trades", icon: Clock },
         ]
   ) as { id: Tab; label: string; badge?: number; icon?: typeof Layers }[];
-  const [tab, setTab] = useState<Tab>(tabs[0]!.id);
+  const tabs = [...base, ...panels.map((p) => ({ id: `plugin:${p.folder}` as Tab, label: p.manifest?.name ?? p.folder, icon: Puzzle }))];
+  const [picked, setTab] = useState<Tab>(base[0]!.id);
+  const tab = tabs.some((t) => t.id === picked) ? picked : base[0]!.id;
+  const panel = tab.startsWith("plugin:") ? panels.find((p) => `plugin:${p.folder}` === tab) : undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -80,7 +87,9 @@ export function BottomPanel({
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        {!snap.active ? (
+        {panel ? (
+          <PluginFrame key={panel.folder} info={panel} className="block size-full" />
+        ) : !snap.active ? (
           <ConnectPrompt />
         ) : (
           <>

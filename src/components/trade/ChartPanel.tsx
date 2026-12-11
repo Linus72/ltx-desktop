@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AreaSeries,
   BarSeries,
@@ -54,6 +54,10 @@ import { IndicatorLayer, PRESETS } from "../chart/indicators";
 import { TradeLines } from "../chart/tradeLines";
 import { Drawings, type Tool } from "../chart/Drawings";
 import { Checkbox } from "../ui";
+import { PluginLayer } from "../chart/pluginLayer";
+import { PluginFrame } from "../plugins/PluginFrame";
+import type { PluginBridge } from "../../lib/pluginHost";
+import { enabledOf, usePlugins } from "../../stores/plugins";
 
 const INTERVAL_MS: Record<string, number> = {
   "1m": 6e4, "3m": 18e4, "5m": 3e5, "15m": 9e5, "30m": 18e5, "1h": 36e5, "2h": 72e5, "4h": 144e5,
@@ -108,6 +112,7 @@ interface Handles {
   ha: Bar[];
   ind: IndicatorLayer;
   lines: TradeLines;
+  plug: PluginLayer;
 }
 
 const own = (s: Style) => s === "bars" || s === "line" || s === "area";
@@ -192,6 +197,8 @@ function FibIcon() {
   );
 }
 
+const PLUGIN_CANDLES = 1500;
+
 export function ChartPanel({ marketId }: { marketId: string }) {
   const el = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -199,7 +206,19 @@ export function ChartPanel({ marketId }: { marketId: string }) {
   const watermark = useRef<ITextWatermarkPluginApi<Time> | null>(null);
   const display = useMarkets((s) => s.byId[marketId]?.display ?? "");
   const candlesRef = useRef<Candle[]>([]);
+  const bridges = useRef(new Map<string, PluginBridge>());
+  const pluginState = usePlugins((s) => s.state);
+  const indPlugins = useMemo(() => enabledOf(pluginState, "indicator"), [pluginState]);
   const interval = useTrade((s) => s.interval);
+  const feedRef = useRef({ marketId, interval });
+  feedRef.current = { marketId, interval };
+  const candleTimes = () => new Set(candlesRef.current.map((c) => c.t));
+  const sendCandles = (only?: PluginBridge) => {
+    const list = candlesRef.current;
+    if (!list.length) return;
+    const data = { ...feedRef.current, candles: list.slice(-PLUGIN_CANDLES).map((x) => ({ t: x.t, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v })) };
+    (only ? [only] : [...bridges.current.values()]).forEach((b) => b.send("candles", data));
+  };
   const setInterval_ = useTrade((s) => s.setInterval);
   const pickPrice = useTrade((s) => s.pickPrice);
   const [intervals, setIntervals] = useState<string[]>([]);
@@ -293,7 +312,16 @@ export function ChartPanel({ marketId }: { marketId: string }) {
       priceLineVisible: false,
     });
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    h.current = { chart, candles, volume, alt: null, ha: [], ind: new IndicatorLayer(chart), lines: new TradeLines(chart, candles, el.current) };
+    h.current = {
+      chart,
+      candles,
+      volume,
+      alt: null,
+      ha: [],
+      ind: new IndicatorLayer(chart),
+      lines: new TradeLines(chart, candles, el.current),
+      plug: new PluginLayer(chart, candles),
+    };
     watermark.current = createTextWatermark(chart.panes()[0]!, { horzAlign: "center", vertAlign: "center", lines: [] });
     setReady(true);
     void document.fonts.ready.then(() => {
@@ -382,9 +410,12 @@ export function ChartPanel({ marketId }: { marketId: string }) {
       candlesRef.current = list;
       fill(h.current, list, styleRef.current);
       void h.current.ind.update(list, specsRef.current);
+      h.current.plug.clear();
+      sendCandles();
     };
     setLoading(true);
     candlesRef.current = [];
+    h.current?.plug.clear();
     void ipc
       .getCandles(marketId, interval, start, undefined, true)
       .then((c) => c.length && apply(c))
@@ -400,6 +431,7 @@ export function ChartPanel({ marketId }: { marketId: string }) {
 
   useEffect(() => {
     let last = 0;
+    let lastPlug = 0;
     return useTrade.subscribe((s, prev) => {
       const c = s.candle;
       if (!c || c === prev.candle || !h.current || s.feedMarket !== marketId) return;
@@ -417,6 +449,10 @@ export function ChartPanel({ marketId }: { marketId: string }) {
       if (specsRef.current.length && now - last > 1000) {
         last = now;
         void h.current.ind.update(list, specsRef.current);
+      }
+      if (bridges.current.size && now - lastPlug > 1000) {
+        lastPlug = now;
+        sendCandles();
       }
     });
   }, [marketId]);
@@ -668,6 +704,26 @@ export function ChartPanel({ marketId }: { marketId: string }) {
           dp={dp}
           seed={seed}
         />
+        {indPlugins.map((p) => (
+          <PluginFrame
+            key={p.folder}
+            info={p}
+            hidden
+            handlers={{
+              lines: (l) => h.current?.plug.setLines(p.folder, l, candleTimes()),
+              markers: (m) => h.current?.plug.setMarkers(p.folder, m, candleTimes()),
+            }}
+            onBridge={(b) => {
+              if (b) {
+                bridges.current.set(p.folder, b);
+                sendCandles(b);
+              } else {
+                bridges.current.delete(p.folder);
+                h.current?.plug.drop(p.folder);
+              }
+            }}
+          />
+        ))}
       </div>
     </div>
   );

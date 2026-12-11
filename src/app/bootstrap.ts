@@ -15,6 +15,7 @@ import { useAlerts } from "../stores/alerts";
 import { reloadRiskSoon, useRisk } from "../stores/risk";
 import { useUpdate } from "../stores/update";
 import { installActivity, useLock } from "../stores/lock";
+import { usePlugins } from "../stores/plugins";
 
 let started = false;
 
@@ -97,6 +98,7 @@ export async function bootstrap() {
     usePro.getState().load(),
     useAlgo.getState().load(),
     useVenue.getState().load(),
+    usePlugins.getState().load().catch(() => undefined),
   ]);
   window.setInterval(() => void useVenue.getState().load(), 60_000);
 }

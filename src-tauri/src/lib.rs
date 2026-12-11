@@ -261,6 +261,8 @@ pub fn run() {
             commands::plugin_state,
             commands::plugin_set_enabled,
             commands::plugin_remove,
+            commands::plugin_inspect,
+            commands::plugin_install,
         ];
             move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
                 let origin = invoke.message.headers().get("Origin").and_then(|v| v.to_str().ok()).unwrap_or("");

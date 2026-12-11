@@ -337,3 +337,112 @@ pub fn respond(req: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec
         .body(body)
         .unwrap_or_default()
 }
+
+const MAX_FILES: u32 = 200;
+const MAX_BYTES: u64 = 20 * 1024 * 1024;
+const MAX_DEPTH: usize = 8;
+const PENDING_MS: i64 = 10 * 60_000;
+
+fn walk(root: &Path, rel: &Path, depth: usize, out: &mut Vec<(PathBuf, u64)>, bytes: &mut u64) -> Result<()> {
+    if depth > MAX_DEPTH {
+        return Err(AppError::Invalid("Ordner zu tief verschachtelt".into()));
+    }
+    let rd = std::fs::read_dir(root.join(rel)).map_err(|e| AppError::Invalid(format!("Ordner nicht lesbar: {e}")))?;
+    for e in rd {
+        let e = e.map_err(|e| AppError::Invalid(e.to_string()))?;
+        let name = e.file_name();
+        let Some(n) = name.to_str() else { return Err(AppError::Invalid("Dateiname ist kein gültiges UTF-8".into())) };
+        if n.starts_with('.') {
+            continue;
+        }
+        let ft = e.file_type().map_err(|e| AppError::Invalid(e.to_string()))?;
+        let r = rel.join(n);
+        if ft.is_symlink() {
+            return Err(AppError::Invalid(format!("Symbolischer Link {} ist nicht erlaubt", r.display())));
+        } else if ft.is_dir() {
+            walk(root, &r, depth + 1, out, bytes)?;
+        } else if ft.is_file() {
+            let len = e.metadata().map_err(|e| AppError::Invalid(e.to_string()))?.len();
+            *bytes += len;
+            out.push((r, len));
+            if out.len() as u32 > MAX_FILES || *bytes > MAX_BYTES {
+                return Err(AppError::Invalid("Plugin zu groß: höchstens 200 Dateien und 20 MB".into()));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn files(src: &Path) -> Result<Vec<(PathBuf, u64)>> {
+    let mut out = Vec::new();
+    let mut bytes = 0;
+    walk(src, Path::new(""), 0, &mut out, &mut bytes)?;
+    Ok(out)
+}
+
+impl Plugins {
+    pub fn inspect(&self, src: PathBuf) -> Result<crate::types::PluginInspect> {
+        let manifest = read_manifest(&src)?;
+        let list = files(&src)?;
+        let replaces = read_manifest(&self.dir.join(&manifest.id)).ok().map(|m| m.version);
+        let now = crate::market::universe::now_ms();
+        let mut seed = [0u8; 16];
+        std::io::Read::read_exact(&mut std::fs::File::open("/dev/urandom").map_err(|e| AppError::Other(e.to_string()))?, &mut seed)
+            .map_err(|e| AppError::Other(e.to_string()))?;
+        let token = hex::encode(seed);
+        let mut p = self.pending.lock();
+        p.retain(|_, v| now - v.at < PENDING_MS);
+        p.insert(token.clone(), Pending { src, manifest: manifest.clone(), at: now });
+        Ok(crate::types::PluginInspect {
+            token,
+            files: list.len() as u32,
+            bytes: list.iter().map(|(_, n)| n).sum(),
+            manifest,
+            replaces,
+        })
+    }
+
+    pub fn install(&self, token: &str, confirmed: bool) -> Result<PluginState> {
+        if !confirmed {
+            return Err(AppError::Invalid("Rechte zuerst bestätigen".into()));
+        }
+        let p = self.pending.lock().remove(token).ok_or_else(|| AppError::Invalid("Auswahl abgelaufen, bitte den Ordner neu wählen".into()))?;
+        if crate::market::universe::now_ms() - p.at >= PENDING_MS {
+            return Err(AppError::Invalid("Auswahl abgelaufen, bitte den Ordner neu wählen".into()));
+        }
+        let manifest = read_manifest(&p.src)?;
+        if manifest != p.manifest {
+            return Err(AppError::Invalid("Das Plugin hat sich seit der Prüfung geändert".into()));
+        }
+        let list = files(&p.src)?;
+        let id = manifest.id.clone();
+        let tmp = self.dir.join(format!(".{id}.tmp"));
+        let target = self.dir.join(&id);
+        let io = |e: std::io::Error| AppError::Other(format!("Installation fehlgeschlagen: {e}"));
+        if tmp.exists() {
+            std::fs::remove_dir_all(&tmp).map_err(io)?;
+        }
+        std::fs::create_dir_all(&tmp).map_err(io)?;
+        let copy = || -> std::io::Result<()> {
+            for (rel, _) in &list {
+                let to = tmp.join(rel);
+                if let Some(parent) = to.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                std::fs::copy(p.src.join(rel), &to)?;
+            }
+            Ok(())
+        };
+        if let Err(e) = copy().and_then(|_| read_manifest(&tmp).map(|_| ()).map_err(|e| std::io::Error::other(e.to_string()))) {
+            let _ = std::fs::remove_dir_all(&tmp);
+            return Err(io(e));
+        }
+        if std::fs::symlink_metadata(&target).is_ok() {
+            std::fs::remove_dir_all(&target).map_err(io)?;
+        }
+        std::fs::rename(&tmp, &target).map_err(io)?;
+        self.set_grant(&id, false, manifest.permissions.clone())?;
+        tracing::info!(plugin = %id, version = %manifest.version, "Plugin installiert");
+        Ok(self.state())
+    }
+}

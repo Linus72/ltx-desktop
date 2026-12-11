@@ -1500,3 +1500,22 @@ pub async fn plugin_set_enabled(id: String, on: bool, approve: bool) -> Result<c
 pub async fn plugin_remove(id: String) -> Result<crate::types::PluginState> {
     plugins()?.remove(&id)
 }
+
+#[tauri::command]
+pub async fn plugin_inspect(state: S<'_>) -> Result<Option<crate::types::PluginInspect>> {
+    use tauri_plugin_dialog::DialogExt;
+    let app = state.app.clone();
+    let path = tokio::task::spawn_blocking(move || app.dialog().file().set_title("Plugin-Ordner wählen").blocking_pick_folder())
+        .await
+        .map_err(|e| AppError::Other(e.to_string()))?;
+    let Some(path) = path else { return Ok(None) };
+    let path = path.into_path().map_err(|e| AppError::Other(e.to_string()))?;
+    let p = plugins()?;
+    tokio::task::spawn_blocking(move || p.inspect(path)).await.map_err(|e| AppError::Other(e.to_string()))?.map(Some)
+}
+
+#[tauri::command]
+pub async fn plugin_install(token: String, confirmed: bool) -> Result<crate::types::PluginState> {
+    let p = plugins()?;
+    tokio::task::spawn_blocking(move || p.install(&token, confirmed)).await.map_err(|e| AppError::Other(e.to_string()))?
+}
