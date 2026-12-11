@@ -69,7 +69,7 @@ fn entry_time(p: &PositionPlan) -> i64 {
 }
 
 impl ProEngine {
-    fn record(&self, p: &PositionPlan, kind: &str, text: &str) {
+    pub(crate) fn record(&self, p: &PositionPlan, kind: &str, text: &str) {
         self.update_plan(p.id, |x| push_log(x, kind, text));
         self.journal_note(&p.coin, text);
     }
@@ -147,6 +147,7 @@ impl ProEngine {
 }
 
 const ATR_N: usize = 14;
+const MIN_TRAIL_STEP_R: Decimal = Decimal::from_parts(1, 0, 0, false, 1);
 
 impl ProEngine {
     async fn closed_candles(&self, core: &Core, coin: &str, interval: &str, n: usize) -> Option<Vec<Candle>> {
@@ -224,6 +225,10 @@ impl ProEngine {
             TrailKind::Off => return,
         };
         if plan::tighten(pl.is_long, pl.stop, cand).is_none() {
+            return;
+        }
+        let min_step = plan::r_distance(pl).map(|r| r * MIN_TRAIL_STEP_R).unwrap_or_default();
+        if (cand - pl.stop).abs() < min_step {
             return;
         }
         if let Err(e) = self.tighten_stop(env, pl.id, cand, "Trailing").await {

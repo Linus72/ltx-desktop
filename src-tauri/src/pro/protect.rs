@@ -78,7 +78,34 @@ pub async fn after_place(
                 ..Default::default()
             };
             match e.add_plan(plan) {
-                Ok(pl) => pl.id,
+                Ok(pl) => {
+                    let mut rules = Vec::new();
+                    if let Some(a) = &pl.auto {
+                        if a.breakeven {
+                            rules.push(format!("Einstand bei {} R", a.be_at_r));
+                        }
+                        if !a.partials.is_empty() {
+                            rules.push(format!("{} Teilverkäufe", a.partials.len()));
+                        }
+                        if a.trail != crate::types::TrailKind::Off {
+                            rules.push("Trailing".into());
+                        }
+                        if let Some(min) = a.time_stop_min {
+                            rules.push(format!("Zeit-Stop {min} min"));
+                        }
+                    }
+                    if !pl.targets.is_empty() {
+                        rules.push(format!("{} Ziele", pl.targets.len()));
+                    }
+                    let mode = if pl.mode == StopMode::Stealth { "Stealth-Stop" } else { "Stop an der Börse" };
+                    let text = if rules.is_empty() {
+                        format!("Plan: {mode} @ {}", pl.stop)
+                    } else {
+                        format!("Plan: {mode} @ {}, {}", pl.stop, rules.join(", "))
+                    };
+                    e.journal_note(&pl.coin, &text);
+                    pl.id
+                }
                 Err(err) => {
                     tracing::warn!(%err, "Positionsplan nicht gespeichert");
                     e.alarm("Plan nicht gespeichert", &format!("{}: Positionsplan konnte nicht gespeichert werden", m.coin));
