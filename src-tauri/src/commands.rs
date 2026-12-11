@@ -1359,3 +1359,8 @@ pub async fn calendar_import(state: S<'_>) -> Result<Option<crate::types::Import
     let ics = path.extension().map(|e| e.eq_ignore_ascii_case("ics")).unwrap_or(false) || text.trim_start().starts_with("BEGIN:VCALENDAR");
     Ok(Some(if ics { crate::calendar::import_ics(&state.db, &text, &known) } else { crate::calendar::import_csv(&state.db, &text, &known) }))
 }
+
+#[tauri::command]
+pub async fn outcomes(state: S<'_>) -> Result<crate::types::OutcomeBook> {
+    crate::outcome::book(&state).await
+}

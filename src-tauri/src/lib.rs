@@ -23,6 +23,7 @@ mod notify;
 pub mod power;
 pub mod algo;
 pub mod calendar;
+pub mod outcome;
 pub mod sessions;
 pub mod pro;
 pub mod screener;
@@ -232,6 +233,7 @@ pub fn run() {
             commands::calendar_add,
             commands::calendar_delete,
             commands::calendar_import,
+            commands::outcomes,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

@@ -51,7 +51,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] HIP-3-Handelszeiten: Konfigurationsdatei, Kennzeichen, Mark-Oracle-Abstand, Wochenend-Warnung
 - [x] Terminkalender mit ICS- und CSV-Import
 - [x] Risiko-Regel Nachrichtensperre (warnen oder blocken)
-- [ ] Outcome-Märkte: Liste mit Fälligkeit, Positionen im Portfolio, Ticket nur lesend
+- [x] Outcome-Märkte: Liste mit Fälligkeit, Positionen im Portfolio, Ticket nur lesend
 - [ ] Oberfläche: Kalender, Kennzeichen, Zuordnung der Handelszeiten
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 

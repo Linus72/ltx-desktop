@@ -133,6 +133,38 @@ pub fn label(o: &Value, q: Option<&Value>) -> (String, String) {
     (tidy(title), tidy(side))
 }
 
+fn parse_when(s: &str) -> Option<i64> {
+    let (d, t) = s.split_once('-').unwrap_or((s, "0000"));
+    if d.len() != 8 || t.len() < 4 {
+        return None;
+    }
+    let date = jiff::civil::Date::new(d[0..4].parse().ok()?, d[4..6].parse().ok()?, d[6..8].parse().ok()?).ok()?;
+    let time = jiff::civil::Time::new(t[0..2].parse().ok()?, t[2..4].parse().ok()?, 0, 0).ok()?;
+    Some(jiff::civil::DateTime::from_parts(date, time).to_zoned_datetime(jiff::tz::TimeZone::UTC).ok()?.timestamp().as_millisecond())
+}
+
+pub fn expiry(o: &Value, q: Option<&Value>) -> Option<i64> {
+    let keys = ["expiry", "time", "scheduledStart"];
+    let from = |v: &Value| {
+        let f = fields(desc(v));
+        keys.iter().find_map(|k| f.get(k).and_then(|x| parse_when(x)))
+    };
+    from(o).or_else(|| q.and_then(from))
+}
+
+pub fn second_side(o: &Value, first: &str) -> String {
+    if first == "Ja" {
+        return "Nein".into();
+    }
+    let raw = o.get("sideSpecs").and_then(|s| s.get(1)).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("");
+    let s = clean_side(raw);
+    if s.is_empty() || s.contains('{') {
+        "Gegenseite".into()
+    } else {
+        s
+    }
+}
+
 pub fn questions_by_outcome(meta: &Value) -> HashMap<u64, Value> {
     let mut m = HashMap::new();
     for q in meta.get("questions").and_then(|q| q.as_array()).into_iter().flatten() {
