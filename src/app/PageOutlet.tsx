@@ -8,6 +8,7 @@ const MarketsPage = lazy(() => import("../pages/MarketsPage").then((m) => ({ def
 const AlgoPage = lazy(() => import("../pages/AlgoPage").then((m) => ({ default: m.AlgoPage })));
 const CalendarPage = lazy(() => import("../pages/CalendarPage").then((m) => ({ default: m.CalendarPage })));
 const OutcomesPage = lazy(() => import("../pages/OutcomesPage").then((m) => ({ default: m.OutcomesPage })));
+const ReportPage = lazy(() => import("../pages/ReportPage").then((m) => ({ default: m.ReportPage })));
 const ScreenerPage = lazy(() => import("../pages/ScreenerPage").then((m) => ({ default: m.ScreenerPage })));
 const PortfolioPage = lazy(() => import("../pages/PortfolioPage").then((m) => ({ default: m.PortfolioPage })));
 const OrdersPage = lazy(() => import("../pages/OrdersPage").then((m) => ({ default: m.OrdersPage })));
@@ -25,6 +26,7 @@ const pages: Record<PageId, () => ReactNode> = {
   algo: () => <AlgoPage />,
   kalender: () => <CalendarPage />,
   outcomes: () => <OutcomesPage />,
+  auswertung: () => <ReportPage />,
   perps: () => <TradePage kind="perp" key="perp" />,
   spot: () => <TradePage kind="spot" key="spot" />,
   portfolio: () => <PortfolioPage />,

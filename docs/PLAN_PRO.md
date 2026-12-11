@@ -62,7 +62,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Portfolio-Risiko: Korrelationsmatrix, BTC-Beta, beta-gewichtetes Exposure
 - [x] Risiko-Regel korreliertes Gesamtrisiko
 - [x] Steuer-Export als CSV
-- [ ] Oberfläche: Seite „Auswertung"
+- [x] Oberfläche: Seite „Auswertung"
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 24: Fernbedienung und Sicherheit

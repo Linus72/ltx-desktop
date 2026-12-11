@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   CalendarClock,
   Gauge,
+  ChartColumn,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { LogoFull } from "../components/Logo";
@@ -41,6 +42,7 @@ export const PAGE_ICONS: Record<PageId, LucideIcon> = {
   algo: Split,
   kalender: CalendarClock,
   outcomes: Gauge,
+  auswertung: ChartColumn,
   perps: CandlestickChart,
   spot: Coins,
   portfolio: PieChart,
@@ -67,6 +69,7 @@ const MORE: { id: PageId; label: string; hint: string }[] = [
   { id: "algo", label: "Algo & Paare", hint: "Lokales TWAP, Iceberg, Pair- und Carry-Ticket" },
   { id: "kalender", label: "Termine & Sitzungen", hint: "Terminkalender, Nachrichtensperre und HIP-3-Handelszeiten" },
   { id: "outcomes", label: "Outcomes", hint: "Outcome-Märkte mit Fälligkeit und Wahrscheinlichkeit, nur lesend" },
+  { id: "auswertung", label: "Auswertung", hint: "Ausführungsbericht, Portfolio-Korrelation und Steuer-Export" },
   { id: "funding", label: "Funding", hint: "Raten aller Perps, Venue-Vergleich, Verlauf" },
   { id: "transfer", label: "Transfer", hint: "Perp ⇄ Spot, Ein- und Auszahlung" },
   { id: "vaults", label: "Vaults", hint: "In Strategien anderer Trader investieren" },

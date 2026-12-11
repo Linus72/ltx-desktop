@@ -58,6 +58,9 @@ import type {
   CalendarEvent,
   ImportResult,
   OutcomeBook,
+  ExecReport,
+  PortfolioRisk,
+  TaxExport,
 } from "../bindings";
 
 export const ipc = {
@@ -205,6 +208,9 @@ export const ipc = {
   calendarDelete: (id: number) => invoke<CalendarEvent[]>("calendar_delete", { id }),
   calendarImport: () => invoke<ImportResult | null>("calendar_import"),
   outcomes: () => invoke<OutcomeBook>("outcomes"),
+  execReport: (month: string | null) => invoke<ExecReport>("exec_report", { month }),
+  portfolioRisk: () => invoke<PortfolioRisk>("portfolio_risk"),
+  taxExport: (start: number, end: number) => invoke<TaxExport>("tax_export", { start, end }),
 };
 
 export function errorText(e: unknown): string {
