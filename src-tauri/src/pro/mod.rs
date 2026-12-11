@@ -1,4 +1,5 @@
 //! Pro-Erweiterung: Positionspläne mit Stealth-Stops, Notfall-Stops und Schutzwächter.
+pub mod materialize;
 pub mod plan;
 pub mod protect;
 pub mod stealth;
@@ -47,6 +48,7 @@ pub struct ProEngine {
     pub(crate) busy: Mutex<HashSet<i64>>,
     pub(crate) placed: Mutex<HashMap<i64, i64>>,
     pub(crate) prices: Mutex<stealth::Prices>,
+    pub(crate) exiting: AtomicBool,
 }
 
 impl ProEngine {
@@ -65,6 +67,7 @@ impl ProEngine {
             busy: Mutex::new(HashSet::new()),
             placed: Mutex::new(HashMap::new()),
             prices: Mutex::new(stealth::Prices::default()),
+            exiting: AtomicBool::new(false),
         }
     }
 

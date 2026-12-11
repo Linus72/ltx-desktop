@@ -433,23 +433,38 @@ pub fn first_oid(r: &OrderResult) -> Option<u64> {
 }
 
 pub async fn place_stop(env: &Env<'_>, market_id: &str, trigger: Decimal) -> Result<OrderResult> {
+    place_tpsl(env, market_id, Some(trigger), None).await
+}
+
+pub async fn place_tpsl(env: &Env<'_>, market_id: &str, sl: Option<Decimal>, tp: Option<Decimal>) -> Result<OrderResult> {
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     let snap = env.snapshot();
     let pos = position_of(&snap, market_id)?;
     let is_buy = !pos.is_long;
-    let trig = round_px(&m, trigger, RoundingStrategy::MidpointNearestEven);
     let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px);
-    if let Some(mk) = mark {
-        if if pos.is_long { trig >= mk } else { trig <= mk } {
-            return Err(AppError::Invalid("Stop liegt auf der falschen Seite des Mark-Preises".into()));
-        }
-    }
-    let px = trigger_worst_px(&m, trig, is_buy);
     let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
-    risk::check(&ctx, &[Check { is_buy, px, sz: pos.size, reduce_only: true, is_trigger: true, is_market: true }])?;
-    guard_reduce(env, m.kind == MarketKind::Perp, is_buy, px, pos.size)?;
-    let order = wire(m.asset_id, is_buy, px, pos.size, true, trigger_t(true, trig, false));
-    let action = json!({ "type": "order", "orders": [order], "grouping": "positionTpsl" });
+    let mut orders = Vec::new();
+    for (trigger, is_tp) in [(sl, false), (tp, true)] {
+        let Some(trigger) = trigger else { continue };
+        let trig = round_px(&m, trigger, RoundingStrategy::MidpointNearestEven);
+        if let Some(mk) = mark {
+            let wrong = if is_tp == pos.is_long { trig <= mk } else { trig >= mk };
+            if wrong {
+                return Err(AppError::Invalid(format!(
+                    "{} liegt auf der falschen Seite des Mark-Preises",
+                    if is_tp { "Ziel" } else { "Stop" }
+                )));
+            }
+        }
+        let px = trigger_worst_px(&m, trig, is_buy);
+        risk::check(&ctx, &[Check { is_buy, px, sz: pos.size, reduce_only: true, is_trigger: true, is_market: true }])?;
+        guard_reduce(env, m.kind == MarketKind::Perp, is_buy, px, pos.size)?;
+        orders.push(wire(m.asset_id, is_buy, px, pos.size, true, trigger_t(true, trig, is_tp)));
+    }
+    if orders.is_empty() {
+        return Err(AppError::Invalid("Kein Stop und kein Ziel".into()));
+    }
+    let action = json!({ "type": "order", "orders": orders, "grouping": "positionTpsl" });
     parse_statuses_send(env, action).await
 }
 

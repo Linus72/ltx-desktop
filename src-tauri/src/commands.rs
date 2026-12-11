@@ -1111,3 +1111,27 @@ fn pro_engine() -> Result<Arc<crate::pro::ProEngine>> {
 pub async fn pro_state() -> Result<crate::types::ProState> {
     Ok(pro_engine()?.state())
 }
+
+#[tauri::command]
+pub async fn pro_materialize(state: S<'_>, plan_id: Option<i64>) -> Result<String> {
+    let e = pro_engine()?;
+    match plan_id {
+        Some(id) => {
+            let core = state.core();
+            let settings = state.settings();
+            let market = e.open_plans().into_iter().find(|p| p.id == id).map(|p| p.market_id).unwrap_or_default();
+            let book = book_of(&state, &market);
+            let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
+            e.materialize(&env, id, "Knopf").await?;
+            Ok("Stop an der Börse".into())
+        }
+        None => {
+            let (ok, errors) = e.materialize_all(&state, "Knopf").await;
+            if errors.is_empty() {
+                Ok(format!("{ok} Stop(s) an die Börse gelegt"))
+            } else {
+                Err(AppError::Invalid(errors.join(" · ")))
+            }
+        }
+    }
+}

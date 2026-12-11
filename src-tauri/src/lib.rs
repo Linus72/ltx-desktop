@@ -20,6 +20,7 @@ mod logging;
 pub mod market;
 pub mod network;
 mod notify;
+mod power;
 pub mod pro;
 mod state;
 pub mod trading;
@@ -91,6 +92,7 @@ pub fn run() {
                 bridge_cancel: Mutex::new(None),
             });
             pro_engine.start(app.handle().clone());
+            power::watch_sleep();
             let st = app.state::<AppState>();
             if let Some(accent) = st.settings().accent {
                 dock::apply(app.handle(), Some(&accent));
@@ -192,9 +194,24 @@ pub fn run() {
             commands::ledger_deposit,
             commands::apply_app_icon,
             commands::pro_state,
+            commands::pro_materialize,
         ])
-        .run(tauri::generate_context!())
-        .expect("LTX konnte nicht gestartet werden");
+        .build(tauri::generate_context!())
+        .expect("LTX konnte nicht gestartet werden")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { api, .. } = event {
+                let Some(e) = pro::get() else { return };
+                if e.exit_ready() {
+                    return;
+                }
+                api.prevent_exit();
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    e.materialize_on_exit().await;
+                    app.exit(0);
+                });
+            }
+        });
 }
 
 #[cfg(test)]
