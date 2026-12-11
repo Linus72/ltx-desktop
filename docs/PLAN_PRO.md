@@ -44,7 +44,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Pair-Ticket: Verhältnis (Notional oder Beta), Leg-Ausgleich, Verhältnis-Chart, Paar-PnL
 - [x] Carry-Ticket: Basis und Funding
 - [x] Oberfläche: Algo-Aufträge, Pair- und Carry-Ticket
-- [ ] `cargo check` und `pnpm tsc --noEmit`
+- [x] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 22: Neue Märkte
 
@@ -101,3 +101,7 @@ Stand 11.12.2026, Beginn Phase 18.
 - `docs/SPEC_EDGE.md` und `docs/PLAN_EDGE.md` gibt es nicht. Design-Grundlage sind die Tokens aus `docs/SPEC.md` Abschnitt 7.
 - Doku geprüft am 11.12.2026: `trailingStop` ist als Exchange-Aktion dokumentiert (nur Perps). Ob `activationPx: null` mitgesendet oder weggelassen werden muss, sagt die Doku nicht; LTX sendet `null` wie in der Feldtabelle. Auf Testnet prüfen (Phase 26).
 - HIP-4: Die Tick-/Lot-Seite nennt weiter keine Regeln für Outcomes. Outcome-Handel bleibt gesperrt, Phase 22 baut nur lesend.
+- Stealth im REST-Modus (WS weg) liest Preise aus `metaAndAssetCtxs` je DEX (Gewicht 20), alle 3 s.
+- Phase 21: Ob Börsen-Stops mit `positionTpsl` mitwachsen, wenn die Position größer wird, sagt die Doku nicht. TWAP, Iceberg und Pair setzen den Stop deshalb nach jedem Fill mit der neuen Positionsgröße neu und stornieren den alten. Auf Testnet prüfen (Phase 26).
+- Phase 21: Bestes Gebot/Angebot für Slices kommt aus dem Live-Buch, sonst per `l2Book` (Gewicht 2). Hebel für den Carry-Stop-Vorschlag kommt aus `activeAssetData` (Gewicht 20, 60 s zwischengespeichert).
+- Phase 21: Hoch/Tief der Verhältnis-Kerzen ist eine Näherung (Hoch A / Hoch B, Tief A / Tief B), Eröffnung und Schluss sind exakt.
