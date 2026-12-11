@@ -333,7 +333,7 @@ impl Screener {
             let (Some(coin), Some(list)) = (row.get(0).and_then(|c| c.as_str()), row.get(1).and_then(|l| l.as_array())) else { continue };
             for e in list {
                 if e.get(0).and_then(|x| x.as_str()) == Some("HlPerp") {
-                    if let Some(r) = e.get(1).and_then(|d| d.get("fundingRate")).and_then(crate::hl::wire::dec) {
+                    if let Some(r) = e.get(1).and_then(hourly_rate) {
                         map.insert(coin.to_string(), r);
                     }
                 }
@@ -341,4 +341,10 @@ impl Screener {
         }
         self.inner.lock().pred = map;
     }
+}
+
+pub(crate) fn hourly_rate(d: &serde_json::Value) -> Option<Decimal> {
+    let r = d.get("fundingRate").and_then(crate::hl::wire::dec)?;
+    let hours = d.get("fundingIntervalHours").and_then(|h| h.as_u64()).filter(|h| *h > 0).unwrap_or(1);
+    Some(r / Decimal::from(hours))
 }

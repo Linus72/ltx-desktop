@@ -10,6 +10,7 @@ use crate::remote::{accept_chat, chunks, fresh};
 use crate::report::corr::stats;
 use crate::report::slippage;
 use crate::screener::calc::{change, oi_change, Buf, Sample, FINE_MS, MINUTE_MS};
+use crate::screener::hourly_rate;
 use crate::types::*;
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
@@ -275,6 +276,17 @@ fn screener_window_without_data_stays_empty() {
     gap.push(Sample { t: 0, px: dec!(100), vlm: None, oi: None });
     gap.push(Sample { t: 10 * MINUTE_MS, px: dec!(110), vlm: None, oi: None });
     assert_eq!(change(&gap, dec!(110), 10 * MINUTE_MS, 5 * MINUTE_MS), None);
+}
+
+#[test]
+fn predicted_funding_is_normalised_to_hours() {
+    let hl = serde_json::json!({"fundingRate": "0.0000125", "nextFundingTime": 1, "fundingIntervalHours": 1});
+    assert_eq!(hourly_rate(&hl), Some(dec!(0.0000125)));
+    let four = serde_json::json!({"fundingRate": "0.00005", "fundingIntervalHours": 4});
+    assert_eq!(hourly_rate(&four), Some(dec!(0.0000125)));
+    let bare = serde_json::json!({"fundingRate": "-0.0001"});
+    assert_eq!(hourly_rate(&bare), Some(dec!(-0.0001)));
+    assert_eq!(hourly_rate(&serde_json::json!({})), None);
 }
 
 // ---------------------------------------------------------------------- Slippage
