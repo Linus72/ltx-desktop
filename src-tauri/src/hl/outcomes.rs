@@ -144,7 +144,17 @@ fn parse_when(s: &str) -> Option<i64> {
 }
 
 pub fn expiry(o: &Value, q: Option<&Value>) -> Option<i64> {
-    let keys = ["expiry", "time", "scheduledStart"];
+    let keys = [
+        "expiry",
+        "time",
+        "scheduledStart",
+        "scheduledDecision",
+        "dateTime",
+        "resolutionDeadline",
+        "decisionDeadline",
+        "deadline",
+        "listingDeadline",
+    ];
     let from = |v: &Value| {
         let f = fields(desc(v));
         keys.iter().find_map(|k| f.get(k).and_then(|x| parse_when(x)))
@@ -218,5 +228,20 @@ mod tests {
 
         let pq = json!({"name": "template:policyRateDecision", "description": "decisionLabel:December 2026|institution:FOMC"});
         assert_eq!(label(&o("template:policyRateDecrease", "", ["Yes", "No"]), Some(&pq)), ("Zinsentscheid December 2026".into(), "Senkung".into()));
+    }
+
+    #[test]
+    fn expiry_reads_all_date_fields() {
+        let ms = |s: &str| parse_when(s).unwrap();
+        let team = o("Buffalo Bills", "participant:Buffalo Bills", ["Yes", "No"]);
+        let season = json!({"description": "competition:NFL|resolutionDeadline:20270221-1200|season:2027"});
+        assert_eq!(expiry(&team, Some(&season)), Some(ms("20270221-1200")));
+        let game = o("x", "scheduledStart:20261211-2000|resolutionDeadline:20261212-1200", ["Yes", "No"]);
+        assert_eq!(expiry(&game, None), Some(ms("20261211-2000")));
+        let fed = json!({"description": "institution:FOMC|scheduledDecision:20270127-1900|decisionDeadline:20270128-1900"});
+        assert_eq!(expiry(&o("x", "", ["Yes", "No"]), Some(&fed)), Some(ms("20270127-1900")));
+        assert_eq!(expiry(&o("x", "deadline:20270101", ["Yes", "No"]), None), Some(ms("20270101-0000")));
+        assert_eq!(expiry(&o("x", "participant:A", ["Yes", "No"]), None), None);
+        assert_eq!(ms("20261130-0600"), 1_796_018_400_000);
     }
 }
