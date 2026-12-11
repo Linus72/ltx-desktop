@@ -218,6 +218,7 @@ pub fn spawn(
                         let orders = snap.read().open_orders.clone();
                         j.on_fills(hl.clone(), &user, &fresh, &orders);
                     }
+                    crate::report::on_fills(hl.network(), &user, &fresh, &uni);
                     {
                         let mut s = snap.write();
                         let mut all = fresh.clone();

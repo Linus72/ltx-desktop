@@ -12,6 +12,7 @@ mod stops;
 mod screener;
 mod algo;
 mod venue;
+mod report;
 
 pub use feed::*;
 pub use market::*;
@@ -27,3 +28,4 @@ pub use stops::*;
 pub use screener::*;
 pub use algo::*;
 pub use venue::*;
+pub use report::*;

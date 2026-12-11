@@ -57,7 +57,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 
 ## Phase 23: Auswertung
 
-- [ ] Ausführungsdaten beim Signieren, Auswertung je Fill
+- [x] Ausführungsdaten beim Signieren, Auswertung je Fill
 - [ ] Monatsübersicht nach Markt, Ordertyp und Tageszeit
 - [ ] Portfolio-Risiko: Korrelationsmatrix, BTC-Beta, beta-gewichtetes Exposure
 - [ ] Risiko-Regel korreliertes Gesamtrisiko

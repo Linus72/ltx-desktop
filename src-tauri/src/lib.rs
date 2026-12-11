@@ -24,6 +24,7 @@ pub mod power;
 pub mod algo;
 pub mod calendar;
 pub mod outcome;
+pub mod report;
 pub mod sessions;
 pub mod pro;
 pub mod screener;
@@ -55,6 +56,7 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             let db = Arc::new(db::Db::open(&data_dir.join("ltx.sqlite"))?);
             sessions::init(&data_dir);
+            report::init(db.clone());
             let mut settings: types::Settings = db.get("settings").ok().flatten().unwrap_or_default();
             network::set_mainnet_unlocked(settings.mainnet_unlocked);
             dns::set_enabled(settings.dns_over_https);

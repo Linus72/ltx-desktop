@@ -282,7 +282,7 @@ pub async fn send_tp_levels(env: &Env<'_>, m: &Market, is_long: bool, total: Dec
         .map(|l| wire(m.asset_id, is_buy, trigger_worst_px(m, l.px, is_buy), l.sz, true, trigger_t(true, l.px, true)))
         .collect();
     let action = json!({ "type": "order", "orders": orders, "grouping": "na" });
-    parse_statuses_send(env, action).await
+    parse_statuses_send(env, m, action, "TP").await
 }
 
 struct Checked {
@@ -419,8 +419,11 @@ async fn submit(env: &Env<'_>, d: &OrderDraft, slice: Option<Option<Decimal>>) -
     };
     let (orders, grouping) = build(&m, d, &p)?;
     let action = json!({ "type": "order", "orders": orders, "grouping": grouping });
-    let sent = send_l1(env.hl, env.acc, action).await?;
+    let at = mid_now(env, &m);
+    let sent_at = crate::market::universe::now_ms();
+    let sent = send_l1(env.hl, env.acc, action.clone()).await?;
     let mut r = OrderResult { core_us: (sent.sent_at - t0).as_micros() as u64, ..parse_statuses(&sent) };
+    record(env, &m, &action, &r, if slice.is_some() { "Algo" } else { kind_label(d.kind) }, at, sent_at);
     remember(r.ok);
     tracing::info!(market = %m.id, ok = r.ok, "Order gesendet");
     if slice.is_none() {
@@ -517,7 +520,7 @@ pub async fn place_tpsl(env: &Env<'_>, market_id: &str, sl: Option<Decimal>, tp:
         return Err(AppError::Invalid("Kein Stop und kein Ziel".into()));
     }
     let action = json!({ "type": "order", "orders": orders, "grouping": "positionTpsl" });
-    parse_statuses_send(env, action).await
+    parse_statuses_send(env, &m, action, "Stop").await
 }
 
 pub async fn place_target(env: &Env<'_>, market_id: &str, trigger: Decimal, sz: Decimal) -> Result<OrderResult> {
@@ -541,7 +544,7 @@ pub async fn place_target(env: &Env<'_>, market_id: &str, trigger: Decimal, sz: 
     risk::check(&ctx, &[Check { is_buy, px, sz, reduce_only: true, is_trigger: true, is_market: true }])?;
     guard_reduce(env, true, is_buy, px, sz)?;
     let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, sz, true, trigger_t(true, trig, true))], "grouping": "na" });
-    parse_statuses_send(env, action).await
+    parse_statuses_send(env, &m, action, "TP").await
 }
 
 pub enum Retrace {
@@ -599,7 +602,7 @@ pub async fn exit_ioc(env: &Env<'_>, market_id: &str, sz: Option<Decimal>, refer
     risk::check(&ctx, &[Check { is_buy, px, sz, reduce_only: true, is_trigger: false, is_market: true }])?;
     guard_reduce(env, m.kind == MarketKind::Perp, is_buy, px, sz)?;
     let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, sz, true, limit_t(Tif::Ioc))], "grouping": "na" });
-    parse_statuses_send(env, action).await
+    parse_statuses_send(env, &m, action, "Exit").await
 }
 
 fn find_order(snap: &AccountSnapshot, oid: u64) -> Result<OpenOrder> {
@@ -770,11 +773,41 @@ pub async fn close_position(env: &Env<'_>, market_id: &str, pct: Decimal, limit_
     let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
     risk::check(&ctx, &[Check { is_buy, px, sz, reduce_only: true, is_trigger: false, is_market }])?;
     let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, sz, true, t)], "grouping": "na" });
-    parse_statuses_send(env, action).await
+    parse_statuses_send(env, &m, action, "Schließen").await
 }
 
-async fn parse_statuses_send(env: &Env<'_>, action: Value) -> Result<OrderResult> {
-    Ok(parse_statuses(&send_l1(env.hl, env.acc, action).await?))
+fn mid_now(env: &Env<'_>, m: &Market) -> (Option<Decimal>, Option<Decimal>) {
+    let mid = env.book.and_then(|b| b.mid()).or_else(|| env.uni.ctx(&m.id).and_then(|c| c.mid_px.or(c.mark_px)));
+    (mid, env.book.and_then(crate::report::spread_bps))
+}
+
+fn record(env: &Env<'_>, m: &Market, action: &Value, r: &OrderResult, label: &str, at: (Option<Decimal>, Option<Decimal>), sent_at: i64) {
+    let Some(user) = env.acc.active().map(|a| a.user) else { return };
+    let placed = crate::report::placed_from(action, r, label, at.0);
+    if !placed.is_empty() {
+        crate::report::record(env.hl.network(), &user, m, &placed, at.1, sent_at);
+    }
+}
+
+fn kind_label(k: OrderKind) -> &'static str {
+    match k {
+        OrderKind::Market => "Market",
+        OrderKind::Limit => "Limit",
+        OrderKind::StopMarket => "Stop-Market",
+        OrderKind::StopLimit => "Stop-Limit",
+        OrderKind::TakeMarket => "TP-Market",
+        OrderKind::TakeLimit => "TP-Limit",
+        OrderKind::Scale => "Scale",
+        OrderKind::Twap => "TWAP",
+    }
+}
+
+async fn parse_statuses_send(env: &Env<'_>, m: &Market, action: Value, label: &str) -> Result<OrderResult> {
+    let at = mid_now(env, m);
+    let sent_at = crate::market::universe::now_ms();
+    let r = parse_statuses(&send_l1(env.hl, env.acc, action.clone()).await?);
+    record(env, m, &action, &r, label, at, sent_at);
+    Ok(r)
 }
 
 pub async fn reverse_position(env: &Env<'_>, market_id: &str) -> Result<OrderResult> {
@@ -803,7 +836,7 @@ pub async fn reverse_position(env: &Env<'_>, market_id: &str) -> Result<OrderRes
         ],
     )?;
     let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, sz, false, limit_t(Tif::Ioc))], "grouping": "na" });
-    parse_statuses_send(env, action).await
+    parse_statuses_send(env, &m, action, "Umkehren").await
 }
 
 pub async fn set_position_tpsl(
@@ -878,7 +911,7 @@ pub async fn set_position_tpsl(
         OrderResult { statuses: vec![], ok: true, message: String::new(), ..Default::default() }
     } else {
         let action = json!({ "type": "order", "orders": orders, "grouping": "positionTpsl" });
-        parse_statuses_send(env, action).await?
+        parse_statuses_send(env, &m, action, "TP/SL").await?
     };
     if let Some(levels) = multi {
         match send_tp_levels(env, &m, pos.is_long, pos.size, &levels).await {

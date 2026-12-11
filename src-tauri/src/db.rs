@@ -46,6 +46,17 @@ CREATE TABLE IF NOT EXISTS pro_plans (
   state TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS pro_plans_acc ON pro_plans (net, account, state);
+CREATE TABLE IF NOT EXISTS exec_records (
+  net TEXT NOT NULL, account TEXT NOT NULL, oid INTEGER NOT NULL, market_id TEXT NOT NULL, coin TEXT NOT NULL, kind TEXT NOT NULL,
+  is_buy INTEGER NOT NULL, mid TEXT, spread_bps TEXT, sent_at INTEGER NOT NULL, PRIMARY KEY (net, account, oid)
+);
+CREATE TABLE IF NOT EXISTS exec_fills (
+  net TEXT NOT NULL, account TEXT NOT NULL, tid INTEGER NOT NULL, time INTEGER NOT NULL, oid INTEGER NOT NULL, market_id TEXT,
+  coin TEXT NOT NULL, kind TEXT NOT NULL, is_buy INTEGER NOT NULL, px TEXT NOT NULL, sz TEXT NOT NULL, notional TEXT NOT NULL,
+  crossed INTEGER NOT NULL, fee_usd TEXT NOT NULL, reference TEXT, spread_bps TEXT, slip_bps TEXT, slip_usd TEXT, delay_ms INTEGER,
+  PRIMARY KEY (net, account, tid, time)
+);
+CREATE INDEX IF NOT EXISTS exec_fills_time ON exec_fills (net, account, time);
 CREATE TABLE IF NOT EXISTS calendar (
   id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, markets TEXT NOT NULL, created INTEGER NOT NULL
 );
