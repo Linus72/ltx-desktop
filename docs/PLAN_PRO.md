@@ -68,7 +68,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 ## Phase 24: Fernbedienung und Sicherheit
 
 - [x] Telegram: Token im Schlüsselbund, Chat-ID, Long-Polling, Host freigeben
-- [ ] Telegram-Befehle mit Bestätigung für `/flat`
+- [x] Telegram-Befehle mit Bestätigung für `/flat`
 - [ ] Alarme aufs Handy
 - [ ] Touch ID für Mainnet-Orders über Grenze, Risiko-Limits, Netzwechsel, Schlüssel
 - [ ] App-Sperre nach Inaktivität

@@ -101,6 +101,13 @@ impl RiskEngine {
         format!("risk_lock:{}:{}", net.as_str(), acc.to_lowercase())
     }
 
+    pub fn lock_until_day_end(&self, net: Network, acc: &str, reason: &str) -> i64 {
+        let now = now_ms();
+        let (_, end, _) = rules::day_bounds(now, self.rules().day_start_hour);
+        self.set_lock(net, acc, &RiskLock { kind: "fernbedienung".into(), reason: reason.into(), since: now, until: end });
+        self.lock(net, acc).map(|l| l.until).unwrap_or(end)
+    }
+
     pub fn lock(&self, net: Network, acc: &str) -> Option<RiskLock> {
         let key = Self::lock_key(net, acc);
         let l: RiskLock = self.db.get(&key).ok().flatten()?;
