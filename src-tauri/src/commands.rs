@@ -1206,3 +1206,15 @@ pub async fn screener_set_alarm(id: i64, on: bool) -> Result<Vec<crate::types::S
     crate::screener::filters::set_alarm(sc.db(), id, on)?;
     Ok(sc.reload_filters())
 }
+
+#[tauri::command]
+pub async fn screener_open(on_batch: Channel<crate::types::ScreenerBatch>) -> Result<()> {
+    screener()?.open(on_batch);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn screener_close() -> Result<()> {
+    screener()?.close();
+    Ok(())
+}

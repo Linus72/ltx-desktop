@@ -206,6 +206,8 @@ pub fn run() {
             commands::screener_save_filter,
             commands::screener_delete_filter,
             commands::screener_set_alarm,
+            commands::screener_open,
+            commands::screener_close,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")
