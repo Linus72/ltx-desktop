@@ -38,6 +38,8 @@ pub async fn book(st: &AppState) -> Result<OutcomeBook> {
         let enc = id * 10;
         let ctx = core.universe.ctx(&format!("outcome:#{enc}"));
         let px0 = ctx.as_ref().and_then(|c| c.mid_px.or(c.mark_px));
+        let px1 = px0.map(|p| Decimal::ONE - p);
+        let pct = |p: Option<Decimal>| p.map(|v| (v * Decimal::ONE_HUNDRED).round_dp(1));
         rows.push(OutcomeRow {
             outcome: id,
             title,
@@ -45,8 +47,8 @@ pub async fn book(st: &AppState) -> Result<OutcomeBook> {
             quote: x.get("quoteToken").and_then(|v| v.as_str()).unwrap_or("USDC").to_string(),
             expiry: outcomes::expiry(x, q),
             sides: vec![
-                OutcomeSide { name: side0, coin: format!("#{enc}"), px: px0, derived: false },
-                OutcomeSide { name: side1, coin: format!("#{}", enc + 1), px: px0.map(|p| Decimal::ONE - p), derived: true },
+                OutcomeSide { name: side0, coin: format!("#{enc}"), px: px0, prob_pct: pct(px0), derived: false },
+                OutcomeSide { name: side1, coin: format!("#{}", enc + 1), px: px1, prob_pct: pct(px1), derived: true },
             ],
             volume: ctx.and_then(|c| c.day_ntl_vlm),
         });

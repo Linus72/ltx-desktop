@@ -53,6 +53,11 @@ import type {
   Pair,
   CarryMarket,
   CarryQuote,
+  SessionsFile,
+  MarketHours,
+  CalendarEvent,
+  ImportResult,
+  OutcomeBook,
 } from "../bindings";
 
 export const ipc = {
@@ -192,6 +197,14 @@ export const ipc = {
   pairClose: (id: number) => invoke<void>("pair_close", { id }),
   carryMarkets: () => invoke<CarryMarket[]>("carry_markets"),
   carryQuote: (perpId: string, notional: string) => invoke<CarryQuote>("carry_quote", { perpId, notional }),
+  sessionsGet: () => invoke<SessionsFile>("sessions_get"),
+  sessionsSave: (file: SessionsFile) => invoke<SessionsFile>("sessions_save", { file }),
+  marketHours: () => invoke<MarketHours[]>("market_hours"),
+  calendarList: () => invoke<CalendarEvent[]>("calendar_list"),
+  calendarAdd: (event: CalendarEvent) => invoke<CalendarEvent[]>("calendar_add", { event }),
+  calendarDelete: (id: number) => invoke<CalendarEvent[]>("calendar_delete", { id }),
+  calendarImport: () => invoke<ImportResult | null>("calendar_import"),
+  outcomes: () => invoke<OutcomeBook>("outcomes"),
 };
 
 export function errorText(e: unknown): string {

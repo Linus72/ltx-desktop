@@ -1,3 +1,5 @@
+import { OutcomePositions } from "../components/venue/OutcomePositions";
+import { useOutcomePositions } from "../components/venue/useOutcomes";
 import { useEffect, useRef, useState } from "react";
 import { ConnectPrompt } from "../components/ConnectPrompt";
 import { AreaSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
@@ -158,6 +160,18 @@ export function PortfolioPage() {
         <div className="flex h-8 items-center px-3 text-data hairline-b">{t("Spot-Guthaben")}</div>
         <BalancesTable />
       </div>
+      <OutcomeSection />
+    </div>
+  );
+}
+
+function OutcomeSection() {
+  const rows = useOutcomePositions();
+  if (rows.length === 0) return null;
+  return (
+    <div className="flex min-h-32 flex-col bg-panel">
+      <div className="flex h-8 items-center px-3 text-data hairline-b">Outcome-Positionen (ohne Hebel, ohne Liquidation)</div>
+      <OutcomePositions rows={rows} />
     </div>
   );
 }

@@ -1,0 +1,1 @@
+export type MarketHours = { marketId: string, session: string | null, open: boolean | null, nextOpen: number | null, nextClose: number | null, weekendGap: boolean, gapFrom: number | null, gapUntil: number | null, markOraclePct: string | null, error: string | null, };

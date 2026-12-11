@@ -109,6 +109,17 @@ const RULES: RuleDef[] = [
     ],
   },
   {
+    name: "Nachrichtensperre",
+    desc: "Keine neuen Positionen kurz vor und nach Terminen aus dem Kalender in den betroffenen Märkten. Reduzieren bleibt erlaubt.",
+    toggle: "newsLock",
+    chip: (r) => `${r.newsBeforeMin} min vorher, ${r.newsAfterMin} min nachher · ${r.newsBlock ? "blocken" : "warnen"}`,
+    fields: [
+      { key: "newsBeforeMin", label: "Minuten vorher", kind: "int" },
+      { key: "newsAfterMin", label: "Minuten nachher", kind: "int" },
+      { key: "newsBlock", label: "Blocken statt warnen", kind: "bool" },
+    ],
+  },
+  {
     name: "Tilt-Erkennung",
     desc: "Warnt bei größerer Position direkt nach Verlust, Wiedereinstieg unter 60 s nach Stop und Stop weiter weg. Optional mit Pause.",
     toggle: "tilt",

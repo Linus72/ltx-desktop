@@ -52,7 +52,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Terminkalender mit ICS- und CSV-Import
 - [x] Risiko-Regel Nachrichtensperre (warnen oder blocken)
 - [x] Outcome-Märkte: Liste mit Fälligkeit, Positionen im Portfolio, Ticket nur lesend
-- [ ] Oberfläche: Kalender, Kennzeichen, Zuordnung der Handelszeiten
+- [x] Oberfläche: Kalender, Kennzeichen, Zuordnung der Handelszeiten
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 23: Auswertung

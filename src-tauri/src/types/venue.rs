@@ -78,6 +78,8 @@ pub struct OutcomeSide {
     pub coin: String,
     #[ts(type = "string | null")]
     pub px: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub prob_pct: Option<Decimal>,
     pub derived: bool,
 }
 

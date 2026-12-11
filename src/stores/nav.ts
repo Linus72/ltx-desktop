@@ -4,6 +4,8 @@ export type PageId =
   | "markets"
   | "screener"
   | "algo"
+  | "kalender"
+  | "outcomes"
   | "perps"
   | "spot"
   | "portfolio"
@@ -20,6 +22,8 @@ export const PAGES: { id: PageId; label: string; inNav: boolean }[] = [
   { id: "markets", label: "Markets", inNav: true },
   { id: "screener", label: "Screener", inNav: true },
   { id: "algo", label: "Algo & Paare", inNav: true },
+  { id: "kalender", label: "Termine & Sitzungen", inNav: true },
+  { id: "outcomes", label: "Outcomes", inNav: true },
   { id: "perps", label: "Perps", inNav: true },
   { id: "spot", label: "Spot", inNav: true },
   { id: "portfolio", label: "Portfolio", inNav: true },

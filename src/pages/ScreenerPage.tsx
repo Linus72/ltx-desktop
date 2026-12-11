@@ -1,3 +1,4 @@
+import { HoursFlag } from "../components/venue/HoursFlag";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, Bell, BellOff, Plus, Trash2 } from "lucide-react";
@@ -72,6 +73,7 @@ function cell(r: ScreenerRow, c: (typeof COLS)[number]) {
         <span className="truncate text-primary">{r.display}</span>
         {r.dex && <span className="text-label text-muted">{r.dex}</span>}
         {r.kind === "spot" && <span className="text-label text-muted">Spot</span>}
+        <HoursFlag id={r.marketId} />
         {r.isNew && <span className="text-label text-accent">NEU</span>}
         {r.breakout && <span className="text-label text-warning">Ausbruch</span>}
       </span>

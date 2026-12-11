@@ -1,3 +1,4 @@
+import { HoursFlag } from "../venue/HoursFlag";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { categoryLabel } from "../../lib/categories";
 import { t } from "../../lib/i18n";
@@ -17,6 +18,7 @@ export function MarketBadges({ m }: { m: MarketEntry }) {
       {m.dex && <span className="rounded-control bg-elevated px-1 text-[10px] leading-4 text-secondary">{m.dex}</span>}
       {m.maxLeverage != null && <span className="rounded-control bg-elevated px-1 text-[10px] leading-4 text-secondary tnum">{m.maxLeverage}x</span>}
       {m.delisted && <span className="rounded-control bg-elevated px-1 text-[10px] leading-4 text-warning">{t("Delistet")}</span>}
+      <HoursFlag id={m.id} />
     </>
   );
 }
