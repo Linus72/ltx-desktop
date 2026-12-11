@@ -33,8 +33,14 @@ export const useSettings = create<SettingsState>((set, get) => ({
     const cur = get().s;
     if (!cur) return;
     apply({ ...cur, ...patch });
-    const next = await ipc.saveSettings({ ...cur, ...patch });
-    set({ s: next });
+    try {
+      const next = await ipc.saveSettings({ ...cur, ...patch });
+      set({ s: next });
+    } catch (e) {
+      apply(cur);
+      set({ s: { ...cur } });
+      throw e;
+    }
   },
   setMainnet: async (unlock, confirm = "") => {
     const next = await ipc.setMainnetUnlocked(unlock, confirm);

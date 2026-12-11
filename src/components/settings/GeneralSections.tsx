@@ -139,7 +139,10 @@ export function NetworkSection() {
             className="w-52"
             value={s.network}
             onChange={(v) =>
-              void save({ network: v }).then(() => ok(t("Netz"), v === "mainnet" ? t("Mainnet aktiv: echtes Geld") : t("Testnet aktiv")))
+              void save({ network: v }).then(
+                () => ok(t("Netz"), v === "mainnet" ? t("Mainnet aktiv: echtes Geld") : t("Testnet aktiv")),
+                (e) => fail(t("Netz"), e),
+              )
             }
             options={[
               { id: "testnet", label: "Testnet" },
@@ -254,8 +257,9 @@ export function RiskSection() {
             variant="primary"
             disabled={!dirty}
             onClick={() =>
-              void save({ risk: { maxOrderUsd: maxUsd || "0", maxLeverage: Math.max(1, Number(maxLev) || 1), maxPriceDeviationPct: dev || "1" } }).then(() =>
-                ok(t("Risikolimits"), t("Gespeichert")),
+              void save({ risk: { maxOrderUsd: maxUsd || "0", maxLeverage: Math.max(1, Number(maxLev) || 1), maxPriceDeviationPct: dev || "1" } }).then(
+                () => ok(t("Risikolimits"), t("Gespeichert")),
+                (e) => fail(t("Risikolimits"), e),
               )
             }
           >

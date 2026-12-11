@@ -72,7 +72,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Alarme aufs Handy
 - [x] Touch ID für Mainnet-Orders über Grenze, Risiko-Limits, Netzwechsel, Schlüssel
 - [x] App-Sperre nach Inaktivität
-- [ ] Oberfläche: Einstellungen „Fernbedienung" und „Sicherheit", Sperrbildschirm
+- [x] Oberfläche: Einstellungen „Fernbedienung" und „Sicherheit", Sperrbildschirm
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 25: Plugin-System (nur lesend)

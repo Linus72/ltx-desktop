@@ -12,10 +12,13 @@ import { Tour } from "./Tour";
 import { RiskNotice } from "./RiskNotice";
 import { DesignIntro } from "./DesignIntro";
 import { useSettings } from "../stores/settings";
+import { useLock } from "../stores/lock";
+import { LockScreen } from "../components/settings/SecuritySections";
 
 export function App() {
   const settings = useSettings((s) => s.s);
   const forced = useOnboarding((s) => s.open);
+  const locked = useLock((s) => s.locked);
   const showOnboarding = forced || (settings != null && !settings.onboarded);
   const showNotice = settings != null && !settings.riskNoticeAccepted;
   useEffect(() => {
@@ -35,6 +38,7 @@ export function App() {
       <Tour />
       {showOnboarding ? <Onboarding onClose={() => useOnboarding.getState().set(false)} /> : <DesignIntro />}
       {showNotice && <RiskNotice />}
+      {locked && <LockScreen />}
     </div>
   );
 }

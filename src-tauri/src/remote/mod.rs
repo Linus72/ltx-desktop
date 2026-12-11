@@ -156,7 +156,8 @@ impl Telegram {
         loop {
             let rs = self.remote();
             let token = self.token.read().clone();
-            let (Some(token), true, Some(chat)) = (token, rs.telegram, rs.chat_id) else {
+            let chat = rs.chat_id;
+            let (Some(token), true) = (token, rs.telegram) else {
                 self.set_polling(false);
                 active = None;
                 tokio::time::sleep(Duration::from_secs(5)).await;
@@ -204,9 +205,9 @@ impl Telegram {
         }
     }
 
-    async fn on_message(self: &Arc<Self>, m: &Value, chat: i64) {
+    async fn on_message(self: &Arc<Self>, m: &Value, chat: Option<i64>) {
         let Some(from) = m.pointer("/chat/id").and_then(|x| x.as_i64()) else { return };
-        if from != chat {
+        if Some(from) != chat {
             let c = m.get("chat");
             let name = ["title", "username", "first_name"].iter().find_map(|k| c.and_then(|c| c.get(*k)).and_then(|v| v.as_str())).unwrap_or("").to_string();
             let mut s = self.status.write();

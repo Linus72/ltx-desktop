@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Bell,
   Database,
+  Fingerprint,
   Info,
   Keyboard,
   LayoutDashboard,
@@ -9,6 +10,7 @@ import {
   Palette,
   Scale,
   Search,
+  Send,
   Shield,
   ShieldCheck,
   SlidersHorizontal,
@@ -18,6 +20,7 @@ import {
 import { WalletsSection } from "../components/settings/WalletsSection";
 import { RiskRulesSection } from "../components/settings/RiskRulesSection";
 import { ProSection } from "../components/settings/ProSection";
+import { RemoteSection, SecuritySection } from "../components/settings/SecuritySections";
 import { useNav } from "../stores/nav";
 import { HotkeysSection } from "../components/settings/HotkeysSection";
 import {
@@ -52,6 +55,24 @@ const SECTIONS: Sec[] = [
     description: "Phantom, Ledger per USB, WalletConnect, API-Wallet oder nur beobachten. Keys liegen nur in der macOS-Keychain.",
     keywords: "wallet phantom ledger usb hardware walletconnect api key konto sub-account reown account accounts watch read-only keychain",
     render: () => <WalletsSection />,
+  },
+  {
+    id: "security",
+    group: "Konto",
+    label: "Sicherheit",
+    icon: Fingerprint,
+    description: "Touch ID für große Mainnet-Orders, Risiko-Änderungen, Netzwechsel und Schlüssel. App-Sperre nach Inaktivität.",
+    keywords: "sicherheit touch id passwort sperre inaktivität sperrbildschirm mainnet schlüssel",
+    render: () => <SecuritySection />,
+  },
+  {
+    id: "remote",
+    group: "Konto",
+    label: "Fernbedienung",
+    icon: Send,
+    description: "Telegram-Bot für Status, Notfall-Befehle und Alarme aufs Handy.",
+    keywords: "telegram bot handy fernbedienung alarm flat cancel sperren chat token",
+    render: () => <RemoteSection />,
   },
   {
     id: "trading",
