@@ -41,8 +41,8 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Algo-Engine: lokales TWAP mit Streuung, Pausen und Prüfung gesamt und je Slice
 - [x] Iceberg
 - [x] Persistenz, nach Neustart fragen statt fortsetzen
-- [ ] Pair-Ticket: Verhältnis (Notional oder Beta), Leg-Ausgleich, Verhältnis-Chart, Paar-PnL
-- [ ] Carry-Ticket: Basis und Funding
+- [x] Pair-Ticket: Verhältnis (Notional oder Beta), Leg-Ausgleich, Verhältnis-Chart, Paar-PnL
+- [x] Carry-Ticket: Basis und Funding
 - [ ] Oberfläche: Algo-Aufträge, Pair- und Carry-Ticket
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 

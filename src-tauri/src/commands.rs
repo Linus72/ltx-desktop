@@ -1249,3 +1249,35 @@ pub async fn algo_resume(state: State<'_, AppState>, id: i64) -> Result<()> {
 pub async fn algo_cancel(state: State<'_, AppState>, id: i64) -> Result<()> {
     algos()?.cancel(&state, id).await
 }
+
+#[tauri::command]
+pub async fn pair_quote(state: State<'_, AppState>, a: String, b: String, notional: String, ratio: crate::types::PairRatio) -> Result<crate::types::PairQuote> {
+    let n = notional.parse().map_err(|_| AppError::Invalid("Größe ungültig".into()))?;
+    algos()?.pair_quote(&state, &a, &b, n, ratio).await
+}
+
+#[tauri::command]
+pub async fn pair_ratio(state: State<'_, AppState>, a: String, b: String, interval: String, start: i64) -> Result<Vec<crate::types::Candle>> {
+    algos()?.pair_ratio(&state, &a, &b, &interval, start).await
+}
+
+#[tauri::command]
+pub async fn pair_open(state: State<'_, AppState>, draft: crate::types::PairDraft) -> Result<crate::types::Pair> {
+    algos()?.open_pair(&state, draft).await
+}
+
+#[tauri::command]
+pub async fn pair_close(state: State<'_, AppState>, id: i64) -> Result<()> {
+    algos()?.close_pair(&state, id).await
+}
+
+#[tauri::command]
+pub async fn carry_markets(state: State<'_, AppState>) -> Result<Vec<crate::types::CarryMarket>> {
+    Ok(algos()?.carry_markets(&state))
+}
+
+#[tauri::command]
+pub async fn carry_quote(state: State<'_, AppState>, perp_id: String, notional: String) -> Result<crate::types::CarryQuote> {
+    let n = notional.parse().map_err(|_| AppError::Invalid("Größe ungültig".into()))?;
+    algos()?.carry_quote(&state, &perp_id, n).await
+}

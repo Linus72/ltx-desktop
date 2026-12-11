@@ -216,6 +216,12 @@ pub fn run() {
             commands::algo_pause,
             commands::algo_resume,
             commands::algo_cancel,
+            commands::pair_quote,
+            commands::pair_ratio,
+            commands::pair_open,
+            commands::pair_close,
+            commands::carry_markets,
+            commands::carry_quote,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

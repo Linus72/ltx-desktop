@@ -1,3 +1,4 @@
+pub mod pair;
 pub mod run;
 pub mod store;
 
@@ -15,6 +16,7 @@ use crate::types::{
 };
 use parking_lot::{Mutex, RwLock};
 use rust_decimal::Decimal;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
@@ -40,6 +42,9 @@ pub struct AlgoEngine {
     algos: RwLock<Vec<AlgoOrder>>,
     pairs: RwLock<Vec<Pair>>,
     last_emit: Mutex<String>,
+    stats: Mutex<HashMap<(String, String), (i64, pair::Stats)>>,
+    leverage: Mutex<HashMap<String, (i64, u32)>>,
+    pair_busy: Mutex<HashSet<i64>>,
 }
 
 pub(crate) fn log(a: &mut AlgoOrder, text: impl Into<String>) {
@@ -90,6 +95,9 @@ impl AlgoEngine {
             algos: RwLock::new(Vec::new()),
             pairs: RwLock::new(Vec::new()),
             last_emit: Mutex::new(String::new()),
+            stats: Mutex::new(HashMap::new()),
+            leverage: Mutex::new(HashMap::new()),
+            pair_busy: Mutex::new(HashSet::new()),
         }
     }
 
@@ -351,11 +359,12 @@ impl AlgoEngine {
                 self.protect(&st, &fresh).await;
             }
         }
+        self.watch_pairs(&st);
         self.emit_now(&st);
     }
 
     pub fn state(&self, st: &AppState) -> AlgoState {
-        AlgoState { algos: self.algos.read().clone(), pairs: vec![] }
+        AlgoState { algos: self.algos.read().clone(), pairs: self.views(st) }
     }
 
     pub(crate) fn emit_now(&self, st: &AppState) {
