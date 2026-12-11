@@ -22,6 +22,7 @@ const STATS_DAYS: i64 = 30;
 const STATS_TTL_MS: i64 = 30 * 60_000;
 const LEVERAGE_TTL_MS: i64 = 60_000;
 const FILL_TOLERANCE: Decimal = dec!(0.01);
+const CARRY_MAX_GAP_PCT: Decimal = dec!(5);
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Stats {
@@ -105,15 +106,28 @@ fn leg_draft(m: &Market, is_buy: bool, sz: Decimal, px: Decimal, reduce_only: bo
 }
 
 pub fn carry_spot(st: &AppState, perp: &Market) -> Option<Market> {
+    let core = st.core();
+    let spot = {
+        let uni = core.universe.state.read();
+        spot_for(perp, uni.stored.values().map(|s| &s.market))?
+    };
+    same_asset(price(st, perp), price(st, &spot)).then_some(spot)
+}
+
+pub(crate) fn same_asset(perp_px: Option<Decimal>, spot_px: Option<Decimal>) -> bool {
+    match (perp_px, spot_px) {
+        (Some(p), Some(s)) if p > Decimal::ZERO && s > Decimal::ZERO => ((s - p) / p * Decimal::ONE_HUNDRED).abs() <= CARRY_MAX_GAP_PCT,
+        _ => false,
+    }
+}
+
+pub(crate) fn spot_for<'a>(perp: &Market, markets: impl Iterator<Item = &'a Market>) -> Option<Market> {
     if perp.kind != MarketKind::Perp || !perp.dex.is_empty() {
         return None;
     }
-    let core = st.core();
-    let uni = core.universe.state.read();
-    uni.stored
-        .values()
-        .map(|s| &s.market)
-        .find(|m| m.kind == MarketKind::Spot && m.is_canonical && !m.delisted && m.quote == "USDC" && m.base == perp.coin)
+    markets
+        .filter(|m| m.kind == MarketKind::Spot && !m.delisted && m.quote == "USDC" && m.base == perp.coin)
+        .min_by_key(|m| (!m.is_canonical, m.asset_id))
         .cloned()
 }
 
@@ -214,7 +228,7 @@ impl AlgoEngine {
     pub async fn carry_quote(&self, st: &AppState, perp_id: &str, notional: Decimal) -> Result<CarryQuote> {
         let core = st.core();
         let perp = core.universe.market(perp_id).ok_or_else(|| AppError::UnknownMarket(perp_id.into()))?;
-        let spot = carry_spot(st, &perp).ok_or_else(|| AppError::Invalid("Kein passendes Spot-Paar gegen USDC".into()))?;
+        let spot = carry_spot(st, &perp).ok_or_else(|| AppError::Invalid("Kein Spot-Paar gegen USDC mit gleichem Preis".into()))?;
         let pc = core.universe.ctx(&perp.id);
         let perp_mark = pc.as_ref().and_then(|c| c.mark_px);
         let spot_mid = price(st, &spot);
@@ -313,7 +327,7 @@ impl AlgoEngine {
             }
             PairKind::Carry => {
                 if ma.kind != MarketKind::Spot || carry_spot(st, &mb).map(|s| s.id) != Some(ma.id.clone()) {
-                    return Err(AppError::Invalid("Carry nur mit kanonischem Spot-Paar und gleichnamigem Perp".into()));
+                    return Err(AppError::Invalid("Carry nur mit gleichnamigem Spot-Paar gleichen Preises".into()));
                 }
                 let q = self.carry_quote(st, &mb.id, d.notional).await?;
                 let sz = q.size.filter(|x| !x.is_zero()).ok_or_else(|| AppError::Invalid("Größe zu klein".into()))?;
