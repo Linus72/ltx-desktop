@@ -8,6 +8,7 @@ mod pro;
 mod pages;
 mod transfers;
 mod risk;
+mod stops;
 
 pub use feed::*;
 pub use market::*;
@@ -19,3 +20,4 @@ pub use pro::*;
 pub use pages::*;
 pub use transfers::*;
 pub use risk::*;
+pub use stops::*;

@@ -1,4 +1,4 @@
-use super::{AccountSnapshot, ConnectionInfo, Fill, MarketCtx, UniverseDiff};
+use super::{AccountSnapshot, ConnectionInfo, Fill, MarketCtx, ProState, UniverseDiff};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -46,4 +46,6 @@ pub enum AppEvent {
     RiskChanged,
     JournalChanged,
     Update(UpdateStatus),
+    /// Positionspläne, Schutzstatus und Verbindungsausfall.
+    Pro(Box<ProState>),
 }

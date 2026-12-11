@@ -58,6 +58,41 @@ pub struct Settings {
     pub auto_update: bool,
     pub dns_over_https: bool,
     pub risk_notice_accepted: bool,
+    pub pro: ProSettings,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProSettings {
+    pub stop_mode: super::StopMode,
+    pub trigger_source: super::TriggerSource,
+    #[ts(type = "string")]
+    pub stealth_slippage_pct: Decimal,
+    #[ts(type = "string")]
+    pub emergency_factor: Decimal,
+    #[ts(type = "string")]
+    pub emergency_liq_gap_pct: Decimal,
+    #[ts(type = "string")]
+    pub emergency_max_r: Decimal,
+    pub materialize_after_secs: u32,
+    pub keep_awake: bool,
+    pub disconnect_alarm: bool,
+}
+
+impl Default for ProSettings {
+    fn default() -> Self {
+        Self {
+            stop_mode: super::StopMode::Exchange,
+            trigger_source: super::TriggerSource::Mark,
+            stealth_slippage_pct: dec!(1),
+            emergency_factor: dec!(2),
+            emergency_liq_gap_pct: dec!(1),
+            emergency_max_r: dec!(2.5),
+            materialize_after_secs: 30,
+            keep_awake: true,
+            disconnect_alarm: true,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -88,6 +123,7 @@ impl Default for Settings {
             auto_update: true,
             dns_over_https: false,
             risk_notice_accepted: false,
+            pro: ProSettings::default(),
         }
     }
 }

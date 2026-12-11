@@ -92,6 +92,9 @@ pub struct OrderDraft {
     #[serde(default)]
     #[ts(optional)]
     pub setup: Option<String>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub stop_mode: Option<super::StopMode>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, TS)]
@@ -137,6 +140,15 @@ pub struct OrderPreview {
     pub tick: Decimal,
     #[ts(type = "string")]
     pub lot: Decimal,
+    pub stop_mode: super::StopMode,
+    #[ts(type = "string | null")]
+    pub emergency_px: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub emergency_loss_usd: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub emergency_r: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub liq_gap_pct: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, TS)]
