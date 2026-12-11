@@ -1135,3 +1135,35 @@ pub async fn pro_materialize(state: S<'_>, plan_id: Option<i64>) -> Result<Strin
         }
     }
 }
+
+#[tauri::command]
+pub async fn pro_templates(state: S<'_>) -> Result<Vec<crate::types::AutoTemplate>> {
+    Ok(crate::pro::store::templates(&state.db))
+}
+
+#[tauri::command]
+pub async fn pro_template_save(state: S<'_>, name: String, auto: crate::types::Automation) -> Result<Vec<crate::types::AutoTemplate>> {
+    if name.trim().is_empty() {
+        return Err(AppError::Invalid("Name fehlt".into()));
+    }
+    crate::pro::store::save_template(&state.db, &name, &auto)?;
+    Ok(crate::pro::store::templates(&state.db))
+}
+
+#[tauri::command]
+pub async fn pro_template_delete(state: S<'_>, id: i64) -> Result<Vec<crate::types::AutoTemplate>> {
+    crate::pro::store::delete_template(&state.db, id)?;
+    Ok(crate::pro::store::templates(&state.db))
+}
+
+#[tauri::command]
+pub async fn pro_set_auto(plan_id: i64, auto: Option<crate::types::Automation>) -> Result<()> {
+    let e = pro_engine()?;
+    e.update_plan(plan_id, |x| {
+        x.auto = auto;
+        crate::pro::push_log(x, "auto", if x.auto.is_some() { "Automationen geändert" } else { "Automationen aus" });
+    })
+    .ok_or_else(|| AppError::Invalid("Plan nicht gefunden".into()))?;
+    e.emit();
+    Ok(())
+}

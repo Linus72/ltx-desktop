@@ -1,4 +1,5 @@
 //! Pro-Erweiterung: Positionspläne mit Stealth-Stops, Notfall-Stops und Schutzwächter.
+pub mod auto;
 pub mod materialize;
 pub mod plan;
 pub mod protect;

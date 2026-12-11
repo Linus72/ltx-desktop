@@ -140,6 +140,9 @@ impl ProEngine {
             StopMode::Stealth => {
                 x.emergency = Some(px);
                 x.emergency_oid = oid;
+                if x.emergency_gap.is_none() {
+                    x.emergency_gap = Some((x.stop - px).abs());
+                }
                 push_log(x, "emergency", &format!("Notfall-Stop an der Börse @ {px}"));
             }
             StopMode::Exchange => {

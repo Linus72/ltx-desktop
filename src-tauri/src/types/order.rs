@@ -95,6 +95,12 @@ pub struct OrderDraft {
     #[serde(default)]
     #[ts(optional)]
     pub stop_mode: Option<super::StopMode>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub auto: Option<super::Automation>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub targets: Option<Vec<super::DraftTarget>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, TS)]

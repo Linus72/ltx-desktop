@@ -285,6 +285,8 @@ fn bench_order_path() {
         twap: None,
         setup: None,
         stop_mode: None,
+        auto: None,
+        targets: None,
     };
     let inputs = Inputs {
         market: &m,

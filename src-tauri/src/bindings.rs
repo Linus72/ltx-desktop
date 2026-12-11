@@ -38,5 +38,6 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     StakingState::export_all_to(dir)?;
     FundingPayment::export_all_to(dir)?;
     ProState::export_all_to(dir)?;
+    AutoTemplate::export_all_to(dir)?;
     Ok(())
 }

@@ -52,6 +52,114 @@ pub struct PlanEvent {
     pub text: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum TrailKind {
+    #[default]
+    Off,
+    Pct,
+    Atr,
+    Swing,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PartialExit {
+    #[ts(type = "string")]
+    pub at_r: Decimal,
+    #[ts(type = "string")]
+    pub pct: Decimal,
+    #[serde(default)]
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Automation {
+    pub breakeven: bool,
+    #[ts(type = "string")]
+    pub be_at_r: Decimal,
+    #[ts(type = "string")]
+    pub be_buffer_bps: Decimal,
+    pub be_done: bool,
+    pub partials: Vec<PartialExit>,
+    pub trail: TrailKind,
+    #[ts(type = "string")]
+    pub trail_pct: Decimal,
+    #[ts(type = "string")]
+    pub atr_mult: Decimal,
+    pub interval: String,
+    pub swing_lookback: u32,
+    #[ts(type = "number | null")]
+    pub trail_oid: Option<u64>,
+    #[ts(type = "string | null")]
+    pub trail_best: Option<Decimal>,
+    #[ts(type = "number | null")]
+    pub time_stop_min: Option<u32>,
+    #[ts(type = "string")]
+    pub time_stop_r: Decimal,
+    #[ts(type = "string")]
+    pub best_r: Decimal,
+    pub time_done: bool,
+}
+
+impl Default for Automation {
+    fn default() -> Self {
+        Self {
+            breakeven: true,
+            be_at_r: Decimal::ONE,
+            be_buffer_bps: Decimal::TEN,
+            be_done: false,
+            partials: vec![
+                PartialExit { at_r: Decimal::ONE, pct: Decimal::from(50), done: false },
+                PartialExit { at_r: Decimal::TWO, pct: Decimal::from(25), done: false },
+            ],
+            trail: TrailKind::Off,
+            trail_pct: Decimal::ONE,
+            atr_mult: Decimal::TWO,
+            interval: "15m".into(),
+            swing_lookback: 5,
+            trail_oid: None,
+            trail_best: None,
+            time_stop_min: None,
+            time_stop_r: Decimal::new(5, 1),
+            best_r: Decimal::ZERO,
+            time_done: false,
+        }
+    }
+}
+
+impl Automation {
+    pub fn fresh(&self) -> Self {
+        let mut a = self.clone();
+        a.be_done = false;
+        a.partials.iter_mut().for_each(|p| p.done = false);
+        a.trail_oid = None;
+        a.trail_best = None;
+        a.best_r = Decimal::ZERO;
+        a.time_done = false;
+        a
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoTemplate {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
+    pub auto: Automation,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct DraftTarget {
+    #[ts(type = "string")]
+    pub px: Decimal,
+    #[ts(type = "string")]
+    pub pct: Decimal,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PositionPlan {
@@ -83,8 +191,11 @@ pub struct PositionPlan {
     pub emergency: Option<Decimal>,
     #[ts(type = "number | null")]
     pub emergency_oid: Option<u64>,
+    #[ts(type = "string | null")]
+    pub emergency_gap: Option<Decimal>,
     #[ts(type = "number | null")]
     pub stop_oid: Option<u64>,
+    pub auto: Option<Automation>,
     pub state: PlanState,
     #[ts(type = "number")]
     pub created_at: i64,
@@ -114,7 +225,9 @@ impl Default for PositionPlan {
             targets: vec![],
             emergency: None,
             emergency_oid: None,
+            emergency_gap: None,
             stop_oid: None,
+            auto: None,
             state: PlanState::Pending,
             created_at: 0,
             updated_at: 0,

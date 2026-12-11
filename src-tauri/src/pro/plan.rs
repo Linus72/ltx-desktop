@@ -86,3 +86,24 @@ pub fn r_multiple(p: &PositionPlan, px: Decimal) -> Option<Decimal> {
     let gain = if p.is_long { px - e } else { e - px };
     Some(gain / r)
 }
+
+/// Notfall-Stop in groben Stufen: erst ab Einstand, dann nur bei mindestens 1 R Verbesserung.
+pub fn emergency_step(is_long: bool, entry: Decimal, local: Decimal, current: Decimal, gap: Decimal, r: Decimal) -> Option<Decimal> {
+    let at_be = if is_long { local >= entry } else { local <= entry };
+    if !at_be || r <= Decimal::ZERO {
+        return None;
+    }
+    let cand = if is_long { local - gap } else { local + gap };
+    let better = if is_long { cand - current } else { current - cand };
+    (better >= r && cand > Decimal::ZERO).then_some(cand)
+}
+
+/// Einstand mit Puffer in bps für Gebühren.
+pub fn breakeven_px(is_long: bool, entry: Decimal, buffer_bps: Decimal) -> Decimal {
+    let f = buffer_bps / Decimal::from(10_000);
+    if is_long {
+        entry * (Decimal::ONE + f)
+    } else {
+        entry * (Decimal::ONE - f)
+    }
+}

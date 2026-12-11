@@ -195,6 +195,10 @@ pub fn run() {
             commands::apply_app_icon,
             commands::pro_state,
             commands::pro_materialize,
+            commands::pro_templates,
+            commands::pro_template_save,
+            commands::pro_template_delete,
+            commands::pro_set_auto,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

@@ -1,7 +1,7 @@
 use crate::db::Db;
 use crate::error::Result;
 use crate::network::Network;
-use crate::types::{PlanState, PositionPlan};
+use crate::types::{AutoTemplate, Automation, PlanState, PositionPlan};
 use rusqlite::params;
 
 fn state_str(s: PlanState) -> &'static str {
@@ -53,4 +53,35 @@ pub fn load_recent(db: &Db, net: Network, account: &str, limit: u32) -> Vec<Posi
         Ok(rows.filter_map(|r| r.ok()).filter_map(|d| serde_json::from_str::<PositionPlan>(&d).ok()).collect::<Vec<_>>())
     })
     .unwrap_or_default()
+}
+
+pub fn templates(db: &Db) -> Vec<AutoTemplate> {
+    db.with(|c| {
+        let mut st = c.prepare("SELECT id, name, data FROM pro_templates ORDER BY name")?;
+        let rows = st
+            .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))?
+            .filter_map(|r| r.ok())
+            .filter_map(|(id, name, data)| Some(AutoTemplate { id, name, auto: serde_json::from_str::<Automation>(&data).ok()?.fresh() }))
+            .collect();
+        Ok(rows)
+    })
+    .unwrap_or_default()
+}
+
+pub fn save_template(db: &Db, name: &str, auto: &Automation) -> Result<()> {
+    let data = serde_json::to_string(&auto.fresh())?;
+    db.with(|c| {
+        c.execute(
+            "INSERT INTO pro_templates (name, data) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET data = excluded.data",
+            params![name.trim(), data],
+        )?;
+        Ok(())
+    })
+}
+
+pub fn delete_template(db: &Db, id: i64) -> Result<()> {
+    db.with(|c| {
+        c.execute("DELETE FROM pro_templates WHERE id = ?1", params![id])?;
+        Ok(())
+    })
 }
