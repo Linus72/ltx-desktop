@@ -94,6 +94,8 @@ Ab hier sind Tests, Starten der App und Durchklicken erlaubt.
 - [ ] Gefundene Fehler beheben
 - [ ] Tag `v0.3.0`
 
+Stand Phase 26 (11.12.2026): Unit-Tests, Clippy, ESLint und lesende Live-Prüfungen sind fertig (siehe `docs/QA.md`). Offen sind nur Schritte, die den Besitzer brauchen: Testnet-Konto mit Guthaben, Touch ID, Telegram-Bot, WLAN aus, Ruhezustand. In der App ist nur ein Mainnet-Konto eingerichtet und Mainnet aktiv; LTX wurde deshalb nicht gestartet. Tag `v0.3.0` und Push erst nach der Abnahme.
+
 ## Notizen
 
 Stand 11.12.2026, Beginn Phase 18.
@@ -105,8 +107,10 @@ Stand 11.12.2026, Beginn Phase 18.
 - Phase 21: Ob Börsen-Stops mit `positionTpsl` mitwachsen, wenn die Position größer wird, sagt die Doku nicht. TWAP, Iceberg und Pair setzen den Stop deshalb nach jedem Fill mit der neuen Positionsgröße neu und stornieren den alten. Auf Testnet prüfen (Phase 26).
 - Phase 21: Bestes Gebot/Angebot für Slices kommt aus dem Live-Buch, sonst per `l2Book` (Gewicht 2). Hebel für den Carry-Stop-Vorschlag kommt aus `activeAssetData` (Gewicht 20, 60 s zwischengespeichert).
 - Phase 21: Hoch/Tief der Verhältnis-Kerzen ist eine Näherung (Hoch A / Hoch B, Tief A / Tief B), Eröffnung und Schluss sind exakt.
+- Phase 21: Carry ordnet einem Perp des Haupt-DEX das Spot-Paar gegen USDC mit gleichem Token-Namen zu und verlangt, dass dessen Mid höchstens 5 % vom Perp-Mark abweicht. `isCanonical` taugt nicht als Filter (nur PURR/USDC trägt es), und gleiche Namen gehören oft zu fremden Token (live: TRUMP, BERA, PUMP, MON auf Mainnet mit 60 bis 99 % Abweichung). Live am 11.12.2026: Mainnet PURR, HYPE, STABLE, AZTEC; Testnet nur PURR. Unit-Token wie UBTC oder UETH haben einen anderen Namen als der Perp und werden nicht zugeordnet, eine feste Namensliste baut LTX bewusst nicht ein.
+- Phase 21: Vorhergesagtes Funding (`predictedFundings`, Eintrag `HlPerp`) wird durch `fundingIntervalHours` geteilt und so als Stundenrate geführt; live ist das Intervall überall 1.
 - Phase 22: `hip3_sessions.json` liegt im App-Datenordner und wird beim ersten Start leer angelegt. LTX liefert keine Sitzungen, Zuordnungen oder Feiertage mit. Zeitzonen über `jiff` mit der Zeitzonen-Datenbank von macOS. Eine Lücke über 36 Stunden zwischen Schluss und nächster Öffnung gilt als Wochenend-Lücke.
-- Phase 22: Die Fälligkeit eines Outcomes liest LTX aus den Beschreibungsfeldern `expiry`, `time` oder `scheduledStart` (Format `JJJJMMTT-HHMM`, UTC) von Outcome oder Frage. Das Format ist nicht formal dokumentiert; auf Testnet prüfen (Phase 26). Fehlt es, zeigt die Liste „ohne Angabe“.
+- Phase 22: Die Fälligkeit eines Outcomes liest LTX aus dem ersten Datumsfeld der Beschreibung von Outcome oder Frage: `expiry`, `time`, `scheduledStart`, `scheduledDecision`, `dateTime`, `resolutionDeadline`, `decisionDeadline`, `deadline`, `listingDeadline` (Format `JJJJMMTT-HHMM`, UTC). Das Format ist nicht formal dokumentiert. Live geprüft am 11.12.2026: alle Felder in diesem Format, Fälligkeit bei 320 von 320 Mainnet- und 620 von 736 Testnet-Outcomes; der Rest hat nur Freitext und zeigt „ohne Angabe“.
 - Phase 22: Für Outcomes liefert das Universum nur den Kontext der ersten Seite. Die Wahrscheinlichkeit der Gegenseite ist als 1 − Preis abgeleitet und mit ≈ markiert.
 - Phase 22: Die Nachrichtensperre prüft nur Orders mit bekanntem Markt; Reduce-only bleibt immer erlaubt. Zeiten im CSV gelten als UTC, im ICS zählt `Z` oder `TZID`, sonst UTC.
 - Phase 23: Ausführungsdaten entstehen ab jetzt beim Signieren (Order, Exit, Schließen, Umkehren, TP/SL). Ältere Fills und Orders aus anderen Oberflächen erscheinen im Bericht als „Extern“ ohne Slippage. Für Stops und Ziele ist die Referenz der Auslösepreis statt des Mids. Gebühren in einem Basis-Token (Spot-Kauf) rechnet LTX mit dem Fill-Preis in USD um.

@@ -64,8 +64,8 @@ Offen:
 
 | Bereich | Ergebnis |
 |---|---|
-| Unit-Tests | 82 Tests grün, davon 37 neu für die Pro-Erweiterung: Stealth-Auslösung bei Kurslücken in beide Richtungen, Verbindungszustände (weg, noch weg, zurück), REST-Preisquelle mit Rückfall Mark/Mid, Materialisieren erst nach dem eingestellten Ausfall, Notfall-Stop (Faktor, Liquidationsabstand, grobe Stufen ab Einstand), Automationen nur enger inklusive Trailing, Einstand mit Gebührenpuffer, TWAP-Slices und Iceberg-Clips mit Lot-Rundung und Restmengen, Pair-Ausgleich mit Toleranz, Screener-Fenster 5 min / 1 h, OI-Änderung und Datenlücken, Slippage (positiv = schlechter), Korrelation und Beta, Telegram (Befehlswort, nur freigegebener Chat, alte Nachrichten, `/flat ok` binnen 60 s, Teilen langer Nachrichten), Plugin-Rechte (Manifest, unbekannte Rechte, Pfade, Ordner = ID, Standard aus, neue Rechte schalten ab, Auslieferung nur aus dem Plugin-Ordner, Installation nur bestätigt, keine Links, Änderung nach der Prüfung). |
-| Live-Tests, nur lesend | `live_universe_complete`, `live_arbitrum_rpc_read_only` und `bench_order_path` grün. |
+| Unit-Tests | 86 Tests grün, davon 41 neu für die Pro-Erweiterung: Stealth-Auslösung bei Kurslücken in beide Richtungen, Verbindungszustände (weg, noch weg, zurück), REST-Preisquelle mit Rückfall Mark/Mid, Materialisieren erst nach dem eingestellten Ausfall, Notfall-Stop (Faktor, Liquidationsabstand, grobe Stufen ab Einstand), Automationen nur enger inklusive Trailing, Einstand mit Gebührenpuffer, TWAP-Slices und Iceberg-Clips mit Lot-Rundung und Restmengen, Pair-Ausgleich mit Toleranz, Screener-Fenster 5 min / 1 h, OI-Änderung und Datenlücken, Slippage (positiv = schlechter), Korrelation und Beta, Telegram (Befehlswort, nur freigegebener Chat, alte Nachrichten, `/flat ok` binnen 60 s, Teilen langer Nachrichten), Plugin-Rechte (Manifest, unbekannte Rechte, Pfade, Ordner = ID, Standard aus, neue Rechte schalten ab, Auslieferung nur aus dem Plugin-Ordner, Installation nur bestätigt, keine Links, Änderung nach der Prüfung). |
+| Live-Tests, nur lesend | `live_universe_complete`, `live_arbitrum_rpc_read_only` und `bench_order_path` grün. Neu: `live_outcome_expiry_format` (Fälligkeit bei 320/320 Mainnet- und 620/736 Testnet-Outcomes, der Rest nur Freitext) und `live_carry_pairs` (Mainnet PURR, HYPE, STABLE, AZTEC; Testnet PURR). `predictedFundings` gegen `metaAndAssetCtxs` abgeglichen: Format wie erwartet, HlPerp-Intervall überall 1 h. |
 | Statische Prüfung | `cargo clippy --all-targets`, `cargo check`, ESLint, `tsc --noEmit`: keine Hinweise. |
 
 ### Gefunden und behoben
@@ -73,6 +73,9 @@ Offen:
 1. Clippy: unnötiges `Ok(…?)` im Kalender, zwei komplexe Typen als Alias, Sortierung mit `sort_by_key`, verschachteltes `if` in der Vorschau.
 2. ESLint: Carry- und Pair-Ticket lasen Werte außerhalb der Effekt-Abhängigkeiten. Die Angebote lesen jetzt Markt und Größe aus dem entprellten Schlüssel, die Vorbelegung von Markt und Stop nutzt Funktions-Updates.
 3. Plugin-Frame: Effekt hing an einem nicht gelisteten Wert, jetzt über eine Referenz.
+4. Outcome-Fälligkeit fehlte bei Fragen mit `resolutionDeadline`, `decisionDeadline` und ähnlichen Feldern (zum Beispiel alle Saison-Märkte). LTX liest jetzt alle Datumsfelder im Format `JJJJMMTT-HHMM`.
+5. Carry fand wegen des Filters auf `isCanonical` nur PURR. Ohne den Filter hätte die reine Namensgleichheit fremde Token gepaart (TRUMP-Spot zu TRUMP-Perp mit 99,9 % Preisabstand). Jetzt gilt ein Spot-Paar nur bei höchstens 5 % Abstand zum Perp-Mark, geprüft in Liste, Angebot und Order-Pfad.
+6. Vorhergesagtes Funding nahm eine feste Stunde an; jetzt aus `fundingIntervalHours` der API.
 
 ### Offen: braucht den Besitzer
 
@@ -91,9 +94,9 @@ Die App hat nur das Mainnet-Ledger-Konto, aktiv ist Mainnet. LTX wurde deshalb n
 | 5 | Bracket | Ticket mit drei Zielen | Gegenstücke passen sich nach Teil-Fills an | offen |
 | 6 | Screener | Filter mit Alarm anlegen | Treffer erscheinen, Alarm in der App und per Telegram | offen |
 | 7 | TWAP / Iceberg | Kleiner TWAP (3 Slices), Iceberg mit sichtbarer Größe | Slices mit Streuung, Stop wächst mit; prüfen, ob `positionTpsl` mitwächst | offen |
-| 8 | Pair / Carry | Pair mit Notional-Verhältnis, Carry-Angebot | Beide Legs, Ausgleich bei Teil-Fill, Paar-PnL | offen |
+| 8 | Pair / Carry | Pair mit Notional-Verhältnis, Carry auf Testnet nur mit PURR möglich | Beide Legs, Ausgleich bei Teil-Fill, Paar-PnL | offen |
 | 9 | HIP-3-Zeiten, Kalender | Sitzung in `hip3_sessions.json` eintragen, Termin importieren, Nachrichtensperre auf blocken | Kennzeichen und Sperre greifen, Reduce-only bleibt erlaubt | offen |
-| 10 | Outcomes | Seite Outcomes öffnen | Liste mit Fälligkeit; prüfen, ob das Fälligkeitsformat stimmt | offen |
+| 10 | Outcomes | Seite Outcomes öffnen | Liste mit Fälligkeit (Format live geprüft), Positionen im Portfolio | offen |
 | 11 | Auswertung | Monatsbericht, Portfolio-Risiko, Steuer-Export | Slippage je Fill, Korrelationen, CSV in `~/Downloads/LTX` | offen |
 | 12 | Telegram | Bot bei @BotFather anlegen, Token übernehmen, Chat freigeben, Test senden, `/status`, `/positionen`, `/orders`, `/flat` + `/flat ok`, `/cancel`, `/sperren` | Antworten nur im freigegebenen Chat, `/flat` schließt reduce-only, Sperre bis Tagesende | offen |
 | 13 | Touch ID | Risiko-Regel ändern, Telegram-Token setzen, Konto mit Agent löschen, Mainnet-Order über der Grenze (nur Vorschau bis zum Dialog, nicht senden) | Systemdialog erscheint, Abbruch verhindert die Aktion | offen |
