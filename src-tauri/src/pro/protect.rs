@@ -131,6 +131,66 @@ pub async fn after_place(
 }
 
 impl ProEngine {
+    pub async fn adopt(self: &Arc<Self>, env: &Env<'_>, market_id: &str, is_long: bool, stop: Decimal, mode: StopMode, origin: &str) -> Option<(i64, bool)> {
+        let m = env.uni.market(market_id)?;
+        if m.kind != MarketKind::Perp {
+            return None;
+        }
+        if let Some(pl) = self.plan_for(&m.coin).filter(|p| p.is_long == is_long) {
+            return Some((pl.id, false));
+        }
+        let pos = env.acc.snapshot.read().positions.iter().find(|p| p.market_id == m.id && p.is_long == is_long).cloned()?;
+        let (net, account) = self.scope()?;
+        let plan = PositionPlan {
+            net,
+            account,
+            market_id: m.id.clone(),
+            coin: m.coin.clone(),
+            is_long,
+            mode,
+            source: env.settings.pro.trigger_source,
+            slippage_pct: env.settings.pro.stealth_slippage_pct,
+            entry: pos.entry_px,
+            size: pos.size,
+            initial_size: pos.size,
+            initial_stop: stop,
+            stop,
+            state: PlanState::Active,
+            ..Default::default()
+        };
+        match self.add_plan(plan) {
+            Ok(pl) => {
+                let kind = if mode == StopMode::Stealth { "Stealth-Stop" } else { "Stop an der Börse" };
+                self.journal_note(&pl.coin, &format!("Plan ({origin}): {kind} @ {stop}"));
+                self.secure(env, pl.id).await;
+                Some((pl.id, true))
+            }
+            Err(err) => {
+                tracing::warn!(%err, "Positionsplan nicht gespeichert");
+                self.alarm("Plan nicht gespeichert", &format!("{}: Positionsplan konnte nicht gespeichert werden", m.coin));
+                None
+            }
+        }
+    }
+
+    pub async fn reprotect(self: &Arc<Self>, env: &Env<'_>, id: i64) -> Result<()> {
+        let Some(pl) = self.plans.read().iter().find(|p| p.id == id).cloned() else { return Ok(()) };
+        let old = match pl.mode {
+            StopMode::Stealth => pl.emergency_oid,
+            StopMode::Exchange => pl.stop_oid,
+        };
+        if !self.busy_begin(id) {
+            return Ok(());
+        }
+        let r = self.place_protection(env, id).await;
+        self.busy_end(id);
+        r?;
+        if let Some(o) = old {
+            self.orphans.lock().push(o);
+        }
+        Ok(())
+    }
+
     pub(crate) fn busy_begin(&self, id: i64) -> bool {
         self.busy.lock().insert(id)
     }

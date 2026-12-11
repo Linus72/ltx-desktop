@@ -285,8 +285,15 @@ pub async fn send_tp_levels(env: &Env<'_>, m: &Market, is_long: bool, total: Dec
     parse_statuses_send(env, action).await
 }
 
-pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option<PendingTps>)> {
-    let t0 = std::time::Instant::now();
+struct Checked {
+    m: Market,
+    p: OrderPreview,
+    intent: rules::Intent,
+    emergency: Option<risk::Emergency>,
+    tilt: Vec<String>,
+}
+
+fn checked(env: &Env<'_>, d: &OrderDraft, slice: Option<Option<Decimal>>) -> Result<Checked> {
     let m = env.uni.market(&d.market_id).ok_or_else(|| AppError::UnknownMarket(d.market_id.clone()))?;
     let snap = env.snapshot();
     let i = inputs(env, &m, d.side, &snap);
@@ -294,41 +301,79 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
     if let Some(e) = p.errors.first() {
         return Err(AppError::Invalid(e.clone()));
     }
-    let emergency = preview::emergency_for(d, &p, &i);
+    let emergency = if slice.is_some() { None } else { preview::emergency_for(d, &p, &i) };
+    let pos = i.position;
+    let (entry, size) = entry_and_size(d, &p, i.mark);
+    let reduce_only = d.reduce_only || pos.map(|ps| ps.is_long != d.side.is_buy() && size <= ps.size).unwrap_or(false);
     let ctx = risk::Context {
         limits: &env.settings.risk,
         market: &m,
         mark: i.mark,
         position: i.position,
         leverage: i.leverage,
-        closing: false,
+        closing: slice.is_some() && d.reduce_only,
         emergency: emergency.clone(),
     };
     risk::check(&ctx, &risk::to_checks(d, &p))?;
-    let (entry, size) = entry_and_size(d, &p, i.mark);
-    let pos = i.position;
     let intent = rules::Intent {
-        reduce_only: d.reduce_only || pos.map(|ps| ps.is_long != d.side.is_buy() && size <= ps.size).unwrap_or(false),
+        reduce_only,
         perp: m.kind == MarketKind::Perp,
         is_buy: d.side.is_buy(),
         entry,
-        stop: p.sl.or(d.sl),
+        stop: match slice {
+            Some(stop) => stop,
+            None => p.sl.or(d.sl),
+        },
         size,
         leverage: i.leverage,
         margin: p.margin,
         free_margin: if i.is_cross { i.cross_free } else { None },
         adds_to_position: pos.map(|ps| ps.is_long == d.side.is_buy()).unwrap_or(false),
         twap: d.kind == OrderKind::Twap,
-        stealth: p.stop_mode == crate::types::StopMode::Stealth,
+        stealth: slice.is_none() && p.stop_mode == crate::types::StopMode::Stealth,
         emergency: emergency.as_ref().map(|e| e.px),
     };
-    let guard = env.guard();
-    let tilt = match &guard {
-        Some((g, net, user)) => g.check_order(*net, user, &snap, &intent)?,
+    let tilt = match env.guard() {
+        Some((g, net, user)) => g.check_order(net, &user, &snap, &intent)?,
         None => vec![],
     };
+    Ok(Checked { m, p, intent, emergency, tilt })
+}
+
+pub fn preview_only(env: &Env<'_>, d: &OrderDraft) -> Result<OrderPreview> {
+    let m = env.uni.market(&d.market_id).ok_or_else(|| AppError::UnknownMarket(d.market_id.clone()))?;
+    let snap = env.snapshot();
+    let i = inputs(env, &m, d.side, &snap);
+    Ok(preview::build(d, &i))
+}
+
+pub fn precheck(env: &Env<'_>, d: &OrderDraft) -> Result<OrderPreview> {
+    checked(env, d, None).map(|c| c.p)
+}
+
+pub fn remember_intent(env: &Env<'_>, coin: &str, stop: Option<Decimal>, target: Option<Decimal>, risk_usd: Option<Decimal>, setup: Option<String>) {
+    if let Some((g, net, user)) = env.guard() {
+        g.after_order();
+        if let Some(j) = crate::journal::get() {
+            j.set_intent(net, &user, coin, TradeIntent { stop, target, risk_usd, setup, tilt: vec![], time: crate::market::universe::now_ms() });
+        }
+    }
+}
+
+pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option<PendingTps>)> {
+    submit(env, d, None).await
+}
+
+pub async fn place_slice(env: &Env<'_>, d: &OrderDraft, stop: Option<Decimal>) -> Result<OrderResult> {
+    submit(env, d, Some(stop)).await.map(|(r, _)| r)
+}
+
+async fn submit(env: &Env<'_>, d: &OrderDraft, slice: Option<Option<Decimal>>) -> Result<(OrderResult, Option<PendingTps>)> {
+    let t0 = std::time::Instant::now();
+    let Checked { m, p, intent, emergency, tilt } = checked(env, d, slice)?;
+    let guard = env.guard();
     let remember = |ok: bool| {
-        if !ok || intent.reduce_only {
+        if !ok || intent.reduce_only || slice.is_some() {
             return;
         }
         if let Some((g, net, user)) = &guard {
@@ -365,7 +410,7 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
         remember(r.ok);
         return Ok((r, None));
     }
-    let multi = if m.kind == MarketKind::Perp && !d.reduce_only && matches!(d.kind, OrderKind::Market | OrderKind::Limit) {
+    let multi = if slice.is_none() && m.kind == MarketKind::Perp && !d.reduce_only && matches!(d.kind, OrderKind::Market | OrderKind::Limit) {
         preview::multi_tps(d.tps.as_deref())
     } else {
         None
@@ -376,7 +421,9 @@ pub async fn place(env: &Env<'_>, d: &OrderDraft) -> Result<(OrderResult, Option
     let mut r = OrderResult { core_us: (sent.sent_at - t0).as_micros() as u64, ..parse_statuses(&sent) };
     remember(r.ok);
     tracing::info!(market = %m.id, ok = r.ok, "Order gesendet");
-    crate::pro::protect::after_place(env, &m, d, &p, &intent, emergency.as_ref(), &r).await;
+    if slice.is_none() {
+        crate::pro::protect::after_place(env, &m, d, &p, &intent, emergency.as_ref(), &r).await;
+    }
     let mut pending = None;
     if let (true, Some(levels)) = (r.ok, multi) {
         let is_long = d.side.is_buy();
