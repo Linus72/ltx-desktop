@@ -19,6 +19,7 @@ export function buildDraft(f: OrderForm, marketId: string, side: Side): OrderDra
     tp: f.tpsl ? tpPayload(f.tps).tp : null,
     tps: f.tpsl ? (tpPayload(f.tps).tps ?? undefined) : undefined,
     sl: f.tpsl ? opt(f.sl) : null,
+    stopMode: f.tpsl && f.stopMode ? f.stopMode : undefined,
     scale:
       f.kind === "scale" && opt(f.scaleStart) && opt(f.scaleEnd)
         ? { startPx: f.scaleStart, endPx: f.scaleEnd, count: Number(f.scaleCount) || 2, skew: opt(f.scaleSkew) ?? "1" }

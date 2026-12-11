@@ -1,5 +1,5 @@
 import { LineStyle, type IChartApi, type IPriceLine, type ISeriesApi } from "lightweight-charts";
-import type { AccountSnapshot, OpenOrder } from "../../bindings";
+import type { AccountSnapshot, OpenOrder, PositionPlan } from "../../bindings";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
 import { T } from "../../lib/theme";
@@ -41,11 +41,18 @@ export class TradeLines {
     this.orders = [];
   }
 
-  update(snap: AccountSnapshot, marketId: string, canDrag: boolean) {
+  update(snap: AccountSnapshot, marketId: string, canDrag: boolean, plan?: PositionPlan) {
     if (this.drag) return;
     const pos = snap.positions.find((p) => p.marketId === marketId);
     const orders = snap.openOrders.filter((o) => o.marketId === marketId);
-    const sig = JSON.stringify([pos?.entryPx, pos?.liqPx, pos?.szi, orders.map((o) => [o.oid, o.limitPx, o.triggerPx, o.sz])]);
+    const local = plan && plan.mode === "stealth" && plan.state !== "closed" ? plan : undefined;
+    const sig = JSON.stringify([
+      pos?.entryPx,
+      pos?.liqPx,
+      pos?.szi,
+      orders.map((o) => [o.oid, o.limitPx, o.triggerPx, o.sz]),
+      local ? [local.stop, local.takeProfit, local.emergencyOid] : null,
+    ]);
     if (sig === this.sig) return;
     this.sig = sig;
     this.clear();
@@ -74,14 +81,40 @@ export class TradeLines {
         }),
       );
     }
+    if (local) {
+      this.lines.push(
+        this.series.createPriceLine({
+          price: Number(local.stop),
+          color: T.short,
+          lineWidth: 2,
+          lineStyle: LineStyle.Dashed,
+          axisLabelVisible: true,
+          title: "SL lokal",
+        }),
+      );
+      if (local.takeProfit) {
+        this.lines.push(
+          this.series.createPriceLine({
+            price: Number(local.takeProfit),
+            color: T.long,
+            lineWidth: 2,
+            lineStyle: LineStyle.Dashed,
+            axisLabelVisible: true,
+            title: "TP lokal",
+          }),
+        );
+      }
+    }
     for (const o of orders) {
       const price = Number(o.isTrigger && o.triggerPx ? o.triggerPx : o.limitPx);
-      const label = o.isTrigger ? (o.orderType.toLowerCase().includes("take") ? "TP" : "SL") : o.isBuy ? t("Kauf") : t("Verkauf");
+      const emergency = local?.emergencyOid != null && o.oid === local.emergencyOid;
+      const kind = o.isTrigger ? (o.orderType.toLowerCase().includes("take") ? "TP" : "SL") : o.isBuy ? t("Kauf") : t("Verkauf");
+      const label = emergency ? t("Notfall") : o.isTrigger ? `${kind} ${t("Börse")}` : kind;
       const line = this.series.createPriceLine({
         price,
-        color: o.isBuy ? T.long : T.short,
+        color: emergency ? T.warning : o.isBuy ? T.long : T.short,
         lineWidth: 1,
-        lineStyle: LineStyle.Dotted,
+        lineStyle: emergency ? LineStyle.SparseDotted : LineStyle.Dotted,
         axisLabelVisible: true,
         title: `${label} ${o.sz}`,
       });

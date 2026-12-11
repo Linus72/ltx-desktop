@@ -9,6 +9,7 @@ import {
   Palette,
   Scale,
   Search,
+  Shield,
   ShieldCheck,
   SlidersHorizontal,
   Wallet,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { WalletsSection } from "../components/settings/WalletsSection";
 import { RiskRulesSection } from "../components/settings/RiskRulesSection";
+import { ProSection } from "../components/settings/ProSection";
 import { useNav } from "../stores/nav";
 import { HotkeysSection } from "../components/settings/HotkeysSection";
 import {
@@ -77,6 +79,15 @@ const SECTIONS: Sec[] = [
     description: "Feste Regeln der Risiko-Engine. Verschärfungen gelten sofort, Lockerungen erst ab dem nächsten Handelstag.",
     keywords: "risiko regeln stop tageslimit trades verlustserie hebel handelszeiten tilt checkliste sperre risk rules daily limit loss streak leverage trading hours checklist lock",
     render: () => <RiskRulesSection />,
+  },
+  {
+    id: "stealth",
+    group: "Handel",
+    label: "Stealth-Stops",
+    icon: Shield,
+    description: "Lokale Stops mit Notfall-Stop an der Börse, Materialisieren und Wachhalten.",
+    keywords: "stealth stop lokal notfall materialisieren schlaf ruhezustand wach preisquelle mark mid last",
+    render: () => <ProSection />,
   },
   {
     id: "hotkeys",

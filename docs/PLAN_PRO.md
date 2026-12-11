@@ -15,7 +15,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Stealth-Wächter: Mark/Mid/Last, reduce-only IOC mit Slippage-Grenze, lokales Ziel, REST-Preise bei WS-Ausfall, Preisprüfung nach Wiederverbindung
 - [x] Materialisieren: beim Beenden, vor dem Ruhezustand, nach WS-Ausfall über N s, per Knopf
 - [x] Wachhalten per IOKit Power Assertion
-- [ ] Oberfläche: Stop-Modus im Order-Panel und in den Einstellungen, Chart-Linien lokal/Börse/Notfall, Statusleiste geschützt/ungeschützt, Alarm bei Verbindungsabbruch
+- [x] Oberfläche: Stop-Modus im Order-Panel und in den Einstellungen, Chart-Linien lokal/Börse/Notfall, Statusleiste geschützt/ungeschützt, Alarm bei Verbindungsabbruch
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 19: Trade-Automationen

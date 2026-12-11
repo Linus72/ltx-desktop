@@ -39,6 +39,7 @@ import type {
   JournalTrade,
   JournalStats,
   TradeSnapshot,
+  ProState,
 } from "../bindings";
 
 export const ipc = {
@@ -151,6 +152,8 @@ export const ipc = {
   ledgerDeposit: (index: number | null, amount: string) => invoke<string>("ledger_deposit", { index, amount }),
   phantomCancel: () => invoke<void>("phantom_cancel"),
   applyAppIcon: (accent: string | null) => invoke<void>("apply_app_icon", { accent }),
+  proState: () => invoke<ProState>("pro_state"),
+  proMaterialize: (planId: number | null) => invoke<string>("pro_materialize", { planId }),
 };
 
 export function errorText(e: unknown): string {

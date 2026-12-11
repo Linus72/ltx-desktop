@@ -49,6 +49,7 @@ import { useConnection } from "../../stores/connection";
 import { useAccount } from "../../stores/account";
 import { useChartView } from "../../stores/chart";
 import { useNotices } from "../../stores/notices";
+import { planFor, usePro } from "../../stores/pro";
 import { IndicatorLayer, PRESETS } from "../chart/indicators";
 import { TradeLines } from "../chart/tradeLines";
 import { Drawings, type Tool } from "../chart/Drawings";
@@ -423,10 +424,16 @@ export function ChartPanel({ marketId }: { marketId: string }) {
   useEffect(() => {
     const apply = () => {
       const snap = useAccount.getState().snap;
-      h.current?.lines.update(snap, marketId, Boolean(snap.active?.canTrade));
+      const coin = useMarkets.getState().byId[marketId]?.coin;
+      h.current?.lines.update(snap, marketId, Boolean(snap.active?.canTrade), coin ? planFor(coin) : undefined);
     };
     apply();
-    return useAccount.subscribe(apply);
+    const a = useAccount.subscribe(apply);
+    const b = usePro.subscribe(apply);
+    return () => {
+      a();
+      b();
+    };
   }, [marketId, ready]);
 
   const onClick = (e: React.MouseEvent) => {

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Download, RotateCw, Zap } from "lucide-react";
+import { Coffee, Download, RotateCw, ShieldAlert, ShieldCheck, Zap } from "lucide-react";
 import { useConnection } from "../stores/connection";
 import { fmtCore, useLatency } from "../stores/latency";
 import { locale, t } from "../lib/i18n";
 import { ipc } from "../lib/ipc";
 import { useUpdate } from "../stores/update";
+import { usePro } from "../stores/pro";
+import { act } from "../lib/actions";
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -42,6 +44,45 @@ function UpdateChip() {
       <RotateCw size={10} strokeWidth={2.25} />
       {t("Update {version} · Neu starten", { version: st.version })}
     </button>
+
+function Protection() {
+  const s = usePro((x) => x.s);
+  if (!s || s.protection.length === 0) return null;
+  const stealth = s.plans.filter((p) => p.mode === "stealth" && p.state === "active").length;
+  const open = s.protection.filter((r) => !r.protected);
+  return (
+    <>
+      {open.length > 0 ? (
+        <span className="flex items-center gap-1 text-short" title={open.map((r) => `${r.coin}: ${r.reason}`).join("\n")}>
+          <ShieldAlert size={11} strokeWidth={2} />
+          Ungeschützt: {open.length}
+        </span>
+      ) : (
+        <span className="flex items-center gap-1 text-long" title={s.protection.map((r) => `${r.coin}: ${r.reason}`).join("\n")}>
+          <ShieldCheck size={11} strokeWidth={2} />
+          Geschützt {s.protection.length}/{s.protection.length}
+        </span>
+      )}
+      {stealth > 0 && (
+        <button
+          className="text-accent hover:underline"
+          title="Alle Stealth-Stops als echte Stops an die Börse legen"
+          onClick={() => void act("Stops an die Börse", () => ipc.proMaterialize(null))}
+        >
+          Stealth {stealth} · an die Börse
+        </button>
+      )}
+      {s.wsDownSince != null && stealth > 0 && <span className="text-warning">Stealth prüft per REST</span>}
+      {s.awake && (
+        <span
+          className="flex items-center gap-1 text-muted"
+          title="Der Mac bleibt wach, solange Positionen oder Pläne offen sind. Ein zugeklapptes MacBook schläft in der Regel trotzdem, dann schützt der Notfall-Stop an der Börse."
+        >
+          <Coffee size={11} strokeWidth={2} />
+          Wach
+        </span>
+      )}
+    </>
   );
 }
 
@@ -65,6 +106,7 @@ export function StatusBar() {
       <span className={network === "mainnet" ? "text-warning" : "text-info"}>
         {network === "mainnet" ? "Mainnet" : "Testnet"}
       </span>
+      <Protection />
       <span className="flex-1" />
       {last && (
         <span

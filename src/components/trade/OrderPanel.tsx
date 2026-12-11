@@ -43,6 +43,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
   const asset = useAccount((s) => (s.snap.asset?.coin === market?.coin ? s.snap.asset : null));
   const position = useAccount((s) => s.snap.positions.find((p) => p.marketId === marketId));
   const oneClick = useSettings((s) => s.s?.oneClick ?? false);
+  const defaultStopMode = useSettings((s) => s.s?.pro.stopMode ?? "exchange");
   const saveSettings = useSettings((s) => s.save);
   const [levOpen, setLevOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ draft: OrderDraft; preview: OrderPreview } | null>(null);
@@ -91,7 +92,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
     sizeRef.current?.focus();
   }, [pickedSize]);
 
-  const formKey = JSON.stringify([f.kind, f.tif, f.px, f.triggerPx, f.size, f.sizeUnit, f.sizePct, f.reduceOnly, f.tpsl, f.tps, f.sl, f.scaleStart, f.scaleEnd, f.scaleCount, f.scaleSkew, f.twapMinutes, f.twapRandomize]);
+  const formKey = JSON.stringify([f.kind, f.tif, f.px, f.triggerPx, f.size, f.sizeUnit, f.sizePct, f.reduceOnly, f.tpsl, f.tps, f.sl, f.stopMode, f.scaleStart, f.scaleEnd, f.scaleCount, f.scaleSkew, f.twapMinutes, f.twapRandomize]);
   useEffect(() => {
     if (!marketId) return;
     const t = setTimeout(async () => {
@@ -301,6 +302,16 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
               )}
             </>
           )}
+          {f.tpsl && !f.reduceOnly && f.kind !== "twap" && (
+            <Segmented
+              value={f.stopMode ?? defaultStopMode}
+              onChange={(v) => f.set({ stopMode: v })}
+              options={[
+                { id: "exchange", label: "Stop an der Börse" },
+                { id: "stealth", label: "Stealth-Stop" },
+              ]}
+            />
+          )}
         </div>
       )}
       {mkind === "perp" && <RiskSizeBlock marketId={marketId} />}
@@ -337,6 +348,16 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
         {f.kind === "market" && <Row label={t("Slippage (geschätzt)")} value={pv?.slippagePct ? `${pv.slippagePct}%` : "–"} />}
         {mkind === "perp" && <Row label={<Labeled k="margin" align="start">Margin</Labeled>} value={fmtNum(pv?.margin, 2)} />}
         {mkind === "perp" && <Row label={<Labeled k="liq" align="start">{t("Liq.-Preis (geschätzt)")}</Labeled>} value={liq} />}
+        {pv?.stopMode === "stealth" && pv.emergencyPx && (
+          <>
+            <Row label={t("Notfall-Stop (Börse)")} value={fmtNum(pv.emergencyPx)} />
+            <Row
+              label={t("Verlust am Notfall-Stop")}
+              value={`${fmtNum(pv.emergencyLossUsd, 2)} USD${pv.emergencyR ? ` · ${pv.emergencyR} R` : ""}`}
+            />
+            {pv.liqGapPct && <Row label={t("Abstand zur Liquidation")} value={`${pv.liqGapPct}%`} />}
+          </>
+        )}
         <Row label={<Labeled k="fee" align="start">{t("Gebühr (max.)")}</Labeled>} value={fmtNum(pv?.fee, 4)} />
         {pv?.legs.length ? <Row label="Orders" value={pv.legs.length} /> : null}
       </div>

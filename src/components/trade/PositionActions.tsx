@@ -6,6 +6,7 @@ import { act } from "../../lib/actions";
 import { t } from "../../lib/i18n";
 import { fmtNum } from "../../lib/format";
 import { useAccount } from "../../stores/account";
+import { usePro } from "../../stores/pro";
 import { useMarkets } from "../../stores/markets";
 import { useSettings } from "../../stores/settings";
 import { Button, ConfirmButton, Dialog, NumberInput, Row, Segmented } from "../ui";
@@ -20,11 +21,23 @@ export function usePositionActions() {
   const [dlg, setDlg] = useState<Dlg>(null);
   const canTrade = useAccount((s) => Boolean(s.snap.active?.canTrade));
   const oneClick = useSettings((s) => s.s?.oneClick ?? false);
+  const plans = usePro((x) => x.s?.plans);
   const render = (p: Position) => {
     if (!canTrade) return null;
+    const stealth = plans?.find((x) => x.coin === p.coin && x.mode === "stealth" && x.state === "active");
     const closeNow = () => void act(t("Position schließen"), () => ipc.closePosition(p.marketId, "100"));
     return (
       <div className="flex items-center justify-end gap-1">
+        {stealth && (
+          <Button
+            className={small}
+            variant="outline"
+            title={t("Stealth-Stop {stop} als echten Stop an die Börse legen", { stop: stealth.stop ?? "" })}
+            onClick={() => void act(t("Stop an die Börse"), () => ipc.proMaterialize(stealth.id))}
+          >
+            {t("An Börse")}
+          </Button>
+        )}
         <Button className={small} variant="outline" title={t("Take Profit und Stop Loss für diese Position setzen oder ändern")} onClick={() => setDlg({ kind: "tpsl", p })}>
           TP/SL
         </Button>

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { OrderKind, OrderPreview, Side, SizeUnit, Tif } from "../bindings";
+import type { OrderKind, OrderPreview, Side, SizeUnit, StopMode, Tif } from "../bindings";
 
 export interface TpRow {
   px: string;
@@ -20,6 +20,7 @@ export interface OrderForm {
   tpsl: boolean;
   tps: TpRow[];
   sl: string;
+  stopMode: StopMode | null;
   scaleStart: string;
   scaleEnd: string;
   scaleCount: string;
@@ -47,6 +48,7 @@ const INITIAL: OrderForm = {
   tpsl: false,
   tps: SINGLE_TP,
   sl: "",
+  stopMode: null,
   scaleStart: "",
   scaleEnd: "",
   scaleCount: "5",

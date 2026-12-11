@@ -7,7 +7,8 @@ import { useAccount, EMPTY_SNAPSHOT } from "../stores/account";
 import { onFills } from "./fills";
 import { useSettings } from "../stores/settings";
 import { installHotkeys } from "./hotkeys";
-import { installFillSound } from "./sound";
+import { alarmSound, installFillSound } from "./sound";
+import { usePro } from "../stores/pro";
 import { useAlerts } from "../stores/alerts";
 import { reloadRiskSoon, useRisk } from "../stores/risk";
 import { useUpdate } from "../stores/update";
@@ -59,6 +60,12 @@ export async function bootstrap() {
         break;
       case "update":
         useUpdate.getState().set(e.data);
+      case "pro":
+        usePro.getState().set(e.data);
+        break;
+      case "alarm":
+        alarmSound();
+        useNotices.getState().push(e.data);
         break;
     }
   });
@@ -71,5 +78,6 @@ export async function bootstrap() {
     useRisk.getState().load(),
     useRisk.getState().loadSetups(),
     useUpdate.getState().load(),
+    usePro.getState().load(),
   ]);
 }
