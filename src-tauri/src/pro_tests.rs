@@ -497,3 +497,36 @@ fn plugin_install_detects_changes_after_inspect() {
     std::fs::write(src.join("manifest.json"), manifest_with("permissions", r#"["candles","ticker","book"]"#)).unwrap();
     assert!(p.install(&ins.token, true).is_err());
 }
+
+// ------------------------------------------------------------- Live, nur lesend
+
+#[tokio::test]
+#[ignore]
+async fn live_outcome_expiry_format() {
+    use crate::hl::outcomes::{expiry, questions_by_outcome};
+    use crate::network::Network;
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    for net in [Network::Testnet, Network::Mainnet] {
+        let hl = crate::hl::Hyperliquid::new(net);
+        let meta = hl.info.info("outcomeMeta").await.expect("outcomeMeta");
+        let questions = questions_by_outcome(&meta);
+        let list = meta.get("outcomes").and_then(|o| o.as_array()).cloned().unwrap_or_default();
+        let mut with = 0usize;
+        let mut without = Vec::new();
+        for o in &list {
+            let id = o.get("outcome").and_then(|v| v.as_u64());
+            let q = id.and_then(|i| questions.get(&i));
+            match expiry(o, q) {
+                Some(t) => {
+                    with += 1;
+                    assert!((1_700_000_000_000..2_100_000_000_000).contains(&t), "Fälligkeit unplausibel: {t}");
+                }
+                None => without.push(o.get("description").and_then(|d| d.as_str()).unwrap_or("").chars().take(120).collect::<String>()),
+            }
+        }
+        println!("{}: Outcomes {} | mit Fälligkeit {with} | ohne {}", net.as_str(), list.len(), without.len());
+        for d in without.iter().take(5) {
+            println!("  ohne Fälligkeit: {d}");
+        }
+    }
+}
