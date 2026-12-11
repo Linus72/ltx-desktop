@@ -22,6 +22,7 @@ pub mod network;
 mod notify;
 pub mod power;
 pub mod algo;
+pub mod auth;
 pub mod calendar;
 pub mod outcome;
 pub mod remote;

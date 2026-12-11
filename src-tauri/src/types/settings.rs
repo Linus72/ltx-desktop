@@ -4,7 +4,7 @@ use rust_decimal_macros::dec;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RiskLimits {
     #[ts(type = "string")]
@@ -60,6 +60,21 @@ pub struct Settings {
     pub risk_notice_accepted: bool,
     pub pro: ProSettings,
     pub remote: RemoteSettings,
+    pub security: SecuritySettings,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SecuritySettings {
+    #[ts(type = "string")]
+    pub touch_id_above_usd: Decimal,
+    pub lock_minutes: u32,
+}
+
+impl Default for SecuritySettings {
+    fn default() -> Self {
+        Self { touch_id_above_usd: dec!(1000), lock_minutes: 15 }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -153,6 +168,7 @@ impl Default for Settings {
             risk_notice_accepted: false,
             pro: ProSettings::default(),
             remote: RemoteSettings::default(),
+            security: SecuritySettings::default(),
         }
     }
 }

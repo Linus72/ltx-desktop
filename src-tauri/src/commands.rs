@@ -171,6 +171,23 @@ pub async fn save_settings(state: S<'_>, settings: Settings) -> Result<Settings>
     if s.network == Network::Mainnet && !crate::network::mainnet_unlocked() {
         s.network = Network::Testnet;
     }
+    let prev = state.settings();
+    let mut why: Vec<&str> = Vec::new();
+    if s.risk != prev.risk {
+        why.push("Risiko-Limits ändern");
+    }
+    if s.security != prev.security {
+        why.push("Sicherheit ändern");
+    }
+    if s.remote.chat_id != prev.remote.chat_id || (s.remote.telegram && !prev.remote.telegram) {
+        why.push("Fernbedienung ändern");
+    }
+    if s.network == Network::Mainnet && prev.network != Network::Mainnet {
+        why.push("Auf Mainnet wechseln");
+    }
+    if !why.is_empty() {
+        crate::auth::verify(&why.join(", ")).await?;
+    }
     let (prev_net, prev_fps, prev_doh) = {
         let p = state.settings.read();
         (p.network, p.feed_fps, p.dns_over_https)
@@ -197,6 +214,9 @@ pub async fn save_settings(state: S<'_>, settings: Settings) -> Result<Settings>
 pub async fn set_mainnet_unlocked(state: S<'_>, unlock: bool, confirm: String) -> Result<Settings> {
     if unlock && confirm.trim() != "MAINNET" {
         return Err(AppError::Invalid(tr!("Zur Bestätigung MAINNET eintippen")));
+    }
+    if unlock {
+        crate::auth::verify("Mainnet freischalten").await?;
     }
     let mut s = state.settings();
     s.mainnet_unlocked = unlock;
@@ -387,12 +407,14 @@ pub async fn add_watch_account(state: S<'_>, address: String, label: String) -> 
 
 #[tauri::command]
 pub async fn import_api_wallet(state: S<'_>, main_address: String, label: String) -> Result<AccountInfo> {
+    crate::auth::verify("API-Wallet-Schlüssel hinzufügen").await?;
     let core = state.core();
     state.accounts.import_api_wallet(&core.hl, &main_address, &label).await
 }
 
 #[tauri::command]
 pub async fn wc_prepare_agent(state: S<'_>, main_address: String, chain_id: u64, label: String) -> Result<SignRequest> {
+    crate::auth::verify("Agent-Schlüssel anlegen").await?;
     if state.settings().reown_project_id.as_deref().unwrap_or("").is_empty() {
         return Err(AppError::NotPermitted(tr!("WalletConnect braucht eine Reown-Project-ID in den Einstellungen")));
     }
@@ -407,6 +429,9 @@ pub async fn wc_finish_agent(state: S<'_>, request_id: String, signature: String
 
 #[tauri::command]
 pub async fn remove_account(state: S<'_>, id: String) -> Result<()> {
+    if state.accounts.list(state.core().net).iter().any(|a| a.id == id && a.agent_address.is_some()) {
+        crate::auth::verify("Konto mit Schlüssel löschen").await?;
+    }
     state.accounts.remove(&id)
 }
 
@@ -459,6 +484,10 @@ macro_rules! env {
 pub async fn place_order(app: tauri::AppHandle, state: S<'_>, draft: crate::types::OrderDraft) -> Result<OrderResult> {
     env!(state, core, settings, book, Some(draft.market_id.as_str()));
     let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
+    if core.net.is_mainnet() && !draft.reduce_only {
+        let n = exec::preview_only(&env, &draft).ok().and_then(|p| p.notional.or_else(|| Some(p.px.or(p.est_px)? * p.sz?)));
+        order_gate(&state, n).await?;
+    }
     let (r, pending) = exec::place(&env, &draft).await?;
     if let Some(plan) = pending {
         crate::trading::brackets::watch(app, plan);
@@ -772,6 +801,7 @@ pub async fn ledger_address(index: u32) -> Result<String> {
 
 #[tauri::command]
 pub async fn ledger_connect(state: S<'_>, label: String, index: u32) -> Result<AccountInfo> {
+    crate::auth::verify("Ledger-Konto mit Agent-Schlüssel anlegen").await?;
     let _device = crate::ledger::LOCK.lock().await;
     let core = state.core();
     if core.net.is_mainnet() && !crate::network::mainnet_unlocked() {
@@ -871,6 +901,7 @@ pub async fn risk_rules() -> Result<crate::types::RulesState> {
 
 #[tauri::command]
 pub async fn risk_set_rules(rules: crate::types::RiskRules) -> Result<crate::types::RulesState> {
+    crate::auth::verify("Risiko-Regeln ändern").await?;
     engine()?.set_rules(rules)
 }
 
@@ -1232,6 +1263,10 @@ pub async fn algo_state(state: State<'_, AppState>) -> Result<crate::types::Algo
 
 #[tauri::command]
 pub async fn algo_submit(state: State<'_, AppState>, params: crate::types::AlgoParams) -> Result<crate::types::AlgoOrder> {
+    if state.core().net.is_mainnet() && !params.reduce_only {
+        let mark = state.core().universe.ctx(&params.market_id).and_then(|c| c.mark_px.or(c.mid_px));
+        order_gate(&state, params.limit_px.or(mark).map(|p| p * params.total)).await?;
+    }
     algos()?.submit(&state, params).await
 }
 
@@ -1263,6 +1298,9 @@ pub async fn pair_ratio(state: State<'_, AppState>, a: String, b: String, interv
 
 #[tauri::command]
 pub async fn pair_open(state: State<'_, AppState>, draft: crate::types::PairDraft) -> Result<crate::types::Pair> {
+    if state.core().net.is_mainnet() {
+        order_gate(&state, Some(draft.notional)).await?;
+    }
     algos()?.open_pair(&state, draft).await
 }
 
@@ -1398,15 +1436,25 @@ pub async fn telegram_status() -> Result<crate::types::TelegramStatus> {
 
 #[tauri::command]
 pub async fn telegram_set_token() -> Result<crate::types::TelegramStatus> {
+    crate::auth::verify("Telegram-Token hinterlegen").await?;
     crate::remote::init().set_token_from_clipboard().await
 }
 
 #[tauri::command]
 pub async fn telegram_delete_token() -> Result<crate::types::TelegramStatus> {
+    crate::auth::verify("Telegram-Token löschen").await?;
     crate::remote::init().delete_token()
 }
 
 #[tauri::command]
 pub async fn telegram_test() -> Result<()> {
     crate::remote::init().test()
+}
+
+async fn order_gate(state: &AppState, notional: Option<Decimal>) -> Result<()> {
+    let limit = state.settings().security.touch_id_above_usd;
+    match notional {
+        Some(n) if n > limit => crate::auth::verify(&format!("Mainnet-Order über {} USD senden", n.round_dp(0))).await,
+        _ => Ok(()),
+    }
 }
