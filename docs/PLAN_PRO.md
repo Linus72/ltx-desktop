@@ -73,7 +73,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Touch ID für Mainnet-Orders über Grenze, Risiko-Limits, Netzwechsel, Schlüssel
 - [x] App-Sperre nach Inaktivität
 - [x] Oberfläche: Einstellungen „Fernbedienung" und „Sicherheit", Sperrbildschirm
-- [ ] `cargo check` und `pnpm tsc --noEmit`
+- [x] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 25: Plugin-System (nur lesend)
 
@@ -112,3 +112,7 @@ Stand 11.12.2026, Beginn Phase 18.
 - Phase 23: Ausführungsdaten entstehen ab jetzt beim Signieren (Order, Exit, Schließen, Umkehren, TP/SL). Ältere Fills und Orders aus anderen Oberflächen erscheinen im Bericht als „Extern“ ohne Slippage. Für Stops und Ziele ist die Referenz der Auslösepreis statt des Mids. Gebühren in einem Basis-Token (Spot-Kauf) rechnet LTX mit dem Fill-Preis in USD um.
 - Phase 23: Korrelationen aus Log-Renditen von 1-h-Kerzen über 30 Tage, 30 Minuten zwischengespeichert. Vor einer neuen Order lädt der Core fehlende Kerzen höchstens 3 s lang; fehlt eine Korrelation, zählt die Position nicht mit und es kommt ein Hinweis.
 - Phase 23: Der Steuer-Export nutzt `userFillsByTime`, `userFunding` und `userNonFundingLedgerUpdates`. Die API liefert höchstens 10 000 Fills; die Datei meldet das. Ablage in `~/Downloads/LTX`, vorhandene Dateien werden nicht überschrieben.
+- Phase 24: Telegram-Doku geprüft am 11.12.2026 (Bot API: `getMe`, `getUpdates`, `sendMessage`). Der erste Abruf mit `offset: -1` verwirft liegengebliebene Befehle, Nachrichten älter als 2 Minuten werden ignoriert. Ohne Chat-ID lauscht der Bot trotzdem und zeigt den ersten fremden Chat zum Übernehmen an; Befehle und Alarme gibt es erst mit Chat-ID. Ausgang höchstens eine Nachricht je Sekunde, `retry_after` wird beachtet, lange Texte werden bei 4000 Zeichen geteilt. Ist am Bot ein Webhook gesetzt, liefert `getUpdates` nichts; LTX löscht keinen Webhook, der Fehler steht im Status.
+- Phase 24: `/flat` pausiert laufende Algos und schließt dann jede Position über `close_position` (reduce-only, mit `risk::check`). `/cancel` nutzt dieselbe Prüfung wie die App, bei Stop-Pflicht bleibt der letzte Stop einer Position liegen. `/sperren` setzt eine Sperre der Art „fernbedienung“ bis Ende des Handelstags; wie alle Sperren läuft sie nur aus und lässt sich nicht vorzeitig aufheben.
+- Phase 24: Touch ID über `LAContext` mit Richtlinie 2 (Geräteeigentümer, Passwort als Rückfall), gestartet im Core vor der Aktion. Mainnet-Grenze: Nominal aus der Order-Vorschau, bei Algos Limit- oder Mark-Preis mal Gesamtgröße, beim Pair die Nominalgröße. Reduce-only und Schließen sind ausgenommen, ebenso Stops, Automationen und `/flat`. Touch ID auch beim Ändern der Chat-ID und beim Einschalten der Fernbedienung.
+- Phase 24: Die Oberfläche meldet Eingaben (Zeiger, Tasten, Scrollen) höchstens alle 15 s. Gesperrt lehnt der Command-Handler alles außer `app_lock_state`, `app_unlock` und `app_activity` ab. Ereignisse an die UI laufen weiter, der Sperrbildschirm verdeckt sie. Touch ID und App-Sperre auf echter Hardware in Phase 26 prüfen.
