@@ -74,3 +74,37 @@ pub struct ExecReport {
     pub fills_total: u32,
     pub funding_error: Option<String>,
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RiskAsset {
+    pub market_id: String,
+    pub coin: String,
+    pub display: String,
+    pub is_long: bool,
+    #[ts(type = "string")]
+    pub notional: Decimal,
+    #[ts(type = "string | null")]
+    pub beta: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub beta_usd: Option<Decimal>,
+    #[ts(type = "string | null")]
+    pub risk_usd: Option<Decimal>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PortfolioRisk {
+    pub assets: Vec<RiskAsset>,
+    #[ts(type = "Array<Array<string | null>>")]
+    pub matrix: Vec<Vec<Option<Decimal>>>,
+    #[ts(type = "string")]
+    pub net_usd: Decimal,
+    #[ts(type = "string")]
+    pub gross_usd: Decimal,
+    #[ts(type = "string")]
+    pub beta_net_usd: Decimal,
+    pub missing: Vec<String>,
+    pub days: u32,
+    pub benchmark: String,
+}

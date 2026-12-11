@@ -1372,3 +1372,12 @@ pub async fn exec_report(state: S<'_>, month: Option<String>) -> Result<crate::t
     let month = month.unwrap_or_else(crate::report::monthly::current_month);
     crate::report::monthly::build(&core.hl, &core.universe, core.net, &user, &month).await
 }
+
+#[tauri::command]
+pub async fn portfolio_risk(state: S<'_>) -> Result<crate::types::PortfolioRisk> {
+    let user = active_user(&state)?;
+    let core = state.core();
+    let snap = state.accounts.snapshot.read().clone();
+    let risks = crate::trading::guard::engine().map(|g| g.risk_map(core.net, &user, &snap)).unwrap_or_default();
+    Ok(crate::report::corr::portfolio(&core.hl, &core.universe, &snap, |p| risks.get(&p.market_id).copied().flatten()).await)
+}

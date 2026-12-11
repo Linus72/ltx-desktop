@@ -53,5 +53,6 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     ImportResult::export_all_to(dir)?;
     OutcomeBook::export_all_to(dir)?;
     ExecReport::export_all_to(dir)?;
+    PortfolioRisk::export_all_to(dir)?;
     Ok(())
 }

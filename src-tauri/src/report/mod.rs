@@ -1,3 +1,4 @@
+pub mod corr;
 pub mod monthly;
 
 use crate::db::Db;

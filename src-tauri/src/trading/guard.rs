@@ -37,6 +37,29 @@ pub struct RiskEngine {
     checked: Mutex<Vec<bool>>,
 }
 
+pub fn position_risk(snap: &AccountSnapshot, p: &crate::types::Position, trades: &[crate::types::JournalTrade]) -> Option<Decimal> {
+    let entry = p.entry_px?;
+    let stop = snap
+        .open_orders
+        .iter()
+        .filter(|o| o.coin == p.coin && o.is_trigger && o.is_buy != p.is_long && o.order_type.contains("Stop"))
+        .filter_map(|o| o.trigger_px)
+        .fold(None::<Decimal>, |best, x| {
+            Some(match best {
+                None => x,
+                Some(b) if p.is_long => b.max(x),
+                Some(b) => b.min(x),
+            })
+        });
+    match stop {
+        Some(st) => {
+            let loss_side = if p.is_long { entry - st } else { st - entry };
+            Some((loss_side.max(Decimal::ZERO) * p.size).round_dp(2))
+        }
+        None => trades.iter().find(|t| t.open && t.coin == p.coin).and_then(|t| t.risk_usd),
+    }
+}
+
 impl RiskEngine {
     pub fn state(&self) -> RulesState {
         let mut st: RulesState = self.db.get(RULES_KEY).ok().flatten().unwrap_or_default();
@@ -151,35 +174,19 @@ impl RiskEngine {
                 by_stop: t.exit_reason.as_deref() == Some("Stop"),
             });
         }
-        for p in &snap.positions {
-            let Some(entry) = p.entry_px else { continue };
-            let stop = snap
-                .open_orders
-                .iter()
-                .filter(|o| o.coin == p.coin && o.is_trigger && o.is_buy != p.is_long && o.order_type.contains("Stop"))
-                .filter_map(|o| o.trigger_px)
-                .fold(None::<Decimal>, |best, x| {
-                    Some(match best {
-                        None => x,
-                        Some(b) if p.is_long => b.max(x),
-                        Some(b) => b.min(x),
-                    })
-                });
-            match stop {
-                Some(st) => {
-                    let loss_side = if p.is_long { entry - st } else { st - entry };
-                    s.open_risk_usd += (loss_side.max(Decimal::ZERO) * p.size).round_dp(2);
-                }
-                None => {
-                    let jr = trades.iter().find(|t| t.open && t.coin == p.coin).and_then(|t| t.risk_usd);
-                    match jr {
-                        Some(x) => s.open_risk_usd += x,
-                        None => notes.push(tr!("{}: Position ohne Stop, offenes Risiko unbekannt", p.coin)),
-                    }
-                }
+        for p in snap.positions.iter().filter(|p| p.entry_px.is_some()) {
+            match position_risk(snap, p, &trades) {
+                Some(x) => s.open_risk_usd += x,
+                None => notes.push(tr!("{}: Position ohne Stop, offenes Risiko unbekannt", p.coin)),
             }
         }
         (s, notes)
+    }
+
+    pub fn risk_map(&self, net: Network, acc: &str, snap: &AccountSnapshot) -> std::collections::HashMap<String, Option<Decimal>> {
+        let now = now_ms();
+        let trades = Journal::trades(&self.db, net, acc, now - 60 * 86_400_000, now);
+        snap.positions.iter().map(|p| (p.market_id.clone(), position_risk(snap, p, &trades))).collect()
     }
 
     pub fn status(&self, net: Network, acc: Option<&str>, snap: &AccountSnapshot) -> RiskStatus {
