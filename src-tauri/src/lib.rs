@@ -22,6 +22,7 @@ pub mod network;
 mod notify;
 pub mod power;
 pub mod algo;
+pub mod applock;
 pub mod auth;
 pub mod calendar;
 pub mod outcome;
@@ -108,6 +109,7 @@ pub fn run() {
             screener.start(app.handle().clone());
             algos.start(app.handle().clone());
             remote::init().start(app.handle().clone());
+            applock::start(app.handle().clone());
             let st = app.state::<AppState>();
             if let Some(accent) = st.settings().accent {
                 dock::apply(app.handle(), Some(&accent));
@@ -118,7 +120,8 @@ pub fn run() {
             updater::spawn(app.handle().clone());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler({
+            let handler: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
             commands::app_events,
             commands::reconnect,
             commands::get_universe,
@@ -246,7 +249,19 @@ pub fn run() {
             commands::telegram_set_token,
             commands::telegram_delete_token,
             commands::telegram_test,
-        ])
+            commands::app_lock_state,
+            commands::app_unlock,
+            commands::app_lock_now,
+            commands::app_activity,
+        ];
+            move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+                if !applock::allowed(invoke.message.command()) {
+                    invoke.resolver.reject(applock::LOCKED_MSG);
+                    return true;
+                }
+                handler(invoke)
+            }
+        })
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")
         .run(|app, event| {

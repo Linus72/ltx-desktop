@@ -14,6 +14,7 @@ import { useAlgo } from "../stores/algo";
 import { useAlerts } from "../stores/alerts";
 import { reloadRiskSoon, useRisk } from "../stores/risk";
 import { useUpdate } from "../stores/update";
+import { installActivity, useLock } from "../stores/lock";
 
 let started = false;
 
@@ -73,8 +74,17 @@ export async function bootstrap() {
         alarmSound();
         useNotices.getState().push(e.data);
         break;
+      case "locked":
+        useLock.getState().set(e.data);
+        if (!e.data) {
+          void useVenue.getState().load();
+          void useRisk.getState().load();
+        }
+        break;
     }
   });
+  await useLock.getState().load();
+  installActivity();
   await Promise.all([
     useTrade.getState().loadPrefs(),
     useMarkets.getState().reload(),

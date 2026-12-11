@@ -1458,3 +1458,26 @@ async fn order_gate(state: &AppState, notional: Option<Decimal>) -> Result<()> {
         _ => Ok(()),
     }
 }
+
+#[tauri::command]
+pub async fn app_lock_state() -> Result<bool> {
+    Ok(crate::applock::locked())
+}
+
+#[tauri::command]
+pub async fn app_unlock(app: tauri::AppHandle) -> Result<bool> {
+    crate::applock::unlock(&app).await?;
+    Ok(crate::applock::locked())
+}
+
+#[tauri::command]
+pub async fn app_lock_now(app: tauri::AppHandle) -> Result<bool> {
+    crate::applock::lock_now(&app);
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn app_activity() -> Result<()> {
+    crate::applock::touch();
+    Ok(())
+}

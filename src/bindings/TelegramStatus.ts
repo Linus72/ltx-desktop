@@ -1,0 +1,1 @@
+export type TelegramStatus = { hasToken: boolean, botName: string | null, polling: boolean, lastOk: number | null, lastError: string | null, foreignChatId: number | null, foreignChatName: string | null, };

@@ -61,6 +61,7 @@ import type {
   ExecReport,
   PortfolioRisk,
   TaxExport,
+  TelegramStatus,
 } from "../bindings";
 
 export const ipc = {
@@ -211,7 +212,17 @@ export const ipc = {
   execReport: (month: string | null) => invoke<ExecReport>("exec_report", { month }),
   portfolioRisk: () => invoke<PortfolioRisk>("portfolio_risk"),
   taxExport: (start: number, end: number) => invoke<TaxExport>("tax_export", { start, end }),
+  telegramStatus: () => invoke<TelegramStatus>("telegram_status"),
+  telegramSetToken: () => invoke<TelegramStatus>("telegram_set_token"),
+  telegramDeleteToken: () => invoke<TelegramStatus>("telegram_delete_token"),
+  telegramTest: () => invoke<void>("telegram_test"),
+  appLockState: () => invoke<boolean>("app_lock_state"),
+  appUnlock: () => invoke<boolean>("app_unlock"),
+  appLockNow: () => invoke<boolean>("app_lock_now"),
+  appActivity: () => invoke<void>("app_activity"),
 };
+
+export const LOCKED_MSG = "LTX ist gesperrt. Mit Touch ID entsperren.";
 
 export function errorText(e: unknown): string {
   if (typeof e === "string") return e;

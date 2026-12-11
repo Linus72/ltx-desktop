@@ -51,4 +51,5 @@ pub enum AppEvent {
     Algo(Box<super::AlgoState>),
     /// Alarm mit Ton (zusätzlich zur Mitteilung).
     Alarm(Notice),
+    Locked(bool),
 }
