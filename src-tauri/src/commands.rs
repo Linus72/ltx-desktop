@@ -1390,3 +1390,23 @@ pub async fn tax_export(state: S<'_>, start: i64, end: i64) -> Result<crate::typ
     let dir = state.app.path().download_dir().map_err(|e| AppError::Other(e.to_string()))?.join("LTX");
     crate::report::tax::export(&core.hl, &core.universe, core.net, &user, start, end, &dir).await
 }
+
+#[tauri::command]
+pub async fn telegram_status() -> Result<crate::types::TelegramStatus> {
+    Ok(crate::remote::init().status())
+}
+
+#[tauri::command]
+pub async fn telegram_set_token() -> Result<crate::types::TelegramStatus> {
+    crate::remote::init().set_token_from_clipboard().await
+}
+
+#[tauri::command]
+pub async fn telegram_delete_token() -> Result<crate::types::TelegramStatus> {
+    crate::remote::init().delete_token()
+}
+
+#[tauri::command]
+pub async fn telegram_test() -> Result<()> {
+    crate::remote::init().test()
+}

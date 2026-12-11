@@ -24,6 +24,7 @@ pub mod power;
 pub mod algo;
 pub mod calendar;
 pub mod outcome;
+pub mod remote;
 pub mod report;
 pub mod sessions;
 pub mod pro;
@@ -105,6 +106,7 @@ pub fn run() {
             power::watch_sleep();
             screener.start(app.handle().clone());
             algos.start(app.handle().clone());
+            remote::init().start(app.handle().clone());
             let st = app.state::<AppState>();
             if let Some(accent) = st.settings().accent {
                 dock::apply(app.handle(), Some(&accent));
@@ -239,6 +241,10 @@ pub fn run() {
             commands::exec_report,
             commands::portfolio_risk,
             commands::tax_export,
+            commands::telegram_status,
+            commands::telegram_set_token,
+            commands::telegram_delete_token,
+            commands::telegram_test,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

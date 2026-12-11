@@ -59,6 +59,34 @@ pub struct Settings {
     pub dns_over_https: bool,
     pub risk_notice_accepted: bool,
     pub pro: ProSettings,
+    pub remote: RemoteSettings,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RemoteSettings {
+    pub telegram: bool,
+    #[ts(type = "number | null")]
+    pub chat_id: Option<i64>,
+    pub alarm_stop: bool,
+    pub alarm_emergency: bool,
+    pub alarm_disconnect: bool,
+    pub alarm_screener: bool,
+    pub alarm_daily_limit: bool,
+}
+
+impl Default for RemoteSettings {
+    fn default() -> Self {
+        Self {
+            telegram: false,
+            chat_id: None,
+            alarm_stop: true,
+            alarm_emergency: true,
+            alarm_disconnect: true,
+            alarm_screener: true,
+            alarm_daily_limit: true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -124,6 +152,7 @@ impl Default for Settings {
             dns_over_https: false,
             risk_notice_accepted: false,
             pro: ProSettings::default(),
+            remote: RemoteSettings::default(),
         }
     }
 }

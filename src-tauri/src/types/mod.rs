@@ -13,6 +13,7 @@ mod screener;
 mod algo;
 mod venue;
 mod report;
+mod remote;
 
 pub use feed::*;
 pub use market::*;
@@ -29,3 +30,4 @@ pub use screener::*;
 pub use algo::*;
 pub use venue::*;
 pub use report::*;
+pub use remote::*;
