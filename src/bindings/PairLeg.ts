@@ -1,0 +1,1 @@
+export type PairLeg = { marketId: string, coin: string, display: string, isLong: boolean, size: string, target: string, entry: string | null, stopPct: string | null, planId: number | null, perp: boolean, };

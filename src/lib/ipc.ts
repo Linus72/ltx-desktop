@@ -44,6 +44,15 @@ import type {
   Automation,
   ScreenerBatch,
   ScreenerFilter,
+  AlgoState,
+  AlgoParams,
+  AlgoOrder,
+  PairDraft,
+  PairQuote,
+  PairRatio,
+  Pair,
+  CarryMarket,
+  CarryQuote,
 } from "../bindings";
 
 export const ipc = {
@@ -172,6 +181,17 @@ export const ipc = {
   screenerSaveFilter: (filter: ScreenerFilter) => invoke<ScreenerFilter[]>("screener_save_filter", { filter }),
   screenerDeleteFilter: (id: number) => invoke<ScreenerFilter[]>("screener_delete_filter", { id }),
   screenerSetAlarm: (id: number, on: boolean) => invoke<ScreenerFilter[]>("screener_set_alarm", { id, on }),
+  algoState: () => invoke<AlgoState>("algo_state"),
+  algoSubmit: (params: AlgoParams) => invoke<AlgoOrder>("algo_submit", { params }),
+  algoPause: (id: number) => invoke<void>("algo_pause", { id }),
+  algoResume: (id: number) => invoke<void>("algo_resume", { id }),
+  algoCancel: (id: number) => invoke<void>("algo_cancel", { id }),
+  pairQuote: (a: string, b: string, notional: string, ratio: PairRatio) => invoke<PairQuote>("pair_quote", { a, b, notional, ratio }),
+  pairRatio: (a: string, b: string, interval: string, start: number) => invoke<Candle[]>("pair_ratio", { a, b, interval, start }),
+  pairOpen: (draft: PairDraft) => invoke<Pair>("pair_open", { draft }),
+  pairClose: (id: number) => invoke<void>("pair_close", { id }),
+  carryMarkets: () => invoke<CarryMarket[]>("carry_markets"),
+  carryQuote: (perpId: string, notional: string) => invoke<CarryQuote>("carry_quote", { perpId, notional }),
 };
 
 export function errorText(e: unknown): string {

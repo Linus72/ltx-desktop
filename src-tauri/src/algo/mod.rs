@@ -75,6 +75,7 @@ pub(crate) fn slice_draft(p: &AlgoParams, tif: Tif, px: Decimal, sz: Decimal) ->
         size_pct: None,
         reduce_only: p.reduce_only,
         tp: None,
+        tps: None,
         sl: None,
         scale: None,
         twap: None,

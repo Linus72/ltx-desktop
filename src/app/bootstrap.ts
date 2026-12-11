@@ -9,6 +9,7 @@ import { useSettings } from "../stores/settings";
 import { installHotkeys } from "./hotkeys";
 import { alarmSound, installFillSound } from "./sound";
 import { usePro } from "../stores/pro";
+import { useAlgo } from "../stores/algo";
 import { useAlerts } from "../stores/alerts";
 import { reloadRiskSoon, useRisk } from "../stores/risk";
 import { useUpdate } from "../stores/update";
@@ -64,6 +65,9 @@ export async function bootstrap() {
       case "pro":
         usePro.getState().set(e.data);
         break;
+      case "algo":
+        useAlgo.getState().set(e.data);
+        break;
       case "alarm":
         alarmSound();
         useNotices.getState().push(e.data);
@@ -80,5 +84,6 @@ export async function bootstrap() {
     useRisk.getState().loadSetups(),
     useUpdate.getState().load(),
     usePro.getState().load(),
+    useAlgo.getState().load(),
   ]);
 }

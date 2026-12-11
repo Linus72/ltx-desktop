@@ -1,0 +1,1 @@
+export type CarryQuote = { perpMark: string | null, spotMid: string | null, basisPct: string | null, fundingApr: string | null, predictedApr: string | null, leverage: number, stopSuggestPct: string | null, size: string | null, };

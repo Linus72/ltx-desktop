@@ -43,7 +43,7 @@ Offene Punkte aus `docs/PLAN.md` werden nicht angefasst, außer eine Aufgabe hie
 - [x] Persistenz, nach Neustart fragen statt fortsetzen
 - [x] Pair-Ticket: Verhältnis (Notional oder Beta), Leg-Ausgleich, Verhältnis-Chart, Paar-PnL
 - [x] Carry-Ticket: Basis und Funding
-- [ ] Oberfläche: Algo-Aufträge, Pair- und Carry-Ticket
+- [x] Oberfläche: Algo-Aufträge, Pair- und Carry-Ticket
 - [ ] `cargo check` und `pnpm tsc --noEmit`
 
 ## Phase 22: Neue Märkte
