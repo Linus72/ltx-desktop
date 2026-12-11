@@ -22,6 +22,7 @@ pub mod network;
 mod notify;
 pub mod power;
 pub mod algo;
+pub mod calendar;
 pub mod sessions;
 pub mod pro;
 pub mod screener;
@@ -227,6 +228,10 @@ pub fn run() {
             commands::sessions_get,
             commands::sessions_save,
             commands::market_hours,
+            commands::calendar_list,
+            commands::calendar_add,
+            commands::calendar_delete,
+            commands::calendar_import,
         ])
         .build(tauri::generate_context!())
         .expect("LTX konnte nicht gestartet werden")

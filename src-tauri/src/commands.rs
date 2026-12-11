@@ -1314,3 +1314,48 @@ pub async fn market_hours(state: S<'_>) -> Result<Vec<crate::types::MarketHours>
         })
         .collect())
 }
+
+#[tauri::command]
+pub async fn calendar_list(state: S<'_>) -> Result<Vec<crate::types::CalendarEvent>> {
+    Ok(crate::calendar::list(&state.db))
+}
+
+#[tauri::command]
+pub async fn calendar_add(state: S<'_>, event: crate::types::CalendarEvent) -> Result<Vec<crate::types::CalendarEvent>> {
+    if !crate::calendar::add(&state.db, &event)? {
+        return Err(AppError::Invalid("Diesen Termin gibt es schon".into()));
+    }
+    Ok(crate::calendar::list(&state.db))
+}
+
+#[tauri::command]
+pub async fn calendar_delete(state: S<'_>, id: i64) -> Result<Vec<crate::types::CalendarEvent>> {
+    crate::calendar::delete(&state.db, id)?;
+    Ok(crate::calendar::list(&state.db))
+}
+
+#[tauri::command]
+pub async fn calendar_import(state: S<'_>) -> Result<Option<crate::types::ImportResult>> {
+    use tauri_plugin_dialog::DialogExt;
+    let app = state.app.clone();
+    let path = tokio::task::spawn_blocking(move || {
+        app.dialog().file().add_filter("Kalender", &["ics", "csv"]).blocking_pick_file()
+    })
+    .await
+    .map_err(|e| AppError::Other(e.to_string()))?;
+    let Some(path) = path else { return Ok(None) };
+    let path = path.into_path().map_err(|e| AppError::Other(e.to_string()))?;
+    let text = std::fs::read_to_string(&path).map_err(|e| AppError::Other(format!("Datei nicht lesbar: {e}")))?;
+    let core = state.core();
+    let known: Vec<crate::calendar::Known> = core
+        .universe
+        .state
+        .read()
+        .stored
+        .values()
+        .filter(|s| !s.delisted)
+        .map(|s| crate::calendar::Known { id: s.market.id.clone(), coin: s.market.coin.clone(), display: s.market.display.clone() })
+        .collect();
+    let ics = path.extension().map(|e| e.eq_ignore_ascii_case("ics")).unwrap_or(false) || text.trim_start().starts_with("BEGIN:VCALENDAR");
+    Ok(Some(if ics { crate::calendar::import_ics(&state.db, &text, &known) } else { crate::calendar::import_csv(&state.db, &text, &known) }))
+}
