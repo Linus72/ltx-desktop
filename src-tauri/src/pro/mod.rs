@@ -358,6 +358,10 @@ impl ProEngine {
         self.plans.read().iter().any(|p| p.emergency_oid == Some(oid))
     }
 
+    pub fn owns_oid(&self, oid: u64) -> bool {
+        self.plans.read().iter().any(|p| p.emergency_oid == Some(oid) || p.targets.iter().any(|t| t.oid == Some(oid)))
+    }
+
     pub fn journal_note(&self, coin: &str, text: &str) {
         let (Some(j), Some((net, acc))) = (crate::journal::get(), self.scope()) else { return };
         j.append_note(net, &acc, coin, text);

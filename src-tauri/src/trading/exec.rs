@@ -495,6 +495,28 @@ fn guard_reduce(env: &Env<'_>, perp: bool, is_buy: bool, px: Decimal, sz: Decima
     g.check_order(net, &user, &env.snapshot(), &it).map(|_| ())
 }
 
+fn guard_open(env: &Env<'_>, m: &crate::types::Market, is_buy: bool, px: Decimal, sz: Decimal, stop: Option<Decimal>, adds: bool) -> Result<()> {
+    let Some((g, net, user)) = env.guard() else { return Ok(()) };
+    let it = rules::Intent {
+        market_id: m.id.clone(),
+        coin: m.coin.clone(),
+        reduce_only: false,
+        perp: m.kind == MarketKind::Perp,
+        is_buy,
+        entry: px,
+        stop,
+        size: sz,
+        leverage: None,
+        margin: None,
+        free_margin: None,
+        adds_to_position: adds,
+        twap: false,
+        stealth: false,
+        emergency: None,
+    };
+    g.check_order(net, &user, &env.snapshot(), &it).map(|_| ())
+}
+
 pub fn first_oid(r: &OrderResult) -> Option<u64> {
     r.statuses.iter().find_map(|s| match s {
         OrderStatusView::Resting { oid } | OrderStatusView::Filled { oid, .. } if *oid > 0 => Some(*oid),
@@ -715,6 +737,14 @@ pub async fn modify(env: &Env<'_>, oid: u64, px: Option<Decimal>, trigger_px: Op
         &ctx,
         &[Check { is_buy: o.is_buy, px: new_px, sz, reduce_only: o.reduce_only, is_trigger: o.is_trigger, is_market: false }],
     )?;
+    if !o.reduce_only && sz > o.sz {
+        let stop = snap
+            .open_orders
+            .iter()
+            .find(|x| x.coin == o.coin && x.is_trigger && x.reduce_only && x.is_buy != o.is_buy && x.order_type.contains("Stop"))
+            .and_then(|x| x.trigger_px);
+        guard_open(env, &m, o.is_buy, new_px, sz - o.sz, stop, true)?;
+    }
     let order = wire(m.asset_id, o.is_buy, new_px, sz, o.reduce_only, t);
     let action = json!({ "type": "batchModify", "modifies": [{ "oid": oid, "order": order }] });
     let r = parse_statuses(&send_l1(env.hl, env.acc, action).await?);
@@ -856,6 +886,7 @@ pub async fn reverse_position(env: &Env<'_>, market_id: &str) -> Result<OrderRes
             Check { is_buy, px, sz: sz - pos.size, reduce_only: false, is_trigger: false, is_market: true },
         ],
     )?;
+    guard_open(env, &m, is_buy, px, sz - pos.size, None, false)?;
     let action = json!({ "type": "order", "orders": [wire(m.asset_id, is_buy, px, sz, false, limit_t(Tif::Ioc))], "grouping": "na" });
     parse_statuses_send(env, &m, action, "Umkehren").await
 }
@@ -909,24 +940,38 @@ pub async fn set_position_tpsl(
     let old: Vec<u64> = snap
         .open_orders
         .iter()
-        .filter(|o| o.market_id == m.id && o.is_trigger && o.reduce_only && o.is_buy == is_buy)
+        .filter(|o| o.market_id == m.id && o.is_trigger && o.reduce_only && o.is_position_tpsl && o.is_buy == is_buy)
         .map(|o| o.oid)
         .collect();
-    if !old.is_empty() {
-        cancel(env, &old).await?;
-    }
+    let old_legs: Vec<u64> = snap
+        .open_orders
+        .iter()
+        .filter(|o| o.market_id == m.id && o.is_trigger && o.reduce_only && !o.is_position_tpsl && o.is_buy == is_buy)
+        .filter(|o| o.order_type.contains("Take") && !crate::pro::get().is_some_and(|e| e.owns_oid(o.oid)))
+        .map(|o| o.oid)
+        .collect();
     let mut orders = Vec::new();
-    if let Some(t) = tp {
-        orders.push(wire(m.asset_id, is_buy, trigger_worst_px(&m, t, is_buy), pos.size, true, trigger_t(true, t, true)));
-    }
-    if let Some(s) = sl {
-        orders.push(wire(m.asset_id, is_buy, trigger_worst_px(&m, s, is_buy), pos.size, true, trigger_t(true, s, false)));
+    let mut checks = Vec::new();
+    for (trigger, is_tp) in [(tp, true), (sl, false)] {
+        let Some(t) = trigger else { continue };
+        let px = trigger_worst_px(&m, t, is_buy);
+        checks.push(Check { is_buy, px, sz: pos.size, reduce_only: true, is_trigger: true, is_market: true });
+        orders.push(wire(m.asset_id, is_buy, px, pos.size, true, trigger_t(true, t, is_tp)));
     }
     if orders.is_empty() && multi.is_none() {
+        let all: Vec<u64> = old.iter().chain(&old_legs).copied().collect();
+        if !all.is_empty() {
+            cancel(env, &all).await?;
+        }
         if let Some(e) = crate::pro::get() {
             e.on_stop_set(&m.coin, None);
         }
         return Ok(OrderResult { statuses: vec![], ok: true, message: tr!("TP/SL entfernt"), ..Default::default() });
+    }
+    let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark, position: Some(&pos), leverage: None, closing: true, emergency: None };
+    risk::check(&ctx, &checks)?;
+    if !old_legs.is_empty() {
+        cancel(env, &old_legs).await?;
     }
     let mut r = if orders.is_empty() {
         OrderResult { statuses: vec![], ok: true, message: String::new(), ..Default::default() }
@@ -953,6 +998,11 @@ pub async fn set_position_tpsl(
         }
     }
     if r.ok {
+        if !old.is_empty() {
+            if let Err(e) = cancel(env, &old).await {
+                tracing::warn!(%e, "Alte TP/SL nicht storniert");
+            }
+        }
         if let Some(e) = crate::pro::get() {
             e.on_stop_set(&m.coin, sl);
         }
