@@ -75,6 +75,9 @@ impl ProEngine {
     }
 
     pub(crate) async fn run_automations(self: &Arc<Self>, st: &AppState, snap: &AccountSnapshot) {
+        if !crate::license::active() {
+            return;
+        }
         let core = st.core();
         if !core.hl.ws.is_connected() {
             return;

@@ -90,7 +90,7 @@ impl Screener {
     }
 
     pub fn active(&self) -> bool {
-        self.sub.lock().is_some() || self.filters.read().iter().any(|f| f.alarm)
+        crate::license::active() && (self.sub.lock().is_some() || self.filters.read().iter().any(|f| f.alarm))
     }
 
     pub fn filters(&self) -> Vec<ScreenerFilter> {

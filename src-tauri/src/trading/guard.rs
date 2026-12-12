@@ -239,7 +239,7 @@ impl RiskEngine {
         let lock = self.lock(net, acc);
         let (_, ready) = self.checklist(&r);
         let now = now_ms();
-        let news = if r.news_lock && !it.reduce_only && !it.market_id.is_empty() {
+        let news = if r.news_lock && !it.reduce_only && !it.market_id.is_empty() && crate::license::active() {
             crate::calendar::hit(&self.db, r.news_before_min, r.news_after_min, &it.market_id, &it.coin, now)
         } else {
             None

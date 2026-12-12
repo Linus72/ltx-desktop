@@ -110,7 +110,7 @@ pub fn inputs<'a>(env: &'a Env<'a>, m: &'a Market, side: Side, snap: &'a Account
         cross_free: first.map(|f| f.cross_account_value - f.maintenance),
         limits: Some(&env.settings.risk),
         position: snap.positions.iter().find(|p| p.market_id == m.id),
-        stop_mode: env.settings.pro.stop_mode,
+        stop_mode: if crate::license::active() { env.settings.pro.stop_mode } else { crate::types::StopMode::Exchange },
         pro: Some(&env.settings.pro),
         one_r: guard::engine().map(|g| g.rules()).filter(|r| r.fixed_risk).map(|r| r.risk_usd),
     }
