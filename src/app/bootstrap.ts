@@ -16,6 +16,7 @@ import { reloadRiskSoon, useRisk } from "../stores/risk";
 import { useUpdate } from "../stores/update";
 import { installActivity, useLock } from "../stores/lock";
 import { usePlugins } from "../stores/plugins";
+import { useLicense } from "../stores/license";
 
 let started = false;
 
@@ -75,6 +76,17 @@ export async function bootstrap() {
         alarmSound();
         useNotices.getState().push(e.data);
         break;
+      case "license": {
+        const was = useLicense.getState().pro;
+        useLicense.getState().set(e.data);
+        if (was !== (e.data.state === "valid")) {
+          void useVenue.getState().load();
+          void usePlugins.getState().load().catch(() => undefined);
+          void usePro.getState().load();
+          void useAlgo.getState().load();
+        }
+        break;
+      }
       case "locked":
         useLock.getState().set(e.data);
         if (!e.data) {
@@ -85,6 +97,7 @@ export async function bootstrap() {
     }
   });
   await useLock.getState().load();
+  await useLicense.getState().load();
   installActivity();
   await Promise.all([
     useTrade.getState().loadPrefs(),

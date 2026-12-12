@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  BadgeCheck,
   Bell,
   Database,
   Fingerprint,
@@ -23,6 +24,8 @@ import { RiskRulesSection } from "../components/settings/RiskRulesSection";
 import { ProSection } from "../components/settings/ProSection";
 import { RemoteSection, SecuritySection } from "../components/settings/SecuritySections";
 import { PluginsSection } from "../components/settings/PluginsSection";
+import { LicenseSection } from "../components/settings/LicenseSection";
+import { ProGate } from "../components/license/ProGate";
 import { useNav } from "../stores/nav";
 import { HotkeysSection } from "../components/settings/HotkeysSection";
 import {
@@ -59,6 +62,15 @@ const SECTIONS: Sec[] = [
     render: () => <WalletsSection />,
   },
   {
+    id: "license",
+    group: "Konto",
+    label: "Lizenz",
+    icon: BadgeCheck,
+    description: "LTX Pro freischalten. Die Lizenz wird offline geprüft und liegt im macOS-Schlüsselbund.",
+    keywords: "lizenz pro freischalten schlüssel kaufen abo gültig",
+    render: () => <LicenseSection />,
+  },
+  {
     id: "security",
     group: "Konto",
     label: "Sicherheit",
@@ -74,7 +86,11 @@ const SECTIONS: Sec[] = [
     icon: Send,
     description: "Telegram-Bot für Status, Notfall-Befehle und Alarme aufs Handy.",
     keywords: "telegram bot handy fernbedienung alarm flat cancel sperren chat token",
-    render: () => <RemoteSection />,
+    render: () => (
+      <ProGate what="Die Telegram-Fernbedienung">
+        <RemoteSection />
+      </ProGate>
+    ),
   },
   {
     id: "trading",
@@ -110,7 +126,11 @@ const SECTIONS: Sec[] = [
     icon: Shield,
     description: "Lokale Stops mit Notfall-Stop an der Börse, Materialisieren und Wachhalten.",
     keywords: "stealth stop lokal notfall materialisieren schlaf ruhezustand wach preisquelle mark mid last",
-    render: () => <ProSection />,
+    render: () => (
+      <ProGate what="Stealth-Stops">
+        <ProSection />
+      </ProGate>
+    ),
   },
   {
     id: "hotkeys",
@@ -146,7 +166,11 @@ const SECTIONS: Sec[] = [
     icon: Puzzle,
     description: "Eigene Indikatoren und Panels, nur lesend, abgeschottet ohne Netzwerk.",
     keywords: "plugin erweiterung indikator panel sandbox rechte installieren",
-    render: () => <PluginsSection />,
+    render: () => (
+      <ProGate what="Plugins">
+        <PluginsSection />
+      </ProGate>
+    ),
   },
   {
     id: "notifications",
@@ -181,7 +205,7 @@ const SECTIONS: Sec[] = [
     label: "Über LTX",
     icon: Info,
     description: "Version, Updates und verwendete Open-Source-Komponenten.",
-    keywords: "version lizenz über update aktualisieren about license open source updates",
+    keywords: "version über update aktualisieren about open source updates",
     render: () => <AboutSection />,
   },
 ];
