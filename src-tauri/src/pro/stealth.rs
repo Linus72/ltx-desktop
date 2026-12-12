@@ -194,14 +194,23 @@ impl ProEngine {
                 .map(|a| a.iter().map(|x| x.get("name").and_then(|n| n.as_str()).unwrap_or_default().to_string()).collect())
                 .unwrap_or_default();
             let ctxs = v.get(1).and_then(|c| c.as_array()).cloned().unwrap_or_default();
-            let mut pr = self.prices.lock();
-            for p in list {
-                let Some(i) = names.iter().position(|n| *n == p.coin) else { continue };
-                let Some(raw) = ctxs.get(i) else { continue };
-                let mut c = MarketCtx::default();
-                crate::hl::streams::merge_ctx(&mut c, raw);
-                pr.rest.insert(p.coin.clone(), (RestPx { mark: c.mark_px, mid: c.mid_px }, now_ms()));
+            let mut live = Vec::new();
+            {
+                let mut pr = self.prices.lock();
+                for p in list {
+                    let Some(i) = names.iter().position(|n| *n == p.coin) else { continue };
+                    let Some(raw) = ctxs.get(i) else { continue };
+                    let mut c = MarketCtx::default();
+                    crate::hl::streams::merge_ctx(&mut c, raw);
+                    pr.rest.insert(p.coin.clone(), (RestPx { mark: c.mark_px, mid: c.mid_px }, now_ms()));
+                    if c.mark_px.is_some() {
+                        let mut cur = core.universe.ctx(&p.market_id).unwrap_or_default();
+                        crate::hl::streams::merge_ctx(&mut cur, raw);
+                        live.push((p.coin.clone(), cur));
+                    }
+                }
             }
+            core.universe.apply_ctxs(live);
         }
     }
 
