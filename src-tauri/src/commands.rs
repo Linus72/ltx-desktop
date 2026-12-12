@@ -429,7 +429,10 @@ pub async fn wc_finish_agent(state: S<'_>, request_id: String, signature: String
 
 #[tauri::command]
 pub async fn remove_account(state: S<'_>, id: String) -> Result<()> {
-    if state.accounts.list(state.core().net).iter().any(|a| a.id == id && a.agent_address.is_some()) {
+    let keyed = [Network::Testnet, Network::Mainnet]
+        .into_iter()
+        .any(|n| state.accounts.list(n).iter().any(|a| a.id == id && a.agent_address.is_some()));
+    if keyed {
         crate::auth::verify("Konto mit Schlüssel löschen").await?;
     }
     state.accounts.remove(&id)
@@ -787,6 +790,7 @@ pub async fn staking_state(state: S<'_>) -> Result<crate::types::StakingState> {
 
 #[tauri::command]
 pub async fn phantom_connect(state: S<'_>, label: String) -> Result<AccountInfo> {
+    crate::auth::verify("Agent-Schlüssel anlegen").await?;
     let core = state.core();
     let job = crate::bridge::Job::Agent { label };
     match crate::bridge::run(job, core.hl.clone(), state.accounts.clone(), state.user_signer.clone(), &state.bridge_cancel).await? {
