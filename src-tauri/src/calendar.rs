@@ -157,7 +157,10 @@ fn ics_time(params: &str, value: &str) -> Option<i64> {
     if v.ends_with('Z') {
         return utc(date, time);
     }
-    let tz = params.split(';').find_map(|p| p.strip_prefix("TZID=")).and_then(|n| TimeZone::get(n.trim_matches('"')).ok()).unwrap_or(TimeZone::UTC);
+    let tz = match params.split(';').find_map(|p| p.strip_prefix("TZID=")) {
+        Some(n) => TimeZone::get(n.trim_matches('"')).ok()?,
+        None => TimeZone::UTC,
+    };
     Some(DateTime::from_parts(date, time).to_zoned_datetime(tz).ok()?.timestamp().as_millisecond())
 }
 
@@ -179,15 +182,30 @@ pub fn import_ics(db: &Db, text: &str, known: &[Known]) -> ImportResult {
     }
     let mut res = ImportResult::default();
     let mut cur: Option<(Option<i64>, String, Vec<String>)> = None;
+    let mut nested = 0usize;
     for l in &lines {
         if l == "BEGIN:VEVENT" {
             cur = Some((None, String::new(), Vec::new()));
+            nested = 0;
             continue;
+        }
+        if cur.is_some() && l != "END:VEVENT" {
+            if l.starts_with("BEGIN:") {
+                nested += 1;
+                continue;
+            }
+            if l.starts_with("END:") {
+                nested = nested.saturating_sub(1);
+                continue;
+            }
+            if nested > 0 {
+                continue;
+            }
         }
         if l == "END:VEVENT" {
             if let Some((time, title, cats)) = cur.take() {
                 let Some(time) = time else {
-                    res.errors.push(format!("{}: DTSTART fehlt oder ungültig", if title.is_empty() { "Termin" } else { &title }));
+                    res.errors.push(format!("{}: DTSTART fehlt, ist ungültig oder nennt eine unbekannte Zeitzone", if title.is_empty() { "Termin" } else { &title }));
                     continue;
                 };
                 if title.is_empty() {

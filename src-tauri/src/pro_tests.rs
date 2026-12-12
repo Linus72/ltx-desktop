@@ -728,3 +728,20 @@ fn license_needed_only_for_pro_order_fields() {
     assert!(uses_pro(&t));
     assert!(crate::license::check_draft(&d).is_ok());
 }
+
+// ---------------------------------------------------------------------- Kalender
+
+#[test]
+fn calendar_ics_ignores_alarms_and_unknown_zones() {
+    let root = temp_dir("ics");
+    let db = Db::open(&root.join("ltx.sqlite")).unwrap();
+    let ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Europe/Berlin:20261218T143000\r\nSUMMARY:EZB Zinsentscheid\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nSUMMARY:Alarm notification\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;TZID=W. Europe Standard Time:20261219T143000\r\nSUMMARY:Outlook-Termin\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20261220T120000Z\r\nSUMMARY:CPI\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let res = crate::calendar::import_ics(&db, ics, &[]);
+    assert_eq!(res.added, 2, "{:?}", res.errors);
+    assert_eq!(res.errors.len(), 1);
+    assert!(res.errors[0].starts_with("Outlook-Termin"));
+    let list = crate::calendar::list(&db);
+    let ezb = list.iter().find(|e| e.title == "EZB Zinsentscheid").expect("Titel aus VEVENT");
+    assert_eq!(ezb.time, 1_797_600_600_000);
+    assert!(list.iter().all(|e| e.title != "Alarm notification"));
+}
