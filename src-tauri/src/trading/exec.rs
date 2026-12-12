@@ -304,7 +304,8 @@ fn checked(env: &Env<'_>, d: &OrderDraft, slice: Option<Option<Decimal>>) -> Res
     let emergency = if slice.is_some() { None } else { preview::emergency_for(d, &p, &i) };
     let pos = i.position;
     let (entry, size) = entry_and_size(d, &p, i.mark);
-    let reduce_only = d.reduce_only || pos.map(|ps| ps.is_long != d.side.is_buy() && size <= ps.size).unwrap_or(false);
+    let spot_sell = m.kind == MarketKind::Spot && !d.side.is_buy();
+    let reduce_only = d.reduce_only || spot_sell || pos.map(|ps| ps.is_long != d.side.is_buy() && size <= ps.size).unwrap_or(false);
     let ctx = risk::Context {
         limits: &env.settings.risk,
         market: &m,
