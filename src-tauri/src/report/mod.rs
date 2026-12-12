@@ -78,6 +78,33 @@ pub fn record(net: Network, account: &str, m: &Market, placed: &[Placed], spread
                     sent_at
                 ],
             )?;
+            let early: Vec<(i64, i64, bool, String, String)> = {
+                let mut q = c.prepare("SELECT tid, time, is_buy, px, sz FROM exec_fills WHERE net = ?1 AND account = ?2 AND oid = ?3 AND kind = 'Extern'")?;
+                let rows = q.query_map(params![net.as_str(), acc, p.oid as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?;
+                rows.collect::<std::result::Result<_, _>>()?
+            };
+            for (tid, time, is_buy, px, sz) in early {
+                let reference = p.reference.filter(|x| !x.is_zero());
+                let slip = match (reference, px.parse::<Decimal>(), sz.parse::<Decimal>()) {
+                    (Some(rf), Ok(px), Ok(sz)) => Some(slippage(is_buy, px, rf, sz)),
+                    _ => None,
+                };
+                c.execute(
+                    "UPDATE exec_fills SET kind = ?1, reference = ?2, spread_bps = ?3, slip_bps = ?4, slip_usd = ?5, delay_ms = ?6 WHERE net = ?7 AND account = ?8 AND tid = ?9 AND time = ?10",
+                    params![
+                        p.kind,
+                        reference.map(|d| d.to_string()),
+                        spread.map(|d| d.to_string()),
+                        slip.map(|x| x.0.to_string()),
+                        slip.map(|x| x.1.to_string()),
+                        (time - sent_at).max(0),
+                        net.as_str(),
+                        acc,
+                        tid,
+                        time
+                    ],
+                )?;
+            }
         }
         Ok(())
     });
