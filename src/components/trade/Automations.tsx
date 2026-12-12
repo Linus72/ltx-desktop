@@ -6,6 +6,8 @@ import { act } from "../../lib/actions";
 import { fmtNum } from "../../lib/format";
 import { useOrderForm } from "../../stores/orderForm";
 import { Button, Checkbox, Dialog, NumberInput, Row, Segmented } from "../ui";
+import { useLicensed } from "../../stores/license";
+import { ProLocked } from "../license/ProGate";
 
 export const DEFAULT_AUTO: Automation = {
   breakeven: true,
@@ -237,6 +239,7 @@ function rulesText(p: PositionPlan): string[] {
 
 export function PlanDialog({ plan, onClose }: { plan: PositionPlan; onClose: () => void }) {
   const [edit, setEdit] = useState<Automation | null>(null);
+  const pro = useLicensed();
   const rules = rulesText(plan);
   return (
     <Dialog title={`Plan · ${plan.coin}`} onClose={onClose}>
@@ -248,7 +251,9 @@ export function PlanDialog({ plan, onClose }: { plan: PositionPlan; onClose: () 
       <div className="flex flex-col gap-0.5 text-label">
         {rules.length ? rules.map((r) => <span key={r}>{r}</span>) : <span className="text-muted">Keine Automationen</span>}
       </div>
-      {edit ? (
+      {!pro ? (
+        <ProLocked what="Automationen" compact />
+      ) : edit ? (
         <>
           <AutomationEditor value={edit} onChange={setEdit} />
           <div className="grid grid-cols-2 gap-2">

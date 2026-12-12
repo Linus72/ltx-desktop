@@ -1,10 +1,12 @@
 import type { OrderDraft, Side } from "../../bindings";
 import type { OrderForm } from "../../stores/orderForm";
 import { tpPayload } from "./TpLevels";
+import { licensed } from "../../stores/license";
 
 const opt = (s: string) => (s.trim() === "" || s === "." ? null : s);
 
 export function buildDraft(f: OrderForm, marketId: string, side: Side): OrderDraft {
+  const pro = licensed();
   return {
     marketId,
     side,
@@ -19,9 +21,9 @@ export function buildDraft(f: OrderForm, marketId: string, side: Side): OrderDra
     tp: f.tpsl ? tpPayload(f.tps).tp : null,
     tps: f.tpsl ? (tpPayload(f.tps).tps ?? undefined) : undefined,
     sl: f.tpsl ? opt(f.sl) : null,
-    stopMode: f.tpsl && f.stopMode ? f.stopMode : undefined,
-    auto: f.tpsl && f.auto ? f.auto : undefined,
-    targets: f.tpsl ? f.targets.filter((t) => opt(t.px) && opt(t.pct)).map((t) => ({ px: t.px, pct: t.pct })) : undefined,
+    stopMode: pro && f.tpsl && f.stopMode ? f.stopMode : undefined,
+    auto: pro && f.tpsl && f.auto ? f.auto : undefined,
+    targets: pro && f.tpsl ? f.targets.filter((t) => opt(t.px) && opt(t.pct)).map((t) => ({ px: t.px, pct: t.pct })) : undefined,
     scale:
       f.kind === "scale" && opt(f.scaleStart) && opt(f.scaleEnd)
         ? { startPx: f.scaleStart, endPx: f.scaleEnd, count: Number(f.scaleCount) || 2, skew: opt(f.scaleSkew) ?? "1" }
