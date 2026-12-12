@@ -519,6 +519,19 @@ pub async fn modify_order(
     sz: Option<Decimal>,
 ) -> Result<OrderResult> {
     env!(state, core, settings, book, None::<&str>);
+    if core.net.is_mainnet() {
+        let grows = state
+            .accounts
+            .snapshot
+            .read()
+            .open_orders
+            .iter()
+            .find(|o| o.oid == oid && !o.reduce_only)
+            .and_then(|o| sz.filter(|n| *n > o.sz).map(|n| n * px.or(trigger_px).unwrap_or(o.limit_px)));
+        if grows.is_some() {
+            order_gate(&state, grows).await?;
+        }
+    }
     let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
     exec::modify(&env, oid, px, trigger_px, sz).await
 }
@@ -547,6 +560,13 @@ pub async fn close_position(state: S<'_>, market_id: String, pct: Decimal, limit
 #[tauri::command]
 pub async fn reverse_position(state: S<'_>, market_id: String) -> Result<OrderResult> {
     env!(state, core, settings, book, Some(market_id.as_str()));
+    if core.net.is_mainnet() {
+        let size = state.accounts.snapshot.read().positions.iter().find(|p| p.market_id == market_id).map(|p| p.size);
+        let px = book.as_ref().and_then(|b| b.mid()).or_else(|| core.universe.ctx(&market_id).and_then(|c| c.mark_px));
+        if let (Some(size), Some(px)) = (size, px) {
+            order_gate(&state, Some(size * px)).await?;
+        }
+    }
     let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
     exec::reverse_position(&env, &market_id).await
 }
