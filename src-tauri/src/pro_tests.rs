@@ -87,6 +87,15 @@ fn stealth_rest_price_falls_back_between_mark_and_mid() {
     assert_eq!(rest_px(RestPx { mark: None, mid: None }, TriggerSource::Mark), None);
 }
 
+#[test]
+fn stealth_ignores_rest_prices_from_an_earlier_outage() {
+    use crate::pro::stealth::fresh;
+    assert!(fresh(1_000, 4_000));
+    assert!(fresh(1_000, 11_000));
+    assert!(!fresh(1_000, 11_001));
+    assert!(!fresh(0, 3_600_000));
+}
+
 // ---------------------------------------------------------------- Materialisieren
 
 #[test]

@@ -13,6 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const REST_EVERY_MS: i64 = 3_000;
+const REST_MAX_AGE_MS: i64 = 10_000;
 const EXIT_TRIES: usize = 4;
 const DISCONNECT_ALARM_MS: i64 = 5_000;
 
@@ -25,7 +26,7 @@ pub struct RestPx {
 #[derive(Default)]
 pub struct Prices {
     pub last: HashMap<String, Decimal>,
-    pub rest: HashMap<String, RestPx>,
+    pub rest: HashMap<String, (RestPx, i64)>,
     pub rest_at: i64,
     pub trades: HashMap<String, tokio::task::JoinHandle<()>>,
     pub alarmed: bool,
@@ -60,6 +61,10 @@ pub(crate) fn link(connected: bool, down_since: Option<i64>, now: i64) -> Link {
     }
 }
 
+pub(crate) fn fresh(at: i64, now: i64) -> bool {
+    now - at <= REST_MAX_AGE_MS
+}
+
 pub(crate) fn rest_px(r: RestPx, source: TriggerSource) -> Option<Decimal> {
     match source {
         TriggerSource::Mark => r.mark.or(r.mid),
@@ -91,6 +96,7 @@ impl ProEngine {
         match link(connected, down, now) {
             Link::WentDown => {
                 *self.ws_down_since.lock() = Some(now);
+                self.prices.lock().rest.clear();
                 self.emit();
             }
             Link::Down(ms) => self.disconnect_alarm(&st, ms),
@@ -194,15 +200,15 @@ impl ProEngine {
                 let Some(raw) = ctxs.get(i) else { continue };
                 let mut c = MarketCtx::default();
                 crate::hl::streams::merge_ctx(&mut c, raw);
-                pr.rest.insert(p.coin.clone(), RestPx { mark: c.mark_px, mid: c.mid_px });
+                pr.rest.insert(p.coin.clone(), (RestPx { mark: c.mark_px, mid: c.mid_px }, now_ms()));
             }
         }
     }
 
     pub(crate) fn price(&self, st: &AppState, core: &Core, p: &PositionPlan, rest: bool) -> Option<Decimal> {
         if rest {
-            let r = *self.prices.lock().rest.get(&p.coin)?;
-            return rest_px(r, p.source);
+            let (r, at) = *self.prices.lock().rest.get(&p.coin)?;
+            return fresh(at, now_ms()).then(|| rest_px(r, p.source)).flatten();
         }
         let ctx = core.universe.ctx(&p.market_id);
         match p.source {
