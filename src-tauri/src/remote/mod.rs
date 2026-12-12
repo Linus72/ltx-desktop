@@ -216,11 +216,14 @@ impl Telegram {
     async fn on_message(self: &Arc<Self>, m: &Value, chat: Option<i64>) {
         let Some(from) = m.pointer("/chat/id").and_then(|x| x.as_i64()) else { return };
         if !accept_chat(chat, from) {
-            let c = m.get("chat");
-            let name = ["title", "username", "first_name"].iter().find_map(|k| c.and_then(|c| c.get(*k)).and_then(|v| v.as_str())).unwrap_or("").to_string();
             let mut s = self.status.write();
-            s.foreign_chat_id = Some(from);
-            s.foreign_chat_name = Some(name);
+            if chat.is_none() && s.foreign_chat_id.is_none() {
+                let c = m.get("chat");
+                let get = |k: &str| c.and_then(|c| c.get(k)).and_then(|v| v.as_str()).filter(|v| !v.is_empty());
+                let name = get("username").map(|u| format!("@{u}")).or_else(|| get("title").map(str::to_string)).or_else(|| get("first_name").map(str::to_string));
+                s.foreign_chat_id = Some(from);
+                s.foreign_chat_name = name;
+            }
             return;
         }
         let date = m.get("date").and_then(|d| d.as_i64()).unwrap_or(0);
