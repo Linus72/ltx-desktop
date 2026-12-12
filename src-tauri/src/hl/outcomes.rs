@@ -10,7 +10,7 @@ fn fields(desc: &str) -> Fields<'_> {
 
 fn when(s: &str) -> String {
     let (d, t) = s.split_once('-').unwrap_or((s, ""));
-    if d.len() != 8 {
+    if d.len() != 8 || !digits(d) {
         return s.to_string();
     }
     let mut out = if crate::i18n::english() {
@@ -18,7 +18,7 @@ fn when(s: &str) -> String {
     } else {
         format!("{}.{}.", &d[6..8], &d[4..6])
     };
-    if t.len() == 4 && t != "0000" {
+    if t.len() == 4 && digits(t) && t != "0000" {
         out.push_str(&format!(" {}:{} UTC", &t[0..2], &t[2..4]));
     } else if t == "0000" {
         out.push_str(" 00:00 UTC");
@@ -133,9 +133,13 @@ pub fn label(o: &Value, q: Option<&Value>) -> (String, String) {
     (tidy(title), tidy(side))
 }
 
+fn digits(s: &str) -> bool {
+    s.bytes().all(|b| b.is_ascii_digit())
+}
+
 fn parse_when(s: &str) -> Option<i64> {
     let (d, t) = s.split_once('-').unwrap_or((s, "0000"));
-    if d.len() != 8 || t.len() < 4 {
+    if d.len() != 8 || !digits(d) || !t.get(..4).is_some_and(digits) {
         return None;
     }
     let date = jiff::civil::Date::new(d[0..4].parse().ok()?, d[4..6].parse().ok()?, d[6..8].parse().ok()?).ok()?;
@@ -242,6 +246,11 @@ mod tests {
         assert_eq!(expiry(&o("x", "", ["Yes", "No"]), Some(&fed)), Some(ms("20270127-1900")));
         assert_eq!(expiry(&o("x", "deadline:20270101", ["Yes", "No"]), None), Some(ms("20270101-0000")));
         assert_eq!(expiry(&o("x", "participant:A", ["Yes", "No"]), None), None);
+        assert_eq!(expiry(&o("x", "expiry:2027März", ["Yes", "No"]), None), None);
+        assert_eq!(expiry(&o("x", "expiry:20270101-1ä0", ["Yes", "No"]), None), None);
+        assert_eq!(when("2027März"), "2027März");
+        assert_eq!(when("20270101-1ä0"), "01.01.");
+        assert_eq!(expiry(&o("x", "expiry:20270101-1äü", ["Yes", "No"]), None), None);
         assert_eq!(ms("20261130-0600"), 1_796_018_400_000);
     }
 }
