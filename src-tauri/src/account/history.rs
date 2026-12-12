@@ -52,16 +52,18 @@ async fn paged(hl: &Hyperliquid, ty: &str, user: &str, start: i64, end: i64, cap
 pub async fn fills(hl: &Hyperliquid, uni: &UniverseService, user: &str, start: i64, end: i64) -> Result<Vec<Fill>> {
     let raw = paged(hl, "userFillsByTime", user, start, end, 10_000).await?;
     let mut list: Vec<Fill> = raw.iter().filter_map(|f| parse::fill(f, uni)).collect();
+    let mut seen = std::collections::HashSet::new();
+    list.retain(|f| seen.insert((f.tid, f.oid, f.time)));
     list.sort_by_key(|x| std::cmp::Reverse(x.time));
-    list.dedup_by(|a, b| a.tid == b.tid && a.time == b.time);
     Ok(list)
 }
 
 pub async fn funding(hl: &Hyperliquid, user: &str, start: i64, end: i64) -> Result<Vec<FundingPayment>> {
     let raw = paged(hl, "userFunding", user, start, end, 10_000).await?;
     let mut list: Vec<FundingPayment> = raw.iter().filter_map(parse::funding).collect();
+    let mut seen = std::collections::HashSet::new();
+    list.retain(|f| seen.insert((f.time, f.coin.clone())));
     list.sort_by_key(|x| std::cmp::Reverse(x.time));
-    list.dedup_by(|a, b| a.time == b.time && a.coin == b.coin);
     Ok(list)
 }
 
@@ -101,6 +103,8 @@ pub async fn ledger(hl: &Hyperliquid, user: &str, start: i64, end: i64) -> Resul
             })
         })
         .collect();
+    let mut seen = std::collections::HashSet::new();
+    list.retain(|e| seen.insert((e.time, e.hash.clone(), e.kind.clone(), e.usdc, e.detail.clone())));
     list.sort_by_key(|x| std::cmp::Reverse(x.time));
     Ok(list)
 }
