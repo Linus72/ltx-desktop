@@ -482,6 +482,7 @@ macro_rules! env {
 
 #[tauri::command]
 pub async fn place_order(app: tauri::AppHandle, state: S<'_>, draft: crate::types::OrderDraft) -> Result<OrderResult> {
+    crate::license::check_draft(&draft)?;
     env!(state, core, settings, book, Some(draft.market_id.as_str()));
     let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
     if core.net.is_mainnet() && !draft.reduce_only {
@@ -1486,19 +1487,31 @@ fn plugins() -> Result<std::sync::Arc<crate::plugins::Plugins>> {
     crate::plugins::get().ok_or_else(|| AppError::Other("Plugins nicht bereit".into()))
 }
 
+fn plugin_view(mut s: crate::types::PluginState) -> crate::types::PluginState {
+    if !crate::license::active() {
+        for p in &mut s.plugins {
+            p.url = None;
+        }
+    }
+    s
+}
+
 #[tauri::command]
 pub async fn plugin_state() -> Result<crate::types::PluginState> {
-    Ok(plugins()?.state())
+    Ok(plugin_view(plugins()?.state()))
 }
 
 #[tauri::command]
 pub async fn plugin_set_enabled(id: String, on: bool, approve: bool) -> Result<crate::types::PluginState> {
-    plugins()?.set_enabled(&id, on, approve)
+    if on {
+        crate::license::require()?;
+    }
+    plugins()?.set_enabled(&id, on, approve).map(plugin_view)
 }
 
 #[tauri::command]
 pub async fn plugin_remove(id: String) -> Result<crate::types::PluginState> {
-    plugins()?.remove(&id)
+    plugins()?.remove(&id).map(plugin_view)
 }
 
 #[tauri::command]
@@ -1518,4 +1531,23 @@ pub async fn plugin_inspect(state: S<'_>) -> Result<Option<crate::types::PluginI
 pub async fn plugin_install(token: String, confirmed: bool) -> Result<crate::types::PluginState> {
     let p = plugins()?;
     tokio::task::spawn_blocking(move || p.install(&token, confirmed)).await.map_err(|e| AppError::Other(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn license_status() -> Result<crate::types::LicenseStatus> {
+    Ok(crate::license::status())
+}
+
+#[tauri::command]
+pub async fn license_install(app: tauri::AppHandle) -> Result<crate::types::LicenseStatus> {
+    let s = tauri::async_runtime::spawn_blocking(crate::license::install_from_clipboard).await.map_err(|e| AppError::Other(e.to_string()))??;
+    crate::license::changed(&app);
+    Ok(s)
+}
+
+#[tauri::command]
+pub async fn license_remove(app: tauri::AppHandle) -> Result<crate::types::LicenseStatus> {
+    let s = tauri::async_runtime::spawn_blocking(crate::license::remove).await.map_err(|e| AppError::Other(e.to_string()))??;
+    crate::license::changed(&app);
+    Ok(s)
 }

@@ -15,6 +15,7 @@ pub mod i18n;
 mod i18n_en;
 pub mod journal;
 pub mod keys;
+pub mod license;
 pub mod ledger;
 mod logging;
 pub mod market;
@@ -59,6 +60,7 @@ pub fn run() {
             }
             let data_dir = app.path().app_data_dir()?;
             let db = Arc::new(db::Db::open(&data_dir.join("ltx.sqlite"))?);
+            license::init();
             sessions::init(&data_dir);
             report::init(db.clone());
             plugins::init(&data_dir, db.clone());
@@ -112,6 +114,7 @@ pub fn run() {
             algos.start(app.handle().clone());
             remote::init().start(app.handle().clone());
             applock::start(app.handle().clone());
+            license::start(app.handle().clone());
             let st = app.state::<AppState>();
             if let Some(accent) = st.settings().accent {
                 dock::apply(app.handle(), Some(&accent));
@@ -263,6 +266,9 @@ pub fn run() {
             commands::plugin_remove,
             commands::plugin_inspect,
             commands::plugin_install,
+            commands::license_status,
+            commands::license_install,
+            commands::license_remove,
         ];
             move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
                 let origin = invoke.message.headers().get("Origin").and_then(|v| v.to_str().ok()).unwrap_or("");
@@ -272,6 +278,10 @@ pub fn run() {
                 }
                 if !applock::allowed(invoke.message.command()) {
                     invoke.resolver.reject(applock::LOCKED_MSG);
+                    return true;
+                }
+                if license::gated(invoke.message.command()) && !license::active() {
+                    invoke.resolver.reject(license::PRO_MSG);
                     return true;
                 }
                 handler(invoke)

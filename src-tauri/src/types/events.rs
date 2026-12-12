@@ -52,4 +52,5 @@ pub enum AppEvent {
     /// Alarm mit Ton (zusätzlich zur Mitteilung).
     Alarm(Notice),
     Locked(bool),
+    License(super::LicenseStatus),
 }
