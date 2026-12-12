@@ -502,6 +502,12 @@ pub fn first_oid(r: &OrderResult) -> Option<u64> {
     })
 }
 
+pub const NO_POSITION: &str = "Keine offene Position";
+
+pub fn no_position(m: &str) -> bool {
+    m == NO_POSITION || m == crate::i18n::text(NO_POSITION)
+}
+
 pub async fn place_stop(env: &Env<'_>, market_id: &str, trigger: Decimal) -> Result<OrderResult> {
     place_tpsl(env, market_id, Some(trigger), None).await
 }
@@ -755,7 +761,7 @@ pub async fn adjust_margin(env: &Env<'_>, market_id: &str, usd: Decimal) -> Resu
 }
 
 fn position_of(snap: &AccountSnapshot, market_id: &str) -> Result<Position> {
-    snap.positions.iter().find(|p| p.market_id == market_id).cloned().ok_or_else(|| AppError::Invalid(tr!("Keine offene Position")))
+    snap.positions.iter().find(|p| p.market_id == market_id).cloned().ok_or_else(|| AppError::Invalid(crate::i18n::text(NO_POSITION).to_string()))
 }
 
 pub fn close_size(m: &Market, size: Decimal, pct: Decimal) -> Decimal {

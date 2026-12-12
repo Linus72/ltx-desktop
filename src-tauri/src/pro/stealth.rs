@@ -268,7 +268,7 @@ impl ProEngine {
                     last = format!("Rest {remaining} nicht gefüllt");
                 }
                 Ok(r) => last = r.message,
-                Err(AppError::Invalid(m)) if m.contains("Keine offene Position") => {
+                Err(AppError::Invalid(m)) if exec::no_position(&m) => {
                     done = true;
                     break;
                 }

@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 const PLACE_GRACE_MS: i64 = 10_000;
 const MAX_ATTEMPTS: u32 = 2;
+const POSITION_WAIT_STEPS: u32 = 30;
 
 pub fn book(st: &AppState, market_id: &str) -> Option<OrderBook> {
     st.feed_for(market_id).map(|f| f.book.read().clone()).filter(|b| b.ready)
@@ -196,16 +197,29 @@ impl ProEngine {
     /// Setzt den Börsen-Stop eines Plans (Notfall-Stop im Stealth-Modus), zwei Versuche, sonst schließen.
     pub async fn secure(self: &Arc<Self>, env: &Env<'_>, id: i64) {
         let Some(_busy) = self.busy_begin(id) else { return };
+        let Some(market_id) = self.plans.read().iter().find(|p| p.id == id).map(|p| p.market_id.clone()) else { return };
+        for _ in 0..POSITION_WAIT_STEPS {
+            if env.acc.snapshot.read().positions.iter().any(|x| x.market_id == market_id) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
         let mut last = String::new();
+        let mut unseen = false;
         for _ in 0..MAX_ATTEMPTS {
             match self.place_protection(env, id).await {
                 Ok(()) => return,
                 Err(err) => {
+                    unseen = matches!(&err, AppError::Invalid(m) if exec::no_position(m));
                     last = err.to_string();
                     tracing::warn!(id, %last, "Schutz-Stop fehlgeschlagen");
                     tokio::time::sleep(std::time::Duration::from_millis(400)).await;
                 }
             }
+        }
+        if unseen {
+            self.update_plan(id, |x| push_log(x, "protect", "Position noch nicht sichtbar, der Schutzwächter setzt den Stop"));
+            return;
         }
         self.fail_safe(env, id, &last).await;
     }
