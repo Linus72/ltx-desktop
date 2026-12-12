@@ -38,7 +38,12 @@ pub fn day_bounds(now_ms: i64, start_hour: u8) -> (i64, i64, String) {
     let h = u32::from(start_hour.min(23));
     let at = |d: chrono::NaiveDate| {
         let naive = d.and_time(NaiveTime::from_hms_opt(h, 0, 0).unwrap_or_default());
-        Local.from_local_datetime(&naive).earliest().map(|t| t.timestamp_millis()).unwrap_or(now_ms)
+        Local
+            .from_local_datetime(&naive)
+            .earliest()
+            .or_else(|| Local.from_local_datetime(&(naive + CDur::hours(1))).earliest())
+            .map(|t| t.timestamp_millis())
+            .unwrap_or_else(|| naive.and_utc().timestamp_millis())
     };
     let mut day = now.date_naive();
     if now_ms < at(day) {
@@ -61,14 +66,13 @@ pub fn in_hours(r: &RiskRules, now_ms: i64) -> bool {
     }
     let now = Local.timestamp_millis_opt(now_ms).single().unwrap_or_else(Local::now);
     let wd = now.weekday().number_from_monday() as u8;
-    if !r.weekdays.contains(&wd) {
-        return false;
-    }
+    let prev = if wd == 1 { 7 } else { wd - 1 };
+    let day_ok = |d: u8| r.weekdays.contains(&d);
     let cur = now.hour() * 60 + now.minute();
     match (minutes(&r.hours_start), minutes(&r.hours_end)) {
-        (Some(a), Some(b)) if a < b => cur >= a && cur < b,
-        (Some(a), Some(b)) if a > b => cur >= a || cur < b,
-        _ => true,
+        (Some(a), Some(b)) if a < b => day_ok(wd) && cur >= a && cur < b,
+        (Some(a), Some(b)) if a > b => (cur >= a && day_ok(wd)) || (cur < b && day_ok(prev)),
+        _ => day_ok(wd),
     }
 }
 

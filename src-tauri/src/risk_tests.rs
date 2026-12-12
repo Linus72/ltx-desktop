@@ -382,3 +382,15 @@ fn stats_win_rate_expectancy_drawdown() {
     assert_eq!(s.equity.last().map(|e| e.r), Some(dec!(3)));
     assert_eq!(s.heat.len(), 84);
 }
+
+#[test]
+fn overnight_hours_count_for_the_starting_weekday() {
+    let at = |y: i32, m: u32, d: u32, h: u32| Local.from_local_datetime(&chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, 0, 0).unwrap()).earliest().unwrap().timestamp_millis();
+    let r = RiskRules { hours: true, hours_start: "22:00".into(), hours_end: "06:00".into(), weekdays: vec![1, 2, 3, 4, 5], ..all_off() };
+    assert!(rules::in_hours(&r, at(2026, 12, 18, 23)), "Freitag 23 Uhr");
+    assert!(rules::in_hours(&r, at(2026, 12, 19, 2)), "Samstag 2 Uhr gehört zur Freitagnacht");
+    assert!(!rules::in_hours(&r, at(2026, 12, 19, 23)), "Samstag 23 Uhr");
+    assert!(!rules::in_hours(&r, at(2026, 12, 14, 2)), "Montag 2 Uhr gehört zur Sonntagnacht");
+    assert!(rules::in_hours(&r, at(2026, 12, 15, 2)), "Dienstag 2 Uhr");
+    assert!(!rules::in_hours(&r, at(2026, 12, 15, 12)), "Dienstag Mittag");
+}
