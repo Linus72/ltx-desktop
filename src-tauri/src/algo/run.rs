@@ -346,7 +346,7 @@ impl AlgoEngine {
             return;
         }
         let now = now_ms();
-        if !a.status.open() && !(a.status == AlgoStatus::Done && now - a.updated < 120_000) {
+        if !a.status.open() && now - a.updated >= 120_000 {
             return;
         }
         let Some(pro) = crate::pro::get() else { return };
