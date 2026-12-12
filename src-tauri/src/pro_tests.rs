@@ -610,3 +610,121 @@ async fn live_carry_pairs() {
         }
     }
 }
+
+// ------------------------------------------------------------------------- Lizenz
+
+fn test_issuer() -> alloy::signers::local::PrivateKeySigner {
+    alloy::signers::local::PrivateKeySigner::from_slice(&[7u8; 32]).unwrap()
+}
+
+fn lic(expires: Option<i64>) -> crate::license::License {
+    crate::license::License { product: crate::license::PRODUCT.into(), v: 1, id: "a1b2c3".into(), name: "Test".into(), issued: 1_000, expires }
+}
+
+#[test]
+fn license_signed_by_issuer_is_valid() {
+    use crate::license::{sign, verify};
+    let s = test_issuer();
+    let token = sign(&lic(None), &s).unwrap();
+    assert_eq!(verify(&token, s.address()).unwrap(), lic(None));
+    let wrapped: String = token.chars().enumerate().flat_map(|(i, c)| if i % 40 == 39 { vec![c, '\n', ' '] } else { vec![c] }).collect();
+    assert_eq!(verify(&wrapped, s.address()).unwrap().id, "a1b2c3");
+}
+
+#[test]
+fn license_rejects_other_issuer_and_tampering() {
+    use crate::license::{sign, verify};
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use base64::Engine;
+    let s = test_issuer();
+    let other = alloy::signers::local::PrivateKeySigner::from_slice(&[9u8; 32]).unwrap();
+    let token = sign(&lic(None), &other).unwrap();
+    assert!(verify(&token, s.address()).is_err());
+    assert!(verify(&sign(&lic(None), &s).unwrap(), alloy::primitives::Address::ZERO).is_err());
+    let good = sign(&lic(Some(2_000)), &s).unwrap();
+    let (head, sig) = good.rsplit_once('.').unwrap();
+    let payload = String::from_utf8(URL_SAFE_NO_PAD.decode(head.trim_start_matches("LTXPRO1.")).unwrap()).unwrap();
+    let forged = payload.replace("\"expires\":2000", "\"expires\":null");
+    assert_ne!(forged, payload);
+    assert!(verify(&format!("LTXPRO1.{}.{sig}", URL_SAFE_NO_PAD.encode(forged)), s.address()).is_err());
+    assert!(verify(&good.replacen("LTXPRO1.", "LTXPRO2.", 1), s.address()).is_err());
+    assert!(verify("kein schlüssel", s.address()).is_err());
+}
+
+#[test]
+fn license_payload_must_be_well_formed() {
+    use crate::license::{sign, verify};
+    let s = test_issuer();
+    let mut wrong = lic(None);
+    wrong.product = "Anderes".into();
+    assert!(verify(&sign(&wrong, &s).unwrap(), s.address()).is_err());
+    let mut v2 = lic(None);
+    v2.v = 2;
+    assert!(verify(&sign(&v2, &s).unwrap(), s.address()).is_err());
+    assert!(verify(&sign(&lic(Some(1_000)), &s).unwrap(), s.address()).is_err());
+    let mut nameless = lic(None);
+    nameless.name = " ".into();
+    assert!(verify(&sign(&nameless, &s).unwrap(), s.address()).is_err());
+}
+
+#[test]
+fn license_expires_at_its_end() {
+    use crate::license::state_at;
+    assert_eq!(state_at(None, 5), LicenseState::None);
+    assert_eq!(state_at(Some(&lic(None)), i64::MAX), LicenseState::Valid);
+    assert_eq!(state_at(Some(&lic(Some(2_000))), 1_999), LicenseState::Valid);
+    assert_eq!(state_at(Some(&lic(Some(2_000))), 2_000), LicenseState::Expired);
+}
+
+#[test]
+fn license_issuer_is_configured() {
+    assert_ne!(crate::license::issuer(), alloy::primitives::Address::ZERO);
+}
+
+#[test]
+fn license_gates_pro_commands_but_never_safety() {
+    use crate::license::gated;
+    let handlers = include_str!("lib.rs");
+    for cmd in ["algo_submit", "screener_open", "pair_open", "carry_quote", "calendar_import", "tax_export", "telegram_set_token", "plugin_install", "market_hours", "outcomes"] {
+        assert!(gated(cmd), "{cmd}");
+    }
+    for cmd in ["pro_materialize", "pro_state", "algo_pause", "algo_cancel", "algo_state", "pair_close", "screener_close", "telegram_delete_token", "plugin_remove", "plugin_state", "app_unlock", "app_lock_now", "license_install", "license_status", "place_order", "close_position", "kill_switch"] {
+        assert!(!gated(cmd), "{cmd}");
+        assert!(handlers.contains(&format!("commands::{cmd},")), "{cmd} fehlt im Handler");
+    }
+    let src = include_str!("license.rs");
+    let list = src.split("const GATED").nth(1).unwrap().split("];").next().unwrap();
+    for name in list.split('"').skip(1).step_by(2) {
+        assert!(handlers.contains(&format!("commands::{name},")), "{name} ist kein Befehl");
+    }
+}
+
+fn plain_draft() -> OrderDraft {
+    serde_json::from_value(serde_json::json!({
+        "marketId": "perp:BTC", "side": "buy", "kind": "market", "px": null, "triggerPx": null, "size": "0.01",
+        "sizePct": null, "tp": null, "sl": "90000", "scale": null, "twap": null
+    }))
+    .unwrap()
+}
+
+#[test]
+fn license_needed_only_for_pro_order_fields() {
+    use crate::license::uses_pro;
+    let d = plain_draft();
+    assert!(!uses_pro(&d));
+    let mut s = d.clone();
+    s.stop_mode = Some(StopMode::Stealth);
+    assert!(uses_pro(&s));
+    let mut e = d.clone();
+    e.stop_mode = Some(StopMode::Exchange);
+    assert!(!uses_pro(&e));
+    let mut a = d.clone();
+    a.auto = Some(Automation::default());
+    assert!(uses_pro(&a));
+    let mut t = d.clone();
+    t.targets = Some(vec![]);
+    assert!(!uses_pro(&t));
+    t.targets = Some(vec![DraftTarget { px: dec!(110000), pct: dec!(50) }]);
+    assert!(uses_pro(&t));
+    assert!(crate::license::check_draft(&d).is_ok());
+}
