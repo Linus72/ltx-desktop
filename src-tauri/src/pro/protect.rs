@@ -179,38 +179,27 @@ impl ProEngine {
             StopMode::Stealth => pl.emergency_oid,
             StopMode::Exchange => pl.stop_oid,
         };
-        if !self.busy_begin(id) {
-            return Ok(());
-        }
-        let r = self.place_protection(env, id).await;
-        self.busy_end(id);
-        r?;
+        let Some(_busy) = self.busy_begin(id) else {
+            return Err(AppError::Invalid(format!("{}: Plan wird gerade bearbeitet", pl.coin)));
+        };
+        self.place_protection(env, id).await?;
         if let Some(o) = old {
             self.orphans.lock().push(o);
         }
         Ok(())
     }
 
-    pub(crate) fn busy_begin(&self, id: i64) -> bool {
-        self.busy.lock().insert(id)
-    }
-
-    pub(crate) fn busy_end(&self, id: i64) {
-        self.busy.lock().remove(&id);
+    pub(crate) fn busy_begin(&self, id: i64) -> Option<Busy<'_>> {
+        self.busy.lock().insert(id).then_some(Busy { e: self, id })
     }
 
     /// Setzt den Börsen-Stop eines Plans (Notfall-Stop im Stealth-Modus), zwei Versuche, sonst schließen.
     pub async fn secure(self: &Arc<Self>, env: &Env<'_>, id: i64) {
-        if !self.busy_begin(id) {
-            return;
-        }
+        let Some(_busy) = self.busy_begin(id) else { return };
         let mut last = String::new();
         for _ in 0..MAX_ATTEMPTS {
             match self.place_protection(env, id).await {
-                Ok(()) => {
-                    self.busy_end(id);
-                    return;
-                }
+                Ok(()) => return,
                 Err(err) => {
                     last = err.to_string();
                     tracing::warn!(id, %last, "Schutz-Stop fehlgeschlagen");
@@ -219,7 +208,6 @@ impl ProEngine {
             }
         }
         self.fail_safe(env, id, &last).await;
-        self.busy_end(id);
     }
 
     async fn place_protection(&self, env: &Env<'_>, id: i64) -> Result<()> {
@@ -335,5 +323,16 @@ impl ProEngine {
                 push_log(x, "stop", &format!("Stop verschoben @ {px}"));
             }
         });
+    }
+}
+
+pub(crate) struct Busy<'a> {
+    e: &'a ProEngine,
+    id: i64,
+}
+
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        self.e.busy.lock().remove(&self.id);
     }
 }

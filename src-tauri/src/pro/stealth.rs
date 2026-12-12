@@ -231,9 +231,7 @@ impl ProEngine {
 
     /// Schließt die Position reduce-only per IOC, bis zu vier Versuche mit frischem Referenzpreis.
     pub(crate) async fn fire(self: &Arc<Self>, st: &AppState, core: &Arc<Core>, p: &PositionPlan, px: Decimal, what: &str, rest: bool) {
-        if !self.busy_begin(p.id) {
-            return;
-        }
+        let Some(_busy) = self.busy_begin(p.id) else { return };
         let text = format!("{what} ausgelöst @ {px} ({})", source_name(p.source));
         self.update_plan(p.id, |x| {
             x.state = PlanState::Triggered;
@@ -244,10 +242,7 @@ impl ProEngine {
             self.remote(crate::remote::AlarmKind::Stop, &format!("{what} ausgelöst"), &format!("{} {}: {text}", p.coin, if p.is_long { "Long" } else { "Short" }));
         }
         let size = st.accounts.snapshot.read().positions.iter().find(|x| x.coin == p.coin && x.is_long == p.is_long).map(|x| x.size);
-        let Some(mut remaining) = size else {
-            self.busy_end(p.id);
-            return;
-        };
+        let Some(mut remaining) = size else { return };
         let settings = st.settings();
         let mut last = String::new();
         let mut done = false;
@@ -297,6 +292,5 @@ impl ProEngine {
             self.journal_note(&p.coin, &msg);
             self.alarm("Stealth-Stop unvollständig", &msg);
         }
-        self.busy_end(p.id);
     }
 }

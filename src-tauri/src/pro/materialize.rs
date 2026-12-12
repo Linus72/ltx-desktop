@@ -21,9 +21,9 @@ impl ProEngine {
         if pl.mode != StopMode::Stealth {
             return Ok(());
         }
-        if !self.busy_begin(id) {
+        let Some(_busy) = self.busy_begin(id) else {
             return Err(AppError::Invalid(format!("{}: Plan wird gerade bearbeitet", pl.coin)));
-        }
+        };
         let res = exec::place_tpsl(env, &pl.market_id, Some(pl.stop), pl.take_profit).await;
         let out = match res {
             Ok(r) if r.ok => {
@@ -55,7 +55,6 @@ impl ProEngine {
             let text = format!("Materialisieren fehlgeschlagen ({why}): {e}. Notfall-Stop bleibt.");
             self.update_plan(id, |x| push_log(x, "materialize", &text));
         }
-        self.busy_end(id);
         out
     }
 
