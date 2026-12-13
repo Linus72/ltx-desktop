@@ -37,6 +37,7 @@ pub fn get() -> Option<Arc<ProEngine>> {
 
 const PENDING_GRACE_MS: i64 = 15_000;
 const LOG_MAX: usize = 200;
+const EMERGENCY_MEMORY_MS: i64 = 600_000;
 
 pub struct ProEngine {
     pub(crate) db: Arc<Db>,
@@ -55,6 +56,7 @@ pub struct ProEngine {
     pub(crate) exiting: AtomicBool,
     pub(crate) candles: Mutex<CandleCache>,
     pub(crate) orphans: Mutex<Vec<u64>>,
+    closed_emergency: Mutex<HashMap<u64, i64>>,
 }
 
 impl ProEngine {
@@ -75,6 +77,7 @@ impl ProEngine {
             prices: Mutex::new(stealth::Prices::default()),
             exiting: AtomicBool::new(false),
             candles: Mutex::new(HashMap::new()),
+            closed_emergency: Mutex::new(HashMap::new()),
             orphans: Mutex::new(Vec::new()),
         }
     }
@@ -192,6 +195,12 @@ impl ProEngine {
         }
         let _ = store::save(&self.db, p);
         if p.state == PlanState::Closed {
+            if let Some(oid) = p.emergency_oid {
+                let now = now_ms();
+                let mut seen = self.closed_emergency.lock();
+                seen.retain(|_, t| now - *t < EMERGENCY_MEMORY_MS);
+                seen.insert(oid, now);
+            }
             plans.retain(|x| x.id != id);
         }
         Some(r)
@@ -357,6 +366,7 @@ impl ProEngine {
 
     pub fn is_emergency_oid(&self, oid: u64) -> bool {
         self.plans.read().iter().any(|p| p.emergency_oid == Some(oid))
+            || self.closed_emergency.lock().get(&oid).is_some_and(|t| now_ms() - *t < EMERGENCY_MEMORY_MS)
     }
 
     pub fn owns_oid(&self, oid: u64) -> bool {
