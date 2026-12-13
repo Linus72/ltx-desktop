@@ -321,20 +321,23 @@ impl AlgoEngine {
         Ok(())
     }
 
-    async fn cancel_clip(&self, st: &AppState, id: i64) {
+    pub(crate) async fn cancel_clip(&self, st: &AppState, id: i64) {
         let Some(oid) = self.algo(id).and_then(|a| a.clip_oid) else { return };
-        let open = st.accounts.snapshot.read().open_orders.iter().any(|o| o.oid == oid);
         self.update_algo(id, |x| x.clip_cancelled = true);
-        if !open {
-            return;
-        }
         let core = st.core();
         let settings = st.settings();
         let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: None };
         if let Err(e) = exec::cancel(&env, &[oid]).await {
-            self.update_algo(id, |x| log(x, format!("Clip nicht storniert: {e}")));
-            self.alarm("Iceberg-Clip offen", &format!("Clip {oid} ließ sich nicht stornieren: {e}"));
+            if st.accounts.snapshot.read().open_orders.iter().any(|o| o.oid == oid) {
+                self.update_algo(id, |x| log(x, format!("Clip nicht storniert: {e}")));
+                self.alarm("Iceberg-Clip offen", &format!("Clip {oid} ließ sich nicht stornieren: {e}"));
+            }
         }
+    }
+
+    pub(crate) fn may_send(&self, id: i64) -> bool {
+        let live = self.algo(id).map(|a| matches!(a.status, AlgoStatus::Running | AlgoStatus::Waiting)).unwrap_or(false);
+        live && crate::pro::get().and_then(|p| p.scope()) == *self.scope.lock()
     }
 
     async fn tick(self: &Arc<Self>) {

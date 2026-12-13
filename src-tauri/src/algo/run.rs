@@ -54,6 +54,11 @@ pub fn add_fill(a: &mut AlgoOrder, sz: Decimal, px: Decimal) {
     a.last_fill_at = now_ms();
 }
 
+fn alo_reject(e: &str) -> bool {
+    let m = e.to_lowercase();
+    m.contains("post only") || m.contains("post-only") || m.contains("badalopx")
+}
+
 pub fn outcome(r: &OrderResult) -> (Decimal, Option<Decimal>, Option<String>, Option<u64>) {
     let mut sz = Decimal::ZERO;
     let mut cost = Decimal::ZERO;
@@ -216,6 +221,9 @@ impl AlgoEngine {
         let book = crate::pro::protect::book(st, &m.id);
         let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: book.as_ref() };
         let d = slice_draft(&a.params, Tif::Ioc, px, sz);
+        if !self.may_send(a.id) {
+            return;
+        }
         match exec::place_slice(&env, &d, a.params.sl).await {
             Ok(r) => {
                 self.after_send(a.id, &r, sz, next);
@@ -310,10 +318,13 @@ impl AlgoEngine {
         let book = crate::pro::protect::book(st, &m.id);
         let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: book.as_ref() };
         let d = slice_draft(&a.params, tif, lim, sz);
+        if !self.may_send(a.id) {
+            return;
+        }
         match exec::place_slice(&env, &d, a.params.sl).await {
             Ok(r) => {
                 let (_, _, err, _) = outcome(&r);
-                if a.params.alo && err.is_some() {
+                if a.params.alo && err.as_deref().is_some_and(alo_reject) {
                     self.update_algo(a.id, |x| x.errors = 0);
                     self.wait(a.id, "ALO: Clip würde sofort ausführen", now + WAIT_MS);
                     return;
@@ -328,6 +339,9 @@ impl AlgoEngine {
                         let n = x.slices_sent;
                         log(x, format!("Clip {n}: {sz} @ {} liegt im Buch", lim.normalize()));
                     });
+                    if !self.may_send(a.id) {
+                        self.cancel_clip(st, a.id).await;
+                    }
                 }
             }
             Err(e) => {
