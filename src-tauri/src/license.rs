@@ -237,13 +237,7 @@ async fn deactivate(st: &AppState, announce: bool) {
         }
     }
     if let Some(algo) = crate::algo::get() {
-        let ids: Vec<i64> = algo.state(st).algos.iter().filter(|a| a.status.open() && a.status != crate::types::AlgoStatus::Paused).map(|a| a.id).collect();
-        let mut paused = 0;
-        for id in ids {
-            if algo.pause(st, id).await.is_ok() {
-                paused += 1;
-            }
-        }
+        let paused = algo.pause_all(st).await;
         if paused > 0 {
             done.push(format!("{paused} Algo-Aufträge pausiert"));
         }

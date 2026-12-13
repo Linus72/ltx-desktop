@@ -597,6 +597,9 @@ pub async fn twap_cancel(state: S<'_>, market_id: String, twap_id: u64) -> Resul
 #[tauri::command]
 pub async fn kill_switch(state: S<'_>) -> Result<OrderResult> {
     env!(state, core, settings, book, None::<&str>);
+    if let Some(algo) = crate::algo::get() {
+        algo.pause_all(&state).await;
+    }
     let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
     let r = exec::kill_switch(&env).await?;
     tracing::warn!(ok = r.ok, "Kill-Switch ausgelöst");

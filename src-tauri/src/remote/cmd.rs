@@ -181,11 +181,9 @@ async fn flat_confirm(tg: &Arc<Telegram>, st: &AppState) -> String {
     }
     let mut out = Vec::new();
     if let Some(algo) = crate::algo::get() {
-        let ids: Vec<i64> = algo.state(st).algos.iter().filter(|a| a.status.open()).map(|a| a.id).collect();
-        for id in ids {
-            if let Err(e) = algo.pause(st, id).await {
-                out.push(format!("Algo {id}: {e}"));
-            }
+        let n = algo.pause_all(st).await;
+        if n > 0 {
+            out.push(format!("{n} Algo-Aufträge pausiert"));
         }
     }
     let core = st.core();

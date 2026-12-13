@@ -274,6 +274,17 @@ impl AlgoEngine {
         Ok(())
     }
 
+    pub async fn pause_all(&self, st: &AppState) -> usize {
+        let ids: Vec<i64> = self.algos.read().iter().filter(|a| matches!(a.status, AlgoStatus::Running | AlgoStatus::Waiting)).map(|a| a.id).collect();
+        let mut n = 0;
+        for id in ids {
+            if self.pause(st, id).await.is_ok() {
+                n += 1;
+            }
+        }
+        n
+    }
+
     pub async fn resume(&self, st: &AppState, id: i64) -> Result<()> {
         let a = self.algo(id).ok_or_else(|| AppError::Invalid("Auftrag fehlt".into()))?;
         if !matches!(a.status, AlgoStatus::Paused | AlgoStatus::Restart) {
