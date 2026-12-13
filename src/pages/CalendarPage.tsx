@@ -263,19 +263,7 @@ function SessionsTab() {
             </div>
             <label className="flex flex-col gap-1">
               <span className="text-label text-muted">Feiertage (JJJJ-MM-TT, durch Komma oder Zeile getrennt)</span>
-              <textarea
-                rows={2}
-                value={s.holidays.join(", ")}
-                onChange={(e) =>
-                  setSession(i, {
-                    holidays: e.target.value
-                      .split(/[\s,;]+/)
-                      .map((x) => x.trim())
-                      .filter(Boolean),
-                  })
-                }
-                className="rounded-control border border-hairline bg-elevated px-2 py-1 text-data outline-none focus:border-accent"
-              />
+              <HolidayInput key={s.holidays.join(",")} value={s.holidays} onChange={(holidays) => setSession(i, { holidays })} />
             </label>
           </div>
         ))}
@@ -330,5 +318,25 @@ function SessionsTab() {
         )}
       </div>
     </div>
+  );
+}
+
+function HolidayInput({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const [text, setText] = useState(value.join(", "));
+  const commit = () =>
+    onChange(
+      text
+        .split(/[\s,;]+/)
+        .map((x) => x.trim())
+        .filter(Boolean),
+    );
+  return (
+    <textarea
+      rows={2}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      className="rounded-control border border-hairline bg-elevated px-2 py-1 text-data outline-none focus:border-accent"
+    />
   );
 }
