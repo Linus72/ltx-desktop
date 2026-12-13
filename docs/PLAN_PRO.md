@@ -91,10 +91,18 @@ Ab hier sind Tests, Starten der App und Durchklicken erlaubt.
 - [x] `cargo clippy`, `cargo test`, ESLint ohne Hinweise
 - [ ] Testnet-Durchlauf jeder Funktion mit kleinen Größen, Ergebnis in `docs/QA.md`
 - [ ] Ausfalltests: WLAN aus, App hart beenden, Mac schlafen legen
-- [ ] Gefundene Fehler beheben
-- [ ] Tag `v0.3.0`
+- [x] Gefundene Fehler beheben (Code-Reviews und Live-Prüfungen, siehe `docs/QA.md`)
+- [x] Tag `v0.3.0`
 
-Stand Phase 26 (11.12.2026): Unit-Tests, Clippy, ESLint und lesende Live-Prüfungen sind fertig (siehe `docs/QA.md`). Offen sind nur Schritte, die den Besitzer brauchen: Testnet-Konto mit Guthaben, Touch ID, Telegram-Bot, WLAN aus, Ruhezustand. In der App ist nur ein Mainnet-Konto eingerichtet und Mainnet aktiv; LTX wurde deshalb nicht gestartet. Tag `v0.3.0` und Push erst nach der Abnahme.
+Stand Phase 26 (13.12.2026): Unit-Tests, Clippy, ESLint, lesende Live-Prüfungen und drei Code-Reviews (Stealth und Schutz, Algo und Pair, Sicherheit) sind fertig, alle Funde behoben (siehe `docs/QA.md`). Offen sind nur Schritte, die den Besitzer brauchen: Testnet-Konto mit Guthaben, Touch ID, Telegram-Bot, WLAN aus, Ruhezustand. In der App ist nur ein Mainnet-Konto eingerichtet und Mainnet aktiv; LTX wurde deshalb nicht gestartet.
+
+## Lizenz (Nachtrag 13.12.2026)
+
+- [x] Offline-Lizenz im Core: Format, EIP-191-Prüfung gegen die Aussteller-Adresse, Ablage im Schlüsselbund, Prüfung alle 30 s
+- [x] Pro-Commands, Order-Felder und Hintergrunddienste nur mit Lizenz; bei Ablauf Stealth-Stops an die Börse, Algos pausieren
+- [x] Werkzeug `ltx-license` (keygen, issue, verify), Aussteller-Schlüssel im Schlüsselbund
+- [x] Oberfläche: Einstellungen → Lizenz, Pro-Seiten und Pro-Bedienelemente mit Hinweis statt Funktion
+- [x] Unit-Tests: Signatur, fremder Aussteller, manipulierte Felder, Ablauf, gesperrte Commands
 
 ## Notizen
 
@@ -124,3 +132,7 @@ Stand 11.12.2026, Beginn Phase 18.
 - Phase 25: Ob WebKit `'self'` in einem Dokument mit undurchsichtigem Ursprung auf `ltxplugin://localhost` abbildet, ist nicht dokumentiert. Die Plugin-CSP erlaubt deshalb zusätzlich das Schema `ltxplugin:`. Ein Plugin könnte so statische Dateien eines anderen eingeschalteten Plugins laden, aber keine Daten, weil die nur per `postMessage` an das eigene Fenster gehen.
 - Phase 25: Die CSP der App erlaubt Frames jetzt nur von `ltxplugin://localhost` (vorher `frame-src 'none'`). Die Plugin-CSP setzt `frame-ancestors` auf die App und `sandbox allow-scripts`, falls eine Datei außerhalb des iframes geöffnet wird.
 - Phase 25: In API 1 zeichnen Indikator-Plugins nur im Preisbereich, Punkte und Marker müssen auf Kerzenzeiten liegen. Kerzen gibt es nur für `indicator`. Das Trade-Layout hat keine freien Modulplätze, Panels erscheinen deshalb als eigener Tab im unteren Bereich.
+- Lizenz: Kein Lizenzserver (Netzwerkregel), Prüfung offline per Signatur, siehe `docs/DECISIONS.md` Nr. 17 und `docs/SPEC_PRO.md` Abschnitt 10. Eine Lizenz des Besitzers ist unbefristet ausgestellt und liegt nur lokal (`LTX-Pro-Lizenz.txt`, nicht im Repo).
+- Review 13.12.2026: Ein Spot-Verkauf gilt für Sperren, Nachrichtensperre und Handelszeiten als Reduce-only, weil Spot auf Hyperliquid keine Short-Position eröffnen kann. Umkehren und das Vergrößern einer Order laufen jetzt durch die Risiko-Regeln und auf Mainnet über Touch ID. TP/SL an einer Position wird erst neu gesetzt und dann der alte storniert; Bracket-Ziele und andere Trigger bleiben stehen. Ob Hyperliquid eine zweite `positionTpsl`-Order gleicher Art annimmt oder die alte ersetzt, sagt die Doku nicht; LTX storniert die alte danach und ignoriert einen Fehler dabei. Auf Testnet prüfen.
+- Review 13.12.2026: Antwortet die Börse auf einen Algo-Slice nicht (Netz, WebSocket, unlesbare Antwort), pausiert der Auftrag, zählt nach 6 s Fills derselben Seite aus den 20 s nach dem Senden nach und storniert einen liegenden Iceberg-Clip. Erst danach lässt er sich fortsetzen. Slices werden so bemessen, dass kein Rest unter 10 USD (mit 5 % Puffer) bleibt; ein solcher Rest beendet den Auftrag.
+- Review 13.12.2026: Die App-Sperre steht in SQLite (`app_locked`) und gilt nach einem Neustart weiter.

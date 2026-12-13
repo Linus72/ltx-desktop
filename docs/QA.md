@@ -64,7 +64,7 @@ Offen:
 
 | Bereich | Ergebnis |
 |---|---|
-| Unit-Tests | 86 Tests grün, davon 41 neu für die Pro-Erweiterung: Stealth-Auslösung bei Kurslücken in beide Richtungen, Verbindungszustände (weg, noch weg, zurück), REST-Preisquelle mit Rückfall Mark/Mid, Materialisieren erst nach dem eingestellten Ausfall, Notfall-Stop (Faktor, Liquidationsabstand, grobe Stufen ab Einstand), Automationen nur enger inklusive Trailing, Einstand mit Gebührenpuffer, TWAP-Slices und Iceberg-Clips mit Lot-Rundung und Restmengen, Pair-Ausgleich mit Toleranz, Screener-Fenster 5 min / 1 h, OI-Änderung und Datenlücken, Slippage (positiv = schlechter), Korrelation und Beta, Telegram (Befehlswort, nur freigegebener Chat, alte Nachrichten, `/flat ok` binnen 60 s, Teilen langer Nachrichten), Plugin-Rechte (Manifest, unbekannte Rechte, Pfade, Ordner = ID, Standard aus, neue Rechte schalten ab, Auslieferung nur aus dem Plugin-Ordner, Installation nur bestätigt, keine Links, Änderung nach der Prüfung). |
+| Unit-Tests | 97 Tests grün (Stand 13.12.2026), dazu 5 lesende Live-Tests per `--ignored`. Für die Pro-Erweiterung: Stealth-Auslösung bei Kurslücken in beide Richtungen, Verbindungszustände (weg, noch weg, zurück), REST-Preisquelle mit Rückfall Mark/Mid, Materialisieren erst nach dem eingestellten Ausfall, Notfall-Stop (Faktor, Liquidationsabstand, grobe Stufen ab Einstand), Automationen nur enger inklusive Trailing, Einstand mit Gebührenpuffer, TWAP-Slices und Iceberg-Clips mit Lot-Rundung und Restmengen, Pair-Ausgleich mit Toleranz, Screener-Fenster 5 min / 1 h, OI-Änderung und Datenlücken, Slippage (positiv = schlechter), Korrelation und Beta, Telegram (Befehlswort, nur freigegebener Chat, alte Nachrichten, `/flat ok` binnen 60 s, Teilen langer Nachrichten), Plugin-Rechte (Manifest, unbekannte Rechte, Pfade, Ordner = ID, Standard aus, neue Rechte schalten ab, Auslieferung nur aus dem Plugin-Ordner, Installation nur bestätigt, keine Links, Änderung nach der Prüfung). Neu am 13.12.2026: Lizenz (Signatur des Ausstellers, fremder Aussteller, manipulierte Felder, Präfix, Ablauf, nur Pro-Commands gesperrt), alte REST-Preise, Slices ohne Rest unter Mindestwert, Handelszeiten über Mitternacht, ICS mit Erinnerungen und unbekannter Zeitzone, Outcome-Datum mit Nicht-ASCII. |
 | Live-Tests, nur lesend | `live_universe_complete`, `live_arbitrum_rpc_read_only` und `bench_order_path` grün. Neu: `live_outcome_expiry_format` (Fälligkeit bei 320/320 Mainnet- und 620/736 Testnet-Outcomes, der Rest nur Freitext) und `live_carry_pairs` (Mainnet PURR, HYPE, STABLE, AZTEC; Testnet PURR). `predictedFundings` gegen `metaAndAssetCtxs` abgeglichen: Format wie erwartet, HlPerp-Intervall überall 1 h. |
 | Statische Prüfung | `cargo clippy --all-targets`, `cargo check`, ESLint, `tsc --noEmit`: keine Hinweise. |
 
@@ -76,6 +76,22 @@ Offen:
 4. Outcome-Fälligkeit fehlte bei Fragen mit `resolutionDeadline`, `decisionDeadline` und ähnlichen Feldern (zum Beispiel alle Saison-Märkte). LTX liest jetzt alle Datumsfelder im Format `JJJJMMTT-HHMM`.
 5. Carry fand wegen des Filters auf `isCanonical` nur PURR. Ohne den Filter hätte die reine Namensgleichheit fremde Token gepaart (TRUMP-Spot zu TRUMP-Perp mit 99,9 % Preisabstand). Jetzt gilt ein Spot-Paar nur bei höchstens 5 % Abstand zum Perp-Mark, geprüft in Liste, Angebot und Order-Pfad.
 6. Vorhergesagtes Funding nahm eine feste Stunde an; jetzt aus `fundingIntervalHours` der API.
+
+Code-Reviews am 13.12.2026 (Stealth und Schutz, Algo und Pair, Screener und Auswertung, Sicherheit), alle Funde behoben:
+
+7. Stealth: REST-Preise eines früheren Ausfalls konnten einen Stop auslösen. Preise gelten jetzt höchstens 10 s, beim Abbruch der Verbindung werden sie verworfen.
+8. Stealth: Lief das Materialisieren vor dem Ruhezustand ins Zeitlimit, blieb der Plan als „in Bearbeitung“ markiert und sein lokaler Stop feuerte nicht mehr. Der Merker gibt sich jetzt selbst frei.
+9. Notfall-Stop direkt nach dem Fill: War die Position im Snapshot noch nicht sichtbar, konnte der Schutzwächter die neue Position schließen. LTX wartet jetzt bis 3 s auf die Position und überlässt sonst dem Schutzwächter das Nachsetzen.
+10. Stealth-Exits bei WS-Ausfall scheiterten an der Preisabweichung zu einem bis zu 60 s alten Mark. Die REST-Abfrage frischt jetzt auch den Mark auf.
+11. Umkehren und Vergrößern einer Order liefen an Sperren, Stop-Pflicht und Touch ID vorbei. Beides geht jetzt durch die Risiko-Regeln, auf Mainnet über Touch ID.
+12. TP/SL an einer Position stornierte erst alle Trigger (auch Bracket-Ziele) und setzte dann neu. Jetzt erst neu setzen, dann nur die alten Positions-TP/SL stornieren, mit `risk::check`.
+13. Doppelter Börsen-Stop, wenn ein Plan gerade aktiv wurde; doppelter Telegram-Alarm beim Notfall-Stop.
+14. Algos: Kill-Switch und Lizenzende pausierten keine Algos; ein Slice konnte nach Pause, Abbruch oder Kontowechsel noch gesendet werden; ein nachträglich gelegter Clip blieb im Buch; ALO wiederholte jeden Fehler endlos; Reste unter 10 USD pausierten den Auftrag; ein Slice ohne Antwort wurde nicht gezählt; der Stop wuchs nach einem Abbruch nicht mehr mit.
+15. Carry: Beim Abwickeln wurde mehr Spot verkauft als nach Gebühren vorhanden war, und ein Carry galt als geschlossen, obwohl der Spot noch gehalten wurde.
+16. Auswertung: Beim seitenweisen Laden kamen Fills, Funding und Ledger doppelt in Steuer-Export und Monatsbericht. Fills, die vor der Börsenantwort eintrafen, blieben „Extern“. Der Steuer-Export warnt jetzt, wenn Fills außerhalb der letzten 10 000 liegen.
+17. Kalender und Regeln: Unbekannte ICS-Zeitzonen wurden still als UTC gelesen, Titel aus Erinnerungen überschrieben den Termin, Handelszeiten über Mitternacht prüften den falschen Wochentag, der Tagesbeginn fiel bei der Zeitumstellung auf „jetzt“, und die Nachrichtensperre blockierte Spot-Verkäufe.
+18. Sicherheit: Die App-Sperre war nach einem Neustart weg; Konto des anderen Netzes und Phantom-Agent ohne Touch ID; jeder fremde Telegram-Chat ersetzte das Übernahme-Angebot.
+19. Oberfläche: Der Filter-Editor im Screener behielt beim Wechsel den alten Filter, Feiertage ließen sich nicht mit Komma eingeben. Outcome-Datumsfelder mit Umlauten hätten den Prozess beendet.
 
 ### Offen: braucht den Besitzer
 
@@ -102,6 +118,7 @@ Die App hat nur das Mainnet-Ledger-Konto, aktiv ist Mainnet. LTX wurde deshalb n
 | 13 | Touch ID | Risiko-Regel ändern, Telegram-Token setzen, Konto mit Agent löschen, Mainnet-Order über der Grenze (nur Vorschau bis zum Dialog, nicht senden) | Systemdialog erscheint, Abbruch verhindert die Aktion | offen |
 | 14 | App-Sperre | Sperrzeit auf 1 min, warten | Sperrbildschirm; Commands abgelehnt; Entsperren mit Touch ID; Stops laufen weiter | offen |
 | 15 | Plugins | `plugins/examples/sma-cross` und `book-imbalance` installieren und einschalten | Linien und Marker im Chart, Panel als Tab; Plugin-Konsole: `fetch` und `window.__TAURI_INTERNALS__` scheitern | offen |
+| 16 | Lizenz | Einstellungen → Lizenz, Datei `LTX-Pro-Lizenz.txt` kopieren, „Aus Zwischenablage“; danach entfernen und wieder einsetzen | Status „Aktiv, unbefristet“; ohne Lizenz zeigen Pro-Seiten den Hinweis, Stealth-Stops kommen an die Börse, Algos pausieren | offen |
 
 ### Ausfalltests
 
