@@ -167,13 +167,13 @@ pub fn expiry(o: &Value, q: Option<&Value>) -> Option<i64> {
 }
 
 pub fn second_side(o: &Value, first: &str) -> String {
-    if first == "Ja" {
-        return "Nein".into();
+    if first == "Ja" || first == crate::i18n::text("Ja") {
+        return tr!("Nein");
     }
     let raw = o.get("sideSpecs").and_then(|s| s.get(1)).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("");
     let s = clean_side(raw);
     if s.is_empty() || s.contains('{') {
-        "Gegenseite".into()
+        tr!("Gegenseite")
     } else {
         s
     }
