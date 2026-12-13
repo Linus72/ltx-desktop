@@ -291,7 +291,14 @@ impl AlgoEngine {
     async fn reduce_leg(&self, st: &AppState, m: &Market, is_long: bool, sz: Decimal) -> Result<Decimal> {
         self.wait_leg(st, m, is_long, sz * (Decimal::ONE - FILL_TOLERANCE)).await;
         match m.kind {
-            MarketKind::Spot => self.ioc_leg(st, m, false, sz, None, false).await.map(|r| r.0),
+            MarketKind::Spot => {
+                let have = st.accounts.snapshot.read().balances.iter().find(|b| b.coin == m.base).map(|b| b.available).unwrap_or_default();
+                let sz = round_sz(m, sz.min(have));
+                if sz.is_zero() {
+                    return Err(AppError::Invalid(format!("Kein verfügbarer {}-Bestand", m.base)));
+                }
+                self.ioc_leg(st, m, false, sz, None, false).await.map(|r| r.0)
+            }
             _ => self.ioc_leg(st, m, !is_long, sz, None, true).await.map(|r| r.0),
         }
     }
@@ -529,14 +536,31 @@ impl AlgoEngine {
         if snap.loading {
             return;
         }
+        let core = st.core();
         for p in open {
             let legs: Vec<&PairLeg> = [&p.a, &p.b].into_iter().filter(|l| l.perp).collect();
             let gone = !legs.is_empty() && legs.iter().all(|l| !snap.positions.iter().any(|x| x.market_id == l.market_id && x.is_long == l.is_long));
-            if gone {
-                self.update_pair(p.id, |x| {
-                    x.status = PairStatus::Closed;
-                    x.note = Some("Positionen geschlossen".into());
-                });
+            if !gone {
+                continue;
+            }
+            let spot_left = [&p.a, &p.b].into_iter().filter(|l| !l.perp).find(|l| {
+                let base = core.universe.market(&l.market_id).map(|m| m.base);
+                snap.balances.iter().any(|b| Some(&b.coin) == base.as_ref() && b.available >= l.size * dec!(0.5))
+            });
+            match spot_left {
+                Some(l) => {
+                    let note = format!("Perp-Leg geschlossen, {} noch im Bestand", l.display);
+                    if p.note.as_deref() != Some(note.as_str()) {
+                        self.update_pair(p.id, |x| x.note = Some(note.clone()));
+                        self.alarm("Carry einseitig", &format!("{}: {note}. Über „Schließen“ verkaufen.", p.a.display));
+                    }
+                }
+                None => {
+                    self.update_pair(p.id, |x| {
+                        x.status = PairStatus::Closed;
+                        x.note = Some("Positionen geschlossen".into());
+                    });
+                }
             }
         }
     }
