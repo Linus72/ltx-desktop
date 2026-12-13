@@ -277,6 +277,14 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
     if p.stop_mode == StopMode::Stealth && p.sl.is_none() {
         p.warnings.push("Stealth braucht einen lokalen Stop".into());
     }
+    if multi.is_some() {
+        if p.stop_mode == StopMode::Stealth {
+            p.errors.push(tr!("Mehrere TPs liegen an der Börse und passen nicht zum Stealth-Modus. Nutze dafür Bracket-Ziele."));
+        }
+        if d.targets.as_ref().is_some_and(|t| !t.is_empty()) {
+            p.errors.push(tr!("Mehrere TPs und Bracket-Ziele lassen sich nicht kombinieren"));
+        }
+    }
 
     if let (OrderKind::Scale, Some(sc), Some(total)) = (d.kind, d.scale.as_ref(), sz) {
         let n = sc.count.clamp(2, 50);

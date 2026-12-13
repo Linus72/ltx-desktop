@@ -1,4 +1,6 @@
 pub static EN: &[(&str, &str)] = &[
+    ("Mehrere TPs liegen an der Börse und passen nicht zum Stealth-Modus. Nutze dafür Bracket-Ziele.", "Multiple TPs sit on the exchange and do not fit stealth mode. Use bracket targets instead."),
+    ("Mehrere TPs und Bracket-Ziele lassen sich nicht kombinieren", "Multiple TPs and bracket targets cannot be combined"),
     ("Netzwerkfehler: {}", "Network error: {}"),
     ("WebSocket-Fehler: {}", "WebSocket error: {}"),
     ("Antwort nicht lesbar: {}", "Unreadable response: {}"),
