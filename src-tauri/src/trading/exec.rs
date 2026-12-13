@@ -705,7 +705,15 @@ pub async fn modify(env: &Env<'_>, oid: u64, px: Option<Decimal>, trigger_px: Op
     let snap = env.snapshot();
     let o = find_order(&snap, oid)?;
     let m = env.uni.market_by_coin(&o.coin).ok_or_else(|| AppError::UnknownMarket(o.coin.clone()))?;
-    let sz = round_sz(&m, sz.unwrap_or(o.sz));
+    let current = if o.sz.is_zero() && o.reduce_only {
+        snap.positions.iter().find(|p| p.market_id == m.id).map(|p| p.size).unwrap_or(o.sz)
+    } else {
+        o.sz
+    };
+    let sz = round_sz(&m, sz.unwrap_or(current));
+    if sz.is_zero() {
+        return Err(AppError::Invalid("Größe zu klein".into()));
+    }
     let t = if o.is_trigger {
         let trig = round_px(&m, trigger_px.or(o.trigger_px).unwrap_or(o.limit_px), RoundingStrategy::MidpointNearestEven);
         let is_market = o.order_type.to_lowercase().contains("market");
