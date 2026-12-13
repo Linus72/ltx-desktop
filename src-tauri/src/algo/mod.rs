@@ -3,6 +3,7 @@ pub mod run;
 pub mod store;
 
 use crate::db::Db;
+use crate::tr;
 use crate::error::{AppError, Result};
 use crate::hub::Hub;
 use crate::market::rounding::round_sz;
@@ -128,7 +129,7 @@ impl AlgoEngine {
         let now = now_ms();
         for a in self.algos.write().iter_mut().filter(|a| matches!(a.status, AlgoStatus::Running | AlgoStatus::Waiting)) {
             a.status = AlgoStatus::Restart;
-            a.reason = Some("Pausiert (Kontowechsel)".into());
+            a.reason = Some(tr!("Pausiert (Kontowechsel)"));
             a.updated = now;
             let _ = store::save_algo(&self.db, a);
         }
@@ -139,9 +140,9 @@ impl AlgoEngine {
         };
         for a in algos.iter_mut().filter(|a| matches!(a.status, AlgoStatus::Running | AlgoStatus::Waiting)) {
             a.status = AlgoStatus::Restart;
-            a.reason = Some("Pausiert (Neustart)".into());
+            a.reason = Some(tr!("Pausiert (Neustart)"));
             a.updated = now;
-            log(a, "Nach Neustart angehalten");
+            log(a, tr!("Nach Neustart angehalten"));
             let _ = store::save_algo(&self.db, a);
         }
         *self.algos.write() = algos;
@@ -177,25 +178,25 @@ impl AlgoEngine {
     }
 
     pub async fn submit(&self, st: &AppState, mut p: AlgoParams) -> Result<AlgoOrder> {
-        let (net, account) = self.ensure_scope().ok_or_else(|| AppError::Invalid("Kein aktives Konto".into()))?;
+        let (net, account) = self.ensure_scope().ok_or_else(|| AppError::Invalid(tr!("Kein aktives Konto")))?;
         let core = st.core();
         let settings = st.settings();
         let m = core.universe.market(&p.market_id).ok_or_else(|| AppError::UnknownMarket(p.market_id.clone()))?;
         if m.kind == MarketKind::Outcome {
-            return Err(AppError::Invalid("Algo-Aufträge nicht für Outcome-Märkte".into()));
+            return Err(AppError::Invalid(tr!("Algo-Aufträge nicht für Outcome-Märkte")));
         }
         p.total = round_sz(&m, p.total);
         if p.total <= Decimal::ZERO {
-            return Err(AppError::Invalid("Gesamtgröße fehlt".into()));
+            return Err(AppError::Invalid(tr!("Gesamtgröße fehlt")));
         }
         if p.jitter_pct < Decimal::ZERO || p.jitter_pct > Decimal::from(50) {
-            return Err(AppError::Invalid("Streuung 0 bis 50 %".into()));
+            return Err(AppError::Invalid(tr!("Streuung 0 bis 50 %")));
         }
         if p.reduce_only {
             p.sl = None;
         }
         if p.sl.is_some() && m.kind != MarketKind::Perp {
-            return Err(AppError::Invalid("Stop nur für Perps".into()));
+            return Err(AppError::Invalid(tr!("Stop nur für Perps")));
         }
         if p.sl.is_some() && p.stop_mode.is_none() {
             p.stop_mode = Some(settings.pro.stop_mode);
@@ -203,20 +204,20 @@ impl AlgoEngine {
         let slice_sz = match p.kind {
             AlgoKind::Twap => {
                 if !(1..=10_080).contains(&p.minutes) {
-                    return Err(AppError::Invalid("Dauer 1 Minute bis 7 Tage".into()));
+                    return Err(AppError::Invalid(tr!("Dauer 1 Minute bis 7 Tage")));
                 }
                 if !(2..=2_000).contains(&p.slices) {
-                    return Err(AppError::Invalid("2 bis 2000 Slices".into()));
+                    return Err(AppError::Invalid(tr!("2 bis 2000 Slices")));
                 }
                 if (p.minutes as i64) * 60_000 / (p.slices as i64) < MIN_SLICE_GAP_MS {
-                    return Err(AppError::Invalid("Abstand zwischen Slices mindestens 5 s".into()));
+                    return Err(AppError::Invalid(tr!("Abstand zwischen Slices mindestens 5 s")));
                 }
                 p.total / Decimal::from(p.slices)
             }
             AlgoKind::Iceberg => {
-                let v = p.visible.filter(|v| *v > Decimal::ZERO && *v < p.total).ok_or_else(|| AppError::Invalid("Sichtbare Größe muss kleiner als die Gesamtgröße sein".into()))?;
+                let v = p.visible.filter(|v| *v > Decimal::ZERO && *v < p.total).ok_or_else(|| AppError::Invalid(tr!("Sichtbare Größe muss kleiner als die Gesamtgröße sein")))?;
                 if p.limit_px.is_none() {
-                    return Err(AppError::Invalid("Iceberg braucht einen Limitpreis".into()));
+                    return Err(AppError::Invalid(tr!("Iceberg braucht einen Limitpreis")));
                 }
                 v
             }
@@ -235,7 +236,7 @@ impl AlgoEngine {
         let ref_px = p.limit_px.or(pv.est_px).or(pv.px).or_else(|| core.universe.ctx(&m.id).and_then(|c| c.mark_px.or(c.mid_px))).unwrap_or_default();
         let slice = slice_draft(&p, Tif::Ioc, ref_px, round_sz(&m, slice_sz));
         if let Some(e) = exec::preview_only(&env, &slice)?.errors.first() {
-            return Err(AppError::Invalid(format!("Einzelne Slice: {e}")));
+            return Err(AppError::Invalid(tr!("Einzelne Slice: {}", e)));
         }
         let now = now_ms();
         let mut a = AlgoOrder {
@@ -250,7 +251,7 @@ impl AlgoEngine {
             updated: now,
             ..Default::default()
         };
-        log(&mut a, format!("{} gestartet: {} {}", kind_label(p.kind), p.total, m.display));
+        log(&mut a, tr!("{} gestartet: {} {}", kind_label(p.kind), p.total, m.display));
         store::insert_algo(&self.db, &mut a)?;
         let risk = p.sl.map(|s| (ref_px - s).abs() * p.total);
         exec::remember_intent(&env, &m.coin, p.sl, None, risk, None);
@@ -260,14 +261,14 @@ impl AlgoEngine {
     }
 
     pub async fn pause(&self, st: &AppState, id: i64) -> Result<()> {
-        let a = self.algo(id).ok_or_else(|| AppError::Invalid("Auftrag fehlt".into()))?;
+        let a = self.algo(id).ok_or_else(|| AppError::Invalid(tr!("Auftrag fehlt")))?;
         if !matches!(a.status, AlgoStatus::Running | AlgoStatus::Waiting) {
             return Ok(());
         }
         self.update_algo(id, |x| {
             x.status = AlgoStatus::Paused;
-            x.reason = Some("Pausiert".into());
-            log(x, "Pausiert");
+            x.reason = Some(tr!("Pausiert"));
+            log(x, tr!("Pausiert"));
         });
         self.cancel_clip(st, id).await;
         self.emit_now(st);
@@ -286,12 +287,12 @@ impl AlgoEngine {
     }
 
     pub async fn resume(&self, st: &AppState, id: i64) -> Result<()> {
-        let a = self.algo(id).ok_or_else(|| AppError::Invalid("Auftrag fehlt".into()))?;
+        let a = self.algo(id).ok_or_else(|| AppError::Invalid(tr!("Auftrag fehlt")))?;
         if !matches!(a.status, AlgoStatus::Paused | AlgoStatus::Restart) {
             return Ok(());
         }
         if a.check_from.is_some() {
-            return Err(AppError::Invalid("Fills werden noch abgeglichen, bitte einige Sekunden warten".into()));
+            return Err(AppError::Invalid(tr!("Fills werden noch abgeglichen, bitte einige Sekunden warten")));
         }
         let core = st.core();
         let m = core.universe.market(&a.params.market_id).ok_or_else(|| AppError::UnknownMarket(a.params.market_id.clone()))?;
@@ -314,21 +315,21 @@ impl AlgoEngine {
             x.reason = None;
             x.errors = 0;
             x.next_at = now_ms();
-            log(x, "Fortgesetzt");
+            log(x, tr!("Fortgesetzt"));
         });
         self.emit_now(st);
         Ok(())
     }
 
     pub async fn cancel(&self, st: &AppState, id: i64) -> Result<()> {
-        let a = self.algo(id).ok_or_else(|| AppError::Invalid("Auftrag fehlt".into()))?;
+        let a = self.algo(id).ok_or_else(|| AppError::Invalid(tr!("Auftrag fehlt")))?;
         if !a.status.open() {
             return Ok(());
         }
         self.update_algo(id, |x| {
             x.status = AlgoStatus::Cancelled;
             x.reason = None;
-            log(x, format!("Abgebrochen bei {} von {}", x.filled, x.params.total));
+            log(x, tr!("Abgebrochen bei {} von {}", x.filled, x.params.total));
         });
         self.cancel_clip(st, id).await;
         self.emit_now(st);
@@ -343,8 +344,8 @@ impl AlgoEngine {
         let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: None };
         if let Err(e) = exec::cancel(&env, &[oid]).await {
             if st.accounts.snapshot.read().open_orders.iter().any(|o| o.oid == oid) {
-                self.update_algo(id, |x| log(x, format!("Clip nicht storniert: {e}")));
-                self.alarm("Iceberg-Clip offen", &format!("Clip {oid} ließ sich nicht stornieren: {e}"));
+                self.update_algo(id, |x| log(x, tr!("Clip nicht storniert: {}", e)));
+                self.alarm(&tr!("Iceberg-Clip offen"), &tr!("Clip {} ließ sich nicht stornieren: {}", oid, e));
             }
         }
     }

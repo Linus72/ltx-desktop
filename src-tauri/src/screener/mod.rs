@@ -94,7 +94,14 @@ impl Screener {
     }
 
     pub fn filters(&self) -> Vec<ScreenerFilter> {
-        self.filters.read().clone()
+        let mut list = self.filters.read().clone();
+        let names = filters::builtins();
+        for f in list.iter_mut().filter(|f| f.builtin) {
+            if let Some(b) = names.iter().find(|b| b.id == f.id) {
+                f.name = b.name.clone();
+            }
+        }
+        list
     }
 
     pub fn reload_filters(&self) -> Vec<ScreenerFilter> {
@@ -228,7 +235,7 @@ impl Screener {
 
     fn alarm(&self, filter: &str, market: &str) {
         let title = format!("Screener: {filter}");
-        let body = format!("{market} ist neu im Filter");
+        let body = crate::tr!("{} ist neu im Filter", market);
         if let Some(app) = self.app.get() {
             crate::notify::send(app, &title, &body);
         }

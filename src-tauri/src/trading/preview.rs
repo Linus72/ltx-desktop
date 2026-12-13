@@ -271,7 +271,7 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
 
     p.stop_mode = stop_mode_of(d, i);
     if p.stop_mode == StopMode::Stealth && p.sl.is_none() {
-        p.warnings.push("Stealth braucht einen lokalen Stop".into());
+        p.warnings.push(tr!("Stealth braucht einen lokalen Stop"));
     }
     if multi.is_some() {
         if p.stop_mode == StopMode::Stealth {
@@ -374,21 +374,21 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
     }
     if let Some(ts) = d.targets.as_ref().filter(|t| !t.is_empty()) {
         if m.kind != MarketKind::Perp || d.reduce_only {
-            p.errors.push("Ziele nur beim Eröffnen einer Perp-Position".into());
+            p.errors.push(tr!("Ziele nur beim Eröffnen einer Perp-Position"));
         }
         if ts.len() > 3 {
-            p.errors.push("Höchstens drei Ziele".into());
+            p.errors.push(tr!("Höchstens drei Ziele"));
         }
         if p.sl.is_none() {
-            p.errors.push("Bracket braucht einen Stop".into());
+            p.errors.push(tr!("Bracket braucht einen Stop"));
         }
         let sum: Decimal = ts.iter().map(|t| t.pct).sum();
         if sum > Decimal::ONE_HUNDRED || ts.iter().any(|t| t.pct <= Decimal::ZERO) {
-            p.errors.push("Anteile der Ziele müssen über 0 % liegen und zusammen höchstens 100 % ergeben".into());
+            p.errors.push(tr!("Anteile der Ziele müssen über 0 % liegen und zusammen höchstens 100 % ergeben"));
         }
         if let Some(r) = fill_ref {
             if ts.iter().any(|t| (is_buy && t.px <= r) || (!is_buy && t.px >= r)) {
-                p.errors.push("Ein Ziel liegt auf der falschen Seite des Preises".into());
+                p.errors.push(tr!("Ein Ziel liegt auf der falschen Seite des Preises"));
             }
         }
     }
@@ -398,7 +398,7 @@ pub fn build(d: &OrderDraft, i: &Inputs) -> OrderPreview {
         p.emergency_loss_usd = Some(e.loss_usd());
         p.emergency_r = e.r();
         p.liq_gap_pct = plan::liq_gap_pct(e.is_long, e.px, e.liq, e.entry);
-        p.warnings.push("Stealth: Stop und Ziel liegen nur lokal, an der Börse liegt der Notfall-Stop".into());
+        p.warnings.push(tr!("Stealth: Stop und Ziel liegen nur lokal, an der Börse liegt der Notfall-Stop"));
     }
     if p.errors.is_empty() {
         if let Some(limits) = i.limits {

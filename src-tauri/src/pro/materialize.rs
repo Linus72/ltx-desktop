@@ -2,6 +2,7 @@ use super::{protect, push_log, ProEngine};
 use crate::error::{AppError, Result};
 use crate::market::universe::now_ms;
 use crate::state::AppState;
+use crate::tr;
 use crate::trading::exec::{self, Env};
 use crate::types::{NoticeLevel, OrderStatusView, PlanState, StopMode};
 use std::sync::atomic::Ordering;
@@ -15,13 +16,13 @@ impl ProEngine {
         self.plans.read().iter().any(|p| p.mode == StopMode::Stealth && p.state != PlanState::Closed)
     }
 
-    pub async fn materialize(self: &Arc<Self>, env: &Env<'_>, id: i64, why: &str) -> Result<()> {
-        let pl = self.plans.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid("Plan nicht gefunden".into()))?;
+    pub async fn materialize(self: &Arc<Self>, env: &Env<'_>, id: i64, why: &'static str) -> Result<()> {
+        let pl = self.plans.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid(tr!("Plan nicht gefunden")))?;
         if pl.mode != StopMode::Stealth {
             return Ok(());
         }
         let Some(_busy) = self.busy_begin(id) else {
-            return Err(AppError::Invalid(format!("{}: Plan wird gerade bearbeitet", pl.coin)));
+            return Err(AppError::Invalid(tr!("{}: Plan wird gerade bearbeitet", pl.coin)));
         };
         let res = exec::place_tpsl(env, &pl.market_id, Some(pl.stop), pl.take_profit).await;
         let out = match res {
@@ -36,7 +37,7 @@ impl ProEngine {
                     }
                 }
                 self.placed.lock().insert(id, now_ms());
-                let text = format!("Materialisiert ({why}): Stop @ {} an der Börse", pl.stop);
+                let text = tr!("Materialisiert ({}): Stop @ {} an der Börse", crate::i18n::text(why), pl.stop);
                 self.update_plan(id, |x| {
                     x.mode = StopMode::Exchange;
                     x.stop_oid = stop_oid;
@@ -51,13 +52,13 @@ impl ProEngine {
             Err(e) => Err(e),
         };
         if let Err(e) = &out {
-            let text = format!("Materialisieren fehlgeschlagen ({why}): {e}. Notfall-Stop bleibt.");
+            let text = tr!("Materialisieren fehlgeschlagen ({}): {}. Notfall-Stop bleibt.", crate::i18n::text(why), e);
             self.update_plan(id, |x| push_log(x, "materialize", &text));
         }
         out
     }
 
-    pub async fn materialize_all(self: &Arc<Self>, st: &AppState, why: &str) -> (u32, Vec<String>) {
+    pub async fn materialize_all(self: &Arc<Self>, st: &AppState, why: &'static str) -> (u32, Vec<String>) {
         let core = st.core();
         let settings = st.settings();
         let ids: Vec<i64> =
@@ -88,9 +89,9 @@ impl ProEngine {
         let (ok, errors) = self.materialize_all(st, "Verbindungsausfall").await;
         let secs = outage_ms / 1000;
         if errors.is_empty() {
-            self.notify(NoticeLevel::Warning, "Stops an die Börse gelegt", &format!("Nach {secs} s Ausfall: {ok} Stealth-Stop(s) materialisiert"));
+            self.notify(NoticeLevel::Warning, &tr!("Stops an die Börse gelegt"), &tr!("Nach {} s Ausfall: {} Stealth-Stop(s) materialisiert", secs, ok));
         } else {
-            self.alarm("Materialisieren fehlgeschlagen", &errors.join(" · "));
+            self.alarm(&tr!("Materialisieren fehlgeschlagen"), &errors.join(" · "));
         }
     }
 

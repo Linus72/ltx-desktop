@@ -1,4 +1,5 @@
 use super::Telegram;
+use crate::tr;
 use crate::market::universe::now_ms;
 use crate::state::AppState;
 use crate::trading::exec::{self, Env};
@@ -26,9 +27,9 @@ fn n(d: Decimal) -> String {
 fn usd(d: Decimal) -> String {
     let r = d.round_dp(2);
     if r >= Decimal::ZERO {
-        format!("{r} $")
+        tr!("{} $", r)
     } else {
-        format!("−{} $", -r)
+        tr!("−{} $", -r)
     }
 }
 
@@ -41,11 +42,11 @@ fn signed(d: Decimal) -> String {
 }
 
 pub async fn handle(tg: &Arc<Telegram>, text: &str) -> String {
-    let Some(app) = tg.app() else { return "LTX startet noch.".into() };
+    let Some(app) = tg.app() else { return tr!("LTX startet noch.") };
     let st = app.state::<AppState>();
     let lower = text.trim().to_lowercase();
     match word(text).as_str() {
-        "/hilfe" | "/help" | "/start" => HELP.into(),
+        "/hilfe" | "/help" | "/start" => crate::i18n::text(HELP).into(),
         "/status" => status(&st),
         "/positionen" => positions(&st),
         "/orders" => orders(&st),
@@ -53,7 +54,7 @@ pub async fn handle(tg: &Arc<Telegram>, text: &str) -> String {
         "/flat" => flat_ask(tg, &st),
         "/cancel" => cancel(&st).await,
         "/sperren" => lock(&st),
-        _ => "Unbekannter Befehl. /hilfe zeigt alle Befehle.".into(),
+        _ => tr!("Unbekannter Befehl. /hilfe zeigt alle Befehle."),
     }
 }
 
@@ -65,41 +66,41 @@ fn account_line(st: &AppState) -> Option<(String, String)> {
 
 fn status(st: &AppState) -> String {
     let core = st.core();
-    let Some((user, label)) = account_line(st) else { return format!("LTX · {} · kein Konto aktiv", core.net.as_str()) };
+    let Some((user, label)) = account_line(st) else { return tr!("LTX · {} · kein Konto aktiv", core.net.as_str()) };
     let snap = st.accounts.snapshot.read().clone();
     let sm = &snap.summary;
     let conn = core.hl.ws.state().borrow().clone();
     let mut out = vec![
         format!("LTX · {} · {label}", core.net.as_str()),
-        format!(
+        tr!(
             "Kontowert {} · uPnL {} · Margin {}",
             usd(sm.total_value),
             signed(sm.unrealized_pnl),
             sm.margin_usage_pct.map(|p| format!("{} %", p.round_dp(1))).unwrap_or_else(|| "–".into())
         ),
-        format!(
+        tr!(
             "Positionen {} · Orders {} · Algos {}",
             snap.positions.len(),
             snap.open_orders.len(),
             crate::algo::get().map(|a| a.running()).unwrap_or(0)
         ),
-        format!(
+        tr!(
             "Verbindung: {}{}",
-            match conn.status {
+            crate::i18n::text(match conn.status {
                 crate::types::ConnStatus::Connected => "verbunden",
                 crate::types::ConnStatus::Connecting => "verbindet",
                 crate::types::ConnStatus::Disconnected => "getrennt",
-            },
-            if conn.stale { " (Daten veraltet)" } else { "" }
+            }),
+            if conn.stale { crate::i18n::text(" (Daten veraltet)") } else { "" }
         ),
     ];
     if let Some(g) = crate::trading::guard::engine() {
         let rs = g.status(core.net, Some(&user), &snap);
         let r = rs.realized_r.map(|r| format!(" ({r} R)")).unwrap_or_default();
-        out.push(format!("Heute: realisiert {}{r} · offenes Risiko {} · Trades {}", signed(rs.realized_usd), usd(rs.open_risk_usd), rs.trades_today));
+        out.push(tr!("Heute: realisiert {}{} · offenes Risiko {} · Trades {}", signed(rs.realized_usd), r, usd(rs.open_risk_usd), rs.trades_today));
         match rs.lock {
-            Some(l) => out.push(format!("Gesperrt bis {}: {}", crate::trading::rules::clock(l.until), l.reason)),
-            None => out.push("Keine Sperre aktiv".into()),
+            Some(l) => out.push(tr!("Gesperrt bis {}: {}", crate::trading::rules::clock(l.until), l.reason)),
+            None => out.push(tr!("Keine Sperre aktiv")),
         }
     }
     out.join("\n")
@@ -108,7 +109,7 @@ fn status(st: &AppState) -> String {
 fn positions(st: &AppState) -> String {
     let snap = st.accounts.snapshot.read().clone();
     if snap.positions.is_empty() {
-        return "Keine offenen Positionen.".into();
+        return tr!("Keine offenen Positionen.");
     }
     let core = st.core();
     snap.positions
@@ -140,7 +141,7 @@ fn positions(st: &AppState) -> String {
 fn orders(st: &AppState) -> String {
     let snap = st.accounts.snapshot.read().clone();
     if snap.open_orders.is_empty() {
-        return "Keine offenen Orders.".into();
+        return tr!("Keine offenen Orders.");
     }
     let core = st.core();
     let mut lines: Vec<String> = snap
@@ -150,14 +151,14 @@ fn orders(st: &AppState) -> String {
         .map(|o| {
             let name = core.universe.market(&o.market_id).map(|m| m.display).unwrap_or_else(|| o.coin.clone());
             let px = match o.trigger_px {
-                Some(t) if o.is_trigger => format!("Auslöser {}", n(t)),
+                Some(t) if o.is_trigger => tr!("Auslöser {}", n(t)),
                 _ => format!("@ {}", n(o.limit_px)),
             };
-            format!("{name} {} {} {} {px}{}", if o.is_buy { "Kauf" } else { "Verkauf" }, o.order_type, n(o.sz), if o.reduce_only { " · reduce-only" } else { "" })
+            format!("{name} {} {} {} {px}{}", crate::i18n::text(if o.is_buy { "Kauf" } else { "Verkauf" }), o.order_type, n(o.sz), if o.reduce_only { " · reduce-only" } else { "" })
         })
         .collect();
     if snap.open_orders.len() > MAX_ORDERS {
-        lines.push(format!("… und {} weitere", snap.open_orders.len() - MAX_ORDERS));
+        lines.push(tr!("… und {} weitere", snap.open_orders.len() - MAX_ORDERS));
     }
     lines.join("\n")
 }
@@ -165,25 +166,25 @@ fn orders(st: &AppState) -> String {
 fn flat_ask(tg: &Arc<Telegram>, st: &AppState) -> String {
     let count = st.accounts.snapshot.read().positions.len();
     if count == 0 {
-        return "Keine offenen Positionen.".into();
+        return tr!("Keine offenen Positionen.");
     }
     if st.accounts.active().map(|a| !a.can_trade).unwrap_or(true) {
-        return "Das aktive Konto kann nicht handeln.".into();
+        return tr!("Das aktive Konto kann nicht handeln.");
     }
     *tg.flat_pending.lock() = Some(now_ms());
-    format!("{count} Position(en) reduce-only schließen und laufende Algos pausieren? Zur Bestätigung innerhalb von 60 s /flat ok senden.")
+    tr!("{} Position(en) reduce-only schließen und laufende Algos pausieren? Zur Bestätigung innerhalb von 60 s /flat ok senden.", count)
 }
 
 async fn flat_confirm(tg: &Arc<Telegram>, st: &AppState) -> String {
     let asked = tg.flat_pending.lock().take();
     if !flat_confirmed(asked, now_ms()) {
-        return "Keine offene Anfrage. Erst /flat senden, dann innerhalb von 60 s /flat ok.".into();
+        return tr!("Keine offene Anfrage. Erst /flat senden, dann innerhalb von 60 s /flat ok.");
     }
     let mut out = Vec::new();
     if let Some(algo) = crate::algo::get() {
         let n = algo.pause_all(st).await;
         if n > 0 {
-            out.push(format!("{n} Algo-Aufträge pausiert"));
+            out.push(tr!("{} Algo-Aufträge pausiert", n));
         }
     }
     let core = st.core();
@@ -194,13 +195,13 @@ async fn flat_confirm(tg: &Arc<Telegram>, st: &AppState) -> String {
         let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: book.as_ref() };
         let name = core.universe.market(&p.market_id).map(|m| m.display).unwrap_or_else(|| p.coin.clone());
         match exec::close_position(&env, &p.market_id, Decimal::ONE_HUNDRED, None).await {
-            Ok(r) if r.ok => out.push(format!("{name}: geschlossen")),
+            Ok(r) if r.ok => out.push(tr!("{}: geschlossen", name)),
             Ok(r) => out.push(format!("{name}: {}", r.message)),
             Err(e) => out.push(format!("{name}: {e}")),
         }
     }
     if out.is_empty() {
-        "Keine offenen Positionen.".into()
+        tr!("Keine offenen Positionen.")
     } else {
         out.join("\n")
     }
@@ -209,21 +210,21 @@ async fn flat_confirm(tg: &Arc<Telegram>, st: &AppState) -> String {
 async fn cancel(st: &AppState) -> String {
     let oids: Vec<u64> = st.accounts.snapshot.read().open_orders.iter().map(|o| o.oid).collect();
     if oids.is_empty() {
-        return "Keine offenen Orders.".into();
+        return tr!("Keine offenen Orders.");
     }
     let core = st.core();
     let settings = st.settings();
     let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: None };
     match exec::cancel_checked(&env, &oids).await {
-        Ok(r) if r.ok => format!("{} Order(s) gelöscht.", oids.len()),
+        Ok(r) if r.ok => tr!("{} Order(s) gelöscht.", oids.len()),
         Ok(r) => r.message,
         Err(e) => e.to_string(),
     }
 }
 
 fn lock(st: &AppState) -> String {
-    let Some((user, _)) = account_line(st) else { return "Kein Konto aktiv.".into() };
-    let Some(g) = crate::trading::guard::engine() else { return "Risiko-Engine nicht bereit.".into() };
-    let until = g.lock_until_day_end(st.core().net, &user, "Per Telegram gesperrt");
-    format!("Handel gesperrt bis {}. Reduzieren bleibt erlaubt. Aufheben geht nur in der App.", crate::trading::rules::clock(until))
+    let Some((user, _)) = account_line(st) else { return tr!("Kein Konto aktiv.") };
+    let Some(g) = crate::trading::guard::engine() else { return tr!("Risiko-Engine nicht bereit.") };
+    let until = g.lock_until_day_end(st.core().net, &user, crate::i18n::text("Per Telegram gesperrt"));
+    tr!("Handel gesperrt bis {}. Reduzieren bleibt erlaubt. Aufheben geht nur in der App.", crate::trading::rules::clock(until))
 }

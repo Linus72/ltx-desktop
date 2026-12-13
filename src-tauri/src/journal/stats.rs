@@ -116,6 +116,15 @@ fn duration(t: &JournalTrade) -> String {
     }
 }
 
+fn reason_text(r: Option<&str>) -> String {
+    match r {
+        Some("Ziel") => tr!("Ziel"),
+        Some("Manuell") => tr!("Manuell"),
+        Some(x) => x.to_string(),
+        None => String::new(),
+    }
+}
+
 fn csv_field(s: &str) -> String {
     if s.contains([',', '"', '\n', ';']) {
         format!("\"{}\"", s.replace('"', "\"\""))
@@ -148,7 +157,7 @@ pub fn to_csv(trades: &[&JournalTrade]) -> String {
             duration(t),
             t.mae_usd.normalize().to_string(),
             t.mfe_usd.normalize().to_string(),
-            t.exit_reason.clone().unwrap_or_default(),
+            reason_text(t.exit_reason.as_deref()),
             t.setup.clone().unwrap_or_default(),
             t.tilt.join(" | "),
             t.note.clone(),
@@ -180,7 +189,8 @@ pub fn to_markdown(title: &str, s: &JournalStats, trades: &[&JournalTrade]) -> S
     if !s.setups.is_empty() {
         md.push_str(&tr!("## Nach Setup\n\n| Setup | Trades | Treffer | Erwartungswert | Summe R |\n|---|---|---|---|---|\n"));
         for r in &s.setups {
-            md.push_str(&format!("| {} | {} | {} | {} | {} |\n", r.setup, r.count, pct(r.win_rate), r_str(r.exp_r), r.total_r.round_dp(2)));
+            let setup = if r.setup == "Ohne Tag" { tr!("Ohne Tag") } else { r.setup.clone() };
+            md.push_str(&format!("| {} | {} | {} | {} | {} |\n", setup, r.count, pct(r.win_rate), r_str(r.exp_r), r.total_r.round_dp(2)));
         }
         md.push('\n');
     }
@@ -193,7 +203,7 @@ pub fn to_markdown(title: &str, s: &JournalStats, trades: &[&JournalTrade]) -> S
             if t.is_long { "Long" } else { "Short" },
             t.pnl_usd.map(|p| p.round_dp(2).to_string()).unwrap_or_else(|| tr!("offen")),
             r_str(t.r),
-            t.exit_reason.clone().unwrap_or_default(),
+            reason_text(t.exit_reason.as_deref()),
             t.setup.clone().unwrap_or_default(),
             t.note.replace('|', "/").replace('\n', " "),
         ));

@@ -3,6 +3,7 @@ use crate::error::{AppError, Result};
 use crate::hl::Hyperliquid;
 use crate::market::universe::UniverseService;
 use crate::network::Network;
+use crate::tr;
 use crate::types::{ExecBucket, ExecFillRow, ExecReport};
 use chrono::{Datelike, Local, NaiveDate, TimeZone, Timelike};
 use rust_decimal::Decimal;
@@ -66,7 +67,7 @@ impl Acc {
 }
 
 pub fn month_bounds(month: &str) -> Result<(i64, i64)> {
-    let bad = || AppError::Invalid(format!("Monat {month} ungültig (JJJJ-MM)"));
+    let bad = || AppError::Invalid(tr!("Monat {} ungültig (JJJJ-MM)", month));
     let (y, m) = month.split_once('-').ok_or_else(bad)?;
     let (y, m): (i32, u32) = (y.parse().map_err(|_| bad())?, m.parse().map_err(|_| bad())?);
     let first = NaiveDate::from_ymd_opt(y, m, 1).ok_or_else(bad)?;
@@ -78,6 +79,15 @@ pub fn month_bounds(month: &str) -> Result<(i64, i64)> {
 pub fn current_month() -> String {
     let n = Local::now();
     format!("{:04}-{:02}", n.year(), n.month())
+}
+
+fn kind_label(k: &str) -> String {
+    match k {
+        "Schließen" => tr!("Schließen"),
+        "Umkehren" => tr!("Umkehren"),
+        "Extern" => tr!("Extern"),
+        _ => k.to_string(),
+    }
 }
 
 fn hour_of(ms: i64) -> u32 {
@@ -112,7 +122,7 @@ pub async fn build(hl: &Hyperliquid, uni: &UniverseService, net: Network, user: 
     }
     let mut by_market: Vec<ExecBucket> = markets.into_iter().map(|(k, (l, a))| a.done(k, l)).collect();
     by_market.sort_by_key(|b| std::cmp::Reverse(b.notional));
-    let mut by_kind: Vec<ExecBucket> = kinds.into_iter().map(|(k, a)| a.done(k.clone(), k)).collect();
+    let mut by_kind: Vec<ExecBucket> = kinds.into_iter().map(|(k, a)| a.done(k.clone(), kind_label(&k))).collect();
     by_kind.sort_by_key(|b| std::cmp::Reverse(b.notional));
     let by_hour = hours.into_iter().map(|(h, a)| a.done(h.to_string(), format!("{h:02}:00"))).collect();
     let fills_total = fills.len() as u32;
@@ -120,7 +130,7 @@ pub async fn build(hl: &Hyperliquid, uni: &UniverseService, net: Network, user: 
         month: month.to_string(),
         from,
         to,
-        total: total.done("total".into(), "Gesamt".into()),
+        total: total.done("total".into(), tr!("Gesamt")),
         by_market,
         by_kind,
         by_hour,

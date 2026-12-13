@@ -46,7 +46,7 @@ pub async fn unlock(app: &AppHandle) -> Result<()> {
     if !locked() {
         return Ok(());
     }
-    crate::auth::verify("LTX entsperren").await?;
+    crate::auth::verify(&crate::tr!("LTX entsperren")).await?;
     LAST.store(now_ms(), Ordering::SeqCst);
     set(app, false);
     Ok(())

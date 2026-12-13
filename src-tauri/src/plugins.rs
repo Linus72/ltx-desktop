@@ -90,40 +90,40 @@ fn permission(p: &str) -> Option<PluginPermission> {
 }
 
 pub fn parse_manifest(bytes: &[u8]) -> Result<PluginManifest> {
-    let raw: RawManifest = serde_json::from_slice(bytes).map_err(|e| AppError::Invalid(format!("manifest.json ungültig: {e}")))?;
+    let raw: RawManifest = serde_json::from_slice(bytes).map_err(|e| AppError::Invalid(crate::tr!("manifest.json ungültig: {}", e)))?;
     if !valid_id(&raw.id) {
-        return Err(AppError::Invalid("ID: 2 bis 40 Zeichen, nur a–z, 0–9 und Bindestrich".into()));
+        return Err(AppError::Invalid(crate::tr!("ID: 2 bis 40 Zeichen, nur a–z, 0–9 und Bindestrich")));
     }
     let name = raw.name.trim().to_string();
     if name.is_empty() || name.chars().count() > 60 {
-        return Err(AppError::Invalid("Name: 1 bis 60 Zeichen".into()));
+        return Err(AppError::Invalid(crate::tr!("Name: 1 bis 60 Zeichen")));
     }
     let version = raw.version.trim().to_string();
     if version.is_empty() || version.len() > 20 || !version.bytes().all(|b| b.is_ascii_alphanumeric() || b".+-".contains(&b)) {
-        return Err(AppError::Invalid("Version ungültig".into()));
+        return Err(AppError::Invalid(crate::tr!("Version ungültig")));
     }
     if raw.api != API {
-        return Err(AppError::Invalid(format!("API-Version {} wird nicht unterstützt, LTX kennt nur {API}", raw.api)));
+        return Err(AppError::Invalid(crate::tr!("API-Version {} wird nicht unterstützt, LTX kennt nur {}", raw.api, API)));
     }
     let kind = match raw.kind.as_str() {
         "indicator" => PluginKind::Indicator,
         "panel" => PluginKind::Panel,
-        k => return Err(AppError::Invalid(format!("Unbekannter Typ „{k}“, erlaubt sind indicator und panel"))),
+        k => return Err(AppError::Invalid(crate::tr!("Unbekannter Typ „{}“, erlaubt sind indicator und panel", k))),
     };
     let entry_ok = safe_rel(&raw.entry).is_some() && (raw.entry.ends_with(".html") || raw.entry.ends_with(".htm"));
     if !entry_ok {
-        return Err(AppError::Invalid("entry muss eine HTML-Datei im Plugin-Ordner sein".into()));
+        return Err(AppError::Invalid(crate::tr!("entry muss eine HTML-Datei im Plugin-Ordner sein")));
     }
     let mut permissions = Vec::new();
     for p in &raw.permissions {
-        let perm = permission(p).ok_or_else(|| AppError::Invalid(format!("Unbekanntes Recht „{p}“, erlaubt sind candles, ticker, markets und book")))?;
+        let perm = permission(p).ok_or_else(|| AppError::Invalid(crate::tr!("Unbekanntes Recht „{}“, erlaubt sind candles, ticker, markets und book", p)))?;
         if permissions.contains(&perm) {
-            return Err(AppError::Invalid(format!("Recht „{p}“ doppelt")));
+            return Err(AppError::Invalid(crate::tr!("Recht „{}“ doppelt", p)));
         }
         permissions.push(perm);
     }
     if kind == PluginKind::Panel && permissions.contains(&PluginPermission::Candles) {
-        return Err(AppError::Invalid("Kerzen bekommen in API 1 nur Plugins vom Typ indicator".into()));
+        return Err(AppError::Invalid(crate::tr!("Kerzen bekommen in API 1 nur Plugins vom Typ indicator")));
     }
     permissions.sort();
     Ok(PluginManifest { id: raw.id, name, version, api: raw.api, kind, entry: raw.entry, permissions })
@@ -136,15 +136,15 @@ pub(crate) fn regular_file(p: &Path) -> Option<std::fs::Metadata> {
 
 pub(crate) fn read_manifest(dir: &Path) -> Result<PluginManifest> {
     let path = dir.join(MANIFEST);
-    let meta = regular_file(&path).ok_or_else(|| AppError::Invalid("manifest.json fehlt".into()))?;
+    let meta = regular_file(&path).ok_or_else(|| AppError::Invalid(crate::tr!("manifest.json fehlt")))?;
     if meta.len() > MAX_MANIFEST {
-        return Err(AppError::Invalid("manifest.json ist zu groß".into()));
+        return Err(AppError::Invalid(crate::tr!("manifest.json ist zu groß")));
     }
-    let bytes = std::fs::read(&path).map_err(|e| AppError::Invalid(format!("manifest.json nicht lesbar: {e}")))?;
+    let bytes = std::fs::read(&path).map_err(|e| AppError::Invalid(crate::tr!("manifest.json nicht lesbar: {}", e)))?;
     let m = parse_manifest(&bytes)?;
     let entry = safe_rel(&m.entry).map(|r| dir.join(r));
     if entry.as_deref().and_then(regular_file).is_none() {
-        return Err(AppError::Invalid(format!("Einstiegsdatei {} fehlt", m.entry)));
+        return Err(AppError::Invalid(crate::tr!("Einstiegsdatei {} fehlt", m.entry)));
     }
     Ok(m)
 }
@@ -174,7 +174,7 @@ impl Plugins {
 
     fn folder(&self, id: &str) -> Result<PathBuf> {
         if !valid_id(id) {
-            return Err(AppError::Invalid("Plugin-ID ungültig".into()));
+            return Err(AppError::Invalid(crate::tr!("Plugin-ID ungültig")));
         }
         Ok(self.dir.join(id))
     }
@@ -194,7 +194,7 @@ impl Plugins {
                     if m.id == folder {
                         Ok(m)
                     } else {
-                        Err(AppError::Invalid(format!("Ordner „{folder}“ passt nicht zur ID „{}“", m.id)))
+                        Err(AppError::Invalid(crate::tr!("Ordner „{}“ passt nicht zur ID „{}“", folder, m.id)))
                     }
                 });
                 let info = match res {
@@ -233,7 +233,7 @@ impl Plugins {
     pub fn set_enabled(&self, id: &str, on: bool, approve: bool) -> Result<PluginState> {
         let m = read_manifest(&self.folder(id)?)?;
         if m.id != id {
-            return Err(AppError::Invalid("Ordnername passt nicht zur ID".into()));
+            return Err(AppError::Invalid(crate::tr!("Ordnername passt nicht zur ID")));
         }
         let mut g = self.grants();
         let e = g.entry(id.to_string()).or_default();
@@ -241,7 +241,7 @@ impl Plugins {
             e.approved = m.permissions.clone();
         }
         if on && !covered(&m, &e.approved) {
-            return Err(AppError::Invalid("Erst die Rechte des Plugins bestätigen".into()));
+            return Err(AppError::Invalid(crate::tr!("Erst die Rechte des Plugins bestätigen")));
         }
         e.enabled = on;
         self.save_grants(&g)?;
@@ -251,11 +251,11 @@ impl Plugins {
 
     pub fn remove(&self, id: &str) -> Result<PluginState> {
         let dir = self.folder(id)?;
-        let meta = std::fs::symlink_metadata(&dir).map_err(|_| AppError::Invalid("Plugin nicht gefunden".into()))?;
+        let meta = std::fs::symlink_metadata(&dir).map_err(|_| AppError::Invalid(crate::tr!("Plugin nicht gefunden")))?;
         if !meta.file_type().is_dir() {
-            return Err(AppError::Invalid("Plugin nicht gefunden".into()));
+            return Err(AppError::Invalid(crate::tr!("Plugin nicht gefunden")));
         }
-        std::fs::remove_dir_all(&dir).map_err(|e| AppError::Other(format!("Plugin nicht löschbar: {e}")))?;
+        std::fs::remove_dir_all(&dir).map_err(|e| AppError::Other(crate::tr!("Plugin nicht löschbar: {}", e)))?;
         let mut g = self.grants();
         g.remove(id);
         self.save_grants(&g)?;
@@ -329,7 +329,7 @@ pub fn respond(req: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec
         .flatten();
     let (status, body, ct) = match found {
         Some((body, ct)) => (StatusCode::OK, body, ct),
-        None => (StatusCode::NOT_FOUND, b"Nicht gefunden".to_vec(), "text/plain; charset=utf-8"),
+        None => (StatusCode::NOT_FOUND, crate::i18n::text("Nicht gefunden").as_bytes().to_vec(), "text/plain; charset=utf-8"),
     };
     Response::builder()
         .status(status)
@@ -349,20 +349,20 @@ const PENDING_MS: i64 = 10 * 60_000;
 
 fn walk(root: &Path, rel: &Path, depth: usize, out: &mut Vec<(PathBuf, u64)>, bytes: &mut u64) -> Result<()> {
     if depth > MAX_DEPTH {
-        return Err(AppError::Invalid("Ordner zu tief verschachtelt".into()));
+        return Err(AppError::Invalid(crate::tr!("Ordner zu tief verschachtelt")));
     }
-    let rd = std::fs::read_dir(root.join(rel)).map_err(|e| AppError::Invalid(format!("Ordner nicht lesbar: {e}")))?;
+    let rd = std::fs::read_dir(root.join(rel)).map_err(|e| AppError::Invalid(crate::tr!("Ordner nicht lesbar: {}", e)))?;
     for e in rd {
         let e = e.map_err(|e| AppError::Invalid(e.to_string()))?;
         let name = e.file_name();
-        let Some(n) = name.to_str() else { return Err(AppError::Invalid("Dateiname ist kein gültiges UTF-8".into())) };
+        let Some(n) = name.to_str() else { return Err(AppError::Invalid(crate::tr!("Dateiname ist kein gültiges UTF-8"))) };
         if n.starts_with('.') {
             continue;
         }
         let ft = e.file_type().map_err(|e| AppError::Invalid(e.to_string()))?;
         let r = rel.join(n);
         if ft.is_symlink() {
-            return Err(AppError::Invalid(format!("Symbolischer Link {} ist nicht erlaubt", r.display())));
+            return Err(AppError::Invalid(crate::tr!("Symbolischer Link {} ist nicht erlaubt", r.display())));
         } else if ft.is_dir() {
             walk(root, &r, depth + 1, out, bytes)?;
         } else if ft.is_file() {
@@ -370,7 +370,7 @@ fn walk(root: &Path, rel: &Path, depth: usize, out: &mut Vec<(PathBuf, u64)>, by
             *bytes += len;
             out.push((r, len));
             if out.len() as u32 > MAX_FILES || *bytes > MAX_BYTES {
-                return Err(AppError::Invalid("Plugin zu groß: höchstens 200 Dateien und 20 MB".into()));
+                return Err(AppError::Invalid(crate::tr!("Plugin zu groß: höchstens 200 Dateien und 20 MB")));
             }
         }
     }
@@ -408,21 +408,21 @@ impl Plugins {
 
     pub fn install(&self, token: &str, confirmed: bool) -> Result<PluginState> {
         if !confirmed {
-            return Err(AppError::Invalid("Rechte zuerst bestätigen".into()));
+            return Err(AppError::Invalid(crate::tr!("Rechte zuerst bestätigen")));
         }
-        let p = self.pending.lock().remove(token).ok_or_else(|| AppError::Invalid("Auswahl abgelaufen, bitte den Ordner neu wählen".into()))?;
+        let p = self.pending.lock().remove(token).ok_or_else(|| AppError::Invalid(crate::tr!("Auswahl abgelaufen, bitte den Ordner neu wählen")))?;
         if crate::market::universe::now_ms() - p.at >= PENDING_MS {
-            return Err(AppError::Invalid("Auswahl abgelaufen, bitte den Ordner neu wählen".into()));
+            return Err(AppError::Invalid(crate::tr!("Auswahl abgelaufen, bitte den Ordner neu wählen")));
         }
         let manifest = read_manifest(&p.src)?;
         if manifest != p.manifest {
-            return Err(AppError::Invalid("Das Plugin hat sich seit der Prüfung geändert".into()));
+            return Err(AppError::Invalid(crate::tr!("Das Plugin hat sich seit der Prüfung geändert")));
         }
         let list = files(&p.src)?;
         let id = manifest.id.clone();
         let tmp = self.dir.join(format!(".{id}.tmp"));
         let target = self.dir.join(&id);
-        let io = |e: std::io::Error| AppError::Other(format!("Installation fehlgeschlagen: {e}"));
+        let io = |e: std::io::Error| AppError::Other(crate::tr!("Installation fehlgeschlagen: {}", e));
         if tmp.exists() {
             std::fs::remove_dir_all(&tmp).map_err(io)?;
         }

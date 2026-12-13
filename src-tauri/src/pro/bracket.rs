@@ -2,6 +2,7 @@ use super::{plan, protect, ProEngine};
 use crate::market::rounding::round_sz;
 use crate::market::universe::now_ms;
 use crate::state::AppState;
+use crate::tr;
 use crate::trading::exec::{self, Env};
 use crate::types::{AccountSnapshot, OpenOrder, PlanState, PositionPlan, StopMode};
 use rust_decimal::Decimal;
@@ -42,14 +43,14 @@ impl ProEngine {
                         t.done = true;
                         changed = true;
                         let sz = round_sz(&m, pl.initial_size * t.pct / Decimal::ONE_HUNDRED).min(left);
-                        let text = format!("Ziel {} erreicht: {} % @ {}", i + 1, t.pct, t.px);
+                        let text = tr!("Ziel {} erreicht: {} % @ {}", i + 1, t.pct, t.px);
                         match exec::exit_ioc(&env, &pl.market_id, Some(sz), px, pl.slippage_pct).await {
                             Ok(r) if r.ok => {
                                 left -= sz;
                                 self.record(&pl, "target", &text);
                             }
-                            Ok(r) => self.record(&pl, "target", &format!("{text}, Ausführung fehlgeschlagen: {}", r.message)),
-                            Err(e) => self.record(&pl, "target", &format!("{text}, Ausführung fehlgeschlagen: {e}")),
+                            Ok(r) => self.record(&pl, "target", &tr!("{}, Ausführung fehlgeschlagen: {}", text, r.message)),
+                            Err(e) => self.record(&pl, "target", &tr!("{}, Ausführung fehlgeschlagen: {}", text, e)),
                         }
                     }
                 }
@@ -65,9 +66,9 @@ impl ProEngine {
                             changed = true;
                             let filled = snap.fills.iter().any(|f| f.oid == oid);
                             let text = if filled {
-                                format!("Ziel {} gefüllt: {} % @ {}", i + 1, t.pct, t.px)
+                                tr!("Ziel {} gefüllt: {} % @ {}", i + 1, t.pct, t.px)
                             } else {
-                                format!("Ziel {} nicht mehr im Buch", i + 1)
+                                tr!("Ziel {} nicht mehr im Buch", i + 1)
                             };
                             self.record(&pl, "target", &text);
                         }
@@ -81,15 +82,15 @@ impl ProEngine {
                             Ok(r) if r.ok => {
                                 t.oid = exec::first_oid(&r);
                                 self.placed.lock().insert(pl.id, now);
-                                self.record(&pl, "target", &format!("Ziel {} an der Börse: {} % @ {}", i + 1, t.pct, t.px));
+                                self.record(&pl, "target", &tr!("Ziel {} an der Börse: {} % @ {}", i + 1, t.pct, t.px));
                             }
                             Ok(r) => {
                                 t.done = true;
-                                self.record(&pl, "target", &format!("Ziel {} nicht platziert: {}", i + 1, r.message));
+                                self.record(&pl, "target", &tr!("Ziel {} nicht platziert: {}", i + 1, r.message));
                             }
                             Err(e) => {
                                 t.done = true;
-                                self.record(&pl, "target", &format!("Ziel {} nicht platziert: {e}", i + 1));
+                                self.record(&pl, "target", &tr!("Ziel {} nicht platziert: {}", i + 1, e));
                             }
                         }
                         changed = true;
@@ -130,7 +131,7 @@ impl ProEngine {
             };
             excess -= o.sz - next;
             match res {
-                Ok(r) if r.ok => self.record(pl, "target", &format!("Ziel an Restgröße angepasst: {} → {next}", o.sz)),
+                Ok(r) if r.ok => self.record(pl, "target", &tr!("Ziel an Restgröße angepasst: {} → {}", o.sz, next)),
                 Ok(r) => tracing::warn!(msg = %r.message, "Ziel nicht angepasst"),
                 Err(e) => tracing::warn!(%e, "Ziel nicht angepasst"),
             }

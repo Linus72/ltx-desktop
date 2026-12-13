@@ -4,6 +4,7 @@ use crate::error::AppError;
 use crate::exchange::StreamEvent;
 use crate::market::universe::now_ms;
 use crate::state::AppState;
+use crate::tr;
 use crate::trading::exec::{self, Env};
 use crate::types::{MarketCtx, NoticeLevel, OrderStatusView, PlanState, PositionPlan, StopMode, TriggerSource};
 use rust_decimal::Decimal;
@@ -136,9 +137,9 @@ impl ProEngine {
             }
             p.alarmed = true;
         }
-        let body = format!("{open} offene Position(en). LTX prüft Stealth-Stops per REST weiter, an der Börse liegen die Notfall-Stops.");
-        self.alarm("Verbindung unterbrochen", &body);
-        self.remote(crate::remote::AlarmKind::Disconnect, "Verbindung zu Hyperliquid unterbrochen", &body);
+        let body = tr!("{} offene Position(en). LTX prüft Stealth-Stops per REST weiter, an der Börse liegen die Notfall-Stops.", open);
+        self.alarm(&tr!("Verbindung unterbrochen"), &body);
+        self.remote(crate::remote::AlarmKind::Disconnect, &tr!("Verbindung zu Hyperliquid unterbrochen"), &body);
     }
 
     fn sync_trades(self: &Arc<Self>, core: &Arc<Core>, plans: &[PositionPlan]) {
@@ -238,16 +239,17 @@ impl ProEngine {
         }
     }
 
-    pub(crate) async fn fire(self: &Arc<Self>, st: &AppState, core: &Arc<Core>, p: &PositionPlan, px: Decimal, what: &str, rest: bool) {
+    pub(crate) async fn fire(self: &Arc<Self>, st: &AppState, core: &Arc<Core>, p: &PositionPlan, px: Decimal, what: &'static str, rest: bool) {
         let Some(_busy) = self.busy_begin(p.id) else { return };
-        let text = format!("{what} ausgelöst @ {px} ({})", source_name(p.source));
+        let label = crate::i18n::text(what);
+        let text = tr!("{} ausgelöst @ {} ({})", label, px, source_name(p.source));
         self.update_plan(p.id, |x| {
             x.state = PlanState::Triggered;
             push_log(x, "trigger", &text);
         });
         self.journal_note(&p.coin, &text);
         if what.contains("Stop") {
-            self.remote(crate::remote::AlarmKind::Stop, &format!("{what} ausgelöst"), &format!("{} {}: {text}", p.coin, if p.is_long { "Long" } else { "Short" }));
+            self.remote(crate::remote::AlarmKind::Stop, &tr!("{} ausgelöst", label), &format!("{} {}: {text}", p.coin, if p.is_long { "Long" } else { "Short" }));
         }
         let size = st.accounts.snapshot.read().positions.iter().find(|x| x.coin == p.coin && x.is_long == p.is_long).map(|x| x.size);
         let Some(mut remaining) = size else { return };
@@ -273,7 +275,7 @@ impl ProEngine {
                         done = true;
                         break;
                     }
-                    last = format!("Rest {remaining} nicht gefüllt");
+                    last = tr!("Rest {} nicht gefüllt", remaining);
                 }
                 Ok(r) => last = r.message,
                 Err(AppError::Invalid(m)) if exec::no_position(&m) => {
@@ -292,13 +294,13 @@ impl ProEngine {
                     tracing::debug!(%e, "Notfall-Stop nicht storniert");
                 }
             }
-            self.update_plan(p.id, |x| push_log(x, "exit", "Position lokal geschlossen"));
-            self.notify(NoticeLevel::Info, what, &format!("{}: Position geschlossen", p.coin));
+            self.update_plan(p.id, |x| push_log(x, "exit", &tr!("Position lokal geschlossen")));
+            self.notify(NoticeLevel::Info, label, &tr!("{}: Position geschlossen", p.coin));
         } else {
-            let msg = format!("{}: {what} nicht vollständig ausgeführt ({last}). Der Notfall-Stop an der Börse bleibt aktiv.", p.coin);
+            let msg = tr!("{}: {} nicht vollständig ausgeführt ({}). Der Notfall-Stop an der Börse bleibt aktiv.", p.coin, label, last);
             self.update_plan(p.id, |x| push_log(x, "exit", &msg));
             self.journal_note(&p.coin, &msg);
-            self.alarm("Stealth-Stop unvollständig", &msg);
+            self.alarm(&tr!("Stealth-Stop unvollständig"), &msg);
         }
     }
 }

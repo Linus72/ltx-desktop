@@ -39,10 +39,10 @@ pub async fn resolve(host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
             if !found.is_empty() {
                 return Ok(found);
             }
-            io::Error::new(io::ErrorKind::NotFound, format!("{host}: keine Adresse"))
+            io::Error::new(io::ErrorKind::NotFound, crate::tr!("{}: keine Adresse", host))
         }
         Ok(Err(e)) => e,
-        Err(_) => io::Error::new(io::ErrorKind::TimedOut, format!("{host}: DNS-Zeitüberschreitung")),
+        Err(_) => io::Error::new(io::ErrorKind::TimedOut, crate::tr!("{}: DNS-Zeitüberschreitung", host)),
     };
     if !on {
         return Err(err);
@@ -75,7 +75,7 @@ fn client() -> &'static reqwest::Client {
 }
 
 async fn doh(host: &str) -> io::Result<Vec<IpAddr>> {
-    let mut last = String::from("keine Antwort");
+    let mut last = crate::tr!("keine Antwort");
     for provider in PROVIDERS {
         for kind in [1u64, 28] {
             match query(provider, host, kind).await {
@@ -89,7 +89,7 @@ async fn doh(host: &str) -> io::Result<Vec<IpAddr>> {
             }
         }
     }
-    Err(io::Error::new(io::ErrorKind::NotFound, format!("{host}: auch über DNS über HTTPS nicht auflösbar ({last})")))
+    Err(io::Error::new(io::ErrorKind::NotFound, crate::tr!("{}: auch über DNS über HTTPS nicht auflösbar ({})", host, last)))
 }
 
 async fn query(provider: &str, host: &str, kind: u64) -> Result<(Vec<IpAddr>, u64), String> {

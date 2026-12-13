@@ -51,10 +51,10 @@ pub fn check_emergency(e: &Emergency) -> Result<()> {
     let fail = |m: String| Err(AppError::Risk(m));
     let beyond = if e.is_long { e.px < e.local_stop } else { e.px > e.local_stop };
     if !beyond {
-        return fail("Notfall-Stop muss hinter dem lokalen Stop liegen".into());
+        return fail(tr!("Notfall-Stop muss hinter dem lokalen Stop liegen"));
     }
     if !plan::liq_gap_ok(e.is_long, e.px, e.liq, e.entry, e.liq_gap_pct) {
-        return fail(format!(
+        return fail(tr!(
             "Notfall-Stop {} liegt zu nah am Liquidationspreis {} (mindestens {}% Abstand). Hebel senken oder Stop enger setzen.",
             e.px,
             e.liq.unwrap_or_default(),
@@ -63,9 +63,10 @@ pub fn check_emergency(e: &Emergency) -> Result<()> {
     }
     if let Some(r) = e.r() {
         if r > e.max_r {
-            return fail(format!(
-                "Verlust am Notfall-Stop {} USD = {r} R, erlaubt sind höchstens {} R",
+            return fail(tr!(
+                "Verlust am Notfall-Stop {} USD = {} R, erlaubt sind höchstens {} R",
                 e.loss_usd(),
+                r,
                 e.max_r
             ));
         }

@@ -1,6 +1,7 @@
 use super::run::{bbo, outcome};
 use super::{slice_draft, store, AlgoEngine};
 use crate::error::{AppError, Result};
+use crate::tr;
 use crate::market::rounding::{round_px, round_sz};
 use crate::market::universe::now_ms;
 use crate::state::AppState;
@@ -228,7 +229,7 @@ impl AlgoEngine {
     pub async fn carry_quote(&self, st: &AppState, perp_id: &str, notional: Decimal) -> Result<CarryQuote> {
         let core = st.core();
         let perp = core.universe.market(perp_id).ok_or_else(|| AppError::UnknownMarket(perp_id.into()))?;
-        let spot = carry_spot(st, &perp).ok_or_else(|| AppError::Invalid("Kein Spot-Paar gegen USDC mit gleichem Preis".into()))?;
+        let spot = carry_spot(st, &perp).ok_or_else(|| AppError::Invalid(tr!("Kein Spot-Paar gegen USDC mit gleichem Preis")))?;
         let pc = core.universe.ctx(&perp.id);
         let perp_mark = pc.as_ref().and_then(|c| c.mark_px);
         let spot_mid = price(st, &spot);
@@ -257,7 +258,7 @@ impl AlgoEngine {
     async fn ioc_leg(&self, st: &AppState, m: &Market, is_buy: bool, sz: Decimal, stop: Option<Decimal>, reduce_only: bool) -> Result<(Decimal, Option<Decimal>)> {
         let core = st.core();
         let settings = st.settings();
-        let (bid, ask) = bbo(st, &core, m).await.ok_or_else(|| AppError::Invalid(format!("{}: kein Orderbuch", m.display)))?;
+        let (bid, ask) = bbo(st, &core, m).await.ok_or_else(|| AppError::Invalid(tr!("{}: kein Orderbuch", m.display)))?;
         let px = slippage_px(m, if is_buy { ask } else { bid }, is_buy, settings.slippage_pct);
         let book = crate::pro::protect::book(st, &m.id);
         let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: book.as_ref() };
@@ -295,7 +296,7 @@ impl AlgoEngine {
                 let have = st.accounts.snapshot.read().balances.iter().find(|b| b.coin == m.base).map(|b| b.available).unwrap_or_default();
                 let sz = round_sz(m, sz.min(have));
                 if sz.is_zero() {
-                    return Err(AppError::Invalid(format!("Kein verfügbarer {}-Bestand", m.base)));
+                    return Err(AppError::Invalid(tr!("Kein verfügbarer {}-Bestand", m.base)));
                 }
                 self.ioc_leg(st, m, false, sz, None, false).await.map(|r| r.0)
             }
@@ -304,40 +305,40 @@ impl AlgoEngine {
     }
 
     pub async fn open_pair(&self, st: &AppState, d: PairDraft) -> Result<Pair> {
-        let (net, account) = self.ensure_scope().ok_or_else(|| AppError::Invalid("Kein aktives Konto".into()))?;
+        let (net, account) = self.ensure_scope().ok_or_else(|| AppError::Invalid(tr!("Kein aktives Konto")))?;
         let core = st.core();
         let settings = st.settings();
         let ma = core.universe.market(&d.a).ok_or_else(|| AppError::UnknownMarket(d.a.clone()))?;
         let mb = core.universe.market(&d.b).ok_or_else(|| AppError::UnknownMarket(d.b.clone()))?;
         if ma.id == mb.id {
-            return Err(AppError::Invalid("Zwei verschiedene Märkte wählen".into()));
+            return Err(AppError::Invalid(tr!("Zwei verschiedene Märkte wählen")));
         }
         if d.notional <= Decimal::ZERO {
-            return Err(AppError::Invalid("Größe fehlt".into()));
+            return Err(AppError::Invalid(tr!("Größe fehlt")));
         }
         for pct in [d.stop_pct_a, d.stop_pct_b].into_iter().flatten() {
             if pct <= Decimal::ZERO || pct >= Decimal::from(50) {
-                return Err(AppError::Invalid("Stop je Leg zwischen 0 und 50 %".into()));
+                return Err(AppError::Invalid(tr!("Stop je Leg zwischen 0 und 50 %")));
             }
         }
         let (long_a, sa, sb, stop_a, stop_b, beta) = match d.kind {
             PairKind::Pair => {
                 if ma.kind != MarketKind::Perp || mb.kind != MarketKind::Perp {
-                    return Err(AppError::Invalid("Pair-Ticket nur mit Perps".into()));
+                    return Err(AppError::Invalid(tr!("Pair-Ticket nur mit Perps")));
                 }
                 let q = self.pair_quote(st, &ma.id, &mb.id, d.notional, d.ratio).await?;
-                let sa = q.a_size.filter(|x| !x.is_zero()).ok_or_else(|| AppError::Invalid(format!("{}: Größe zu klein oder kein Preis", ma.display)))?;
+                let sa = q.a_size.filter(|x| !x.is_zero()).ok_or_else(|| AppError::Invalid(tr!("{}: Größe zu klein oder kein Preis", ma.display)))?;
                 let sb = q.b_size.filter(|x| !x.is_zero()).ok_or_else(|| {
-                    AppError::Invalid(if d.ratio == PairRatio::Beta { "Beta nicht verfügbar".into() } else { format!("{}: Größe zu klein oder kein Preis", mb.display) })
+                    AppError::Invalid(if d.ratio == PairRatio::Beta { tr!("Beta nicht verfügbar") } else { tr!("{}: Größe zu klein oder kein Preis", mb.display) })
                 })?;
                 (d.long_a, sa, sb, d.stop_pct_a, d.stop_pct_b, q.beta)
             }
             PairKind::Carry => {
                 if ma.kind != MarketKind::Spot || carry_spot(st, &mb).map(|s| s.id) != Some(ma.id.clone()) {
-                    return Err(AppError::Invalid("Carry nur mit gleichnamigem Spot-Paar gleichen Preises".into()));
+                    return Err(AppError::Invalid(tr!("Carry nur mit gleichnamigem Spot-Paar gleichen Preises")));
                 }
                 let q = self.carry_quote(st, &mb.id, d.notional).await?;
-                let sz = q.size.filter(|x| !x.is_zero()).ok_or_else(|| AppError::Invalid("Größe zu klein".into()))?;
+                let sz = q.size.filter(|x| !x.is_zero()).ok_or_else(|| AppError::Invalid(tr!("Größe zu klein")))?;
                 (true, sz, sz, None, d.stop_pct_b, None)
             }
         };
@@ -345,7 +346,7 @@ impl AlgoEngine {
         let legs = [(&ma, long_a, sa, stop_a), (&mb, !long_a, sb, stop_b)];
         let mut stops = [None, None];
         for (i, (m, is_long, sz, pct)) in legs.iter().enumerate() {
-            let px = price(st, m).ok_or_else(|| AppError::Invalid(format!("{}: kein Preis", m.display)))?;
+            let px = price(st, m).ok_or_else(|| AppError::Invalid(tr!("{}: kein Preis", m.display)))?;
             let sl = pct.filter(|_| m.kind == MarketKind::Perp).map(|p| stop_px(m, *is_long, px, p));
             stops[i] = sl;
             let book = crate::pro::protect::book(st, &m.id);
@@ -365,18 +366,18 @@ impl AlgoEngine {
             (Decimal::ZERO, None)
         });
         if fa.is_zero() && fb.is_zero() {
-            return Err(AppError::Invalid(if notes.is_empty() { "Keines der beiden Legs wurde gefüllt".into() } else { notes.join("; ") }));
+            return Err(AppError::Invalid(if notes.is_empty() { tr!("Keines der beiden Legs wurde gefüllt") } else { notes.join("; ") }));
         }
         let mut status = PairStatus::Open;
         if fa.is_zero() || fb.is_zero() {
             let (m, is_long, sz, other) = if fa.is_zero() { (&mb, !long_a, fb, &ma) } else { (&ma, long_a, fa, &mb) };
             let text = match self.reduce_leg(st, m, is_long, sz).await {
-                Ok(x) if x >= sz * (Decimal::ONE - FILL_TOLERANCE) => format!("{} nicht gefüllt, {} wieder geschlossen", other.display, m.display),
-                Ok(x) => format!("{} nicht gefüllt, von {} nur {x} von {sz} geschlossen", other.display, m.display),
-                Err(e) => format!("{} nicht gefüllt, {} ließ sich nicht schließen: {e}", other.display, m.display),
+                Ok(x) if x >= sz * (Decimal::ONE - FILL_TOLERANCE) => tr!("{} nicht gefüllt, {} wieder geschlossen", other.display, m.display),
+                Ok(x) => tr!("{} nicht gefüllt, von {} nur {} von {} geschlossen", other.display, m.display, x, sz),
+                Err(e) => tr!("{} nicht gefüllt, {} ließ sich nicht schließen: {}", other.display, m.display, e),
             };
             notes.push(text.clone());
-            self.alarm("Paar nicht eröffnet", &text);
+            self.alarm(&tr!("Paar nicht eröffnet"), &text);
             status = PairStatus::Failed;
         } else {
             if let Some((on_a, excess)) = excess_leg(&ma, &mb, fa, fb, sa, sb) {
@@ -389,14 +390,14 @@ impl AlgoEngine {
                             } else {
                                 fb -= x;
                             }
-                            let text = format!("Ausgleich: {} um {x} reduziert", m.display);
+                            let text = tr!("Ausgleich: {} um {} reduziert", m.display, x);
                             notes.push(text.clone());
-                            self.notify(crate::types::NoticeLevel::Warning, "Paar ausgeglichen", &text);
+                            self.notify(crate::types::NoticeLevel::Warning, &tr!("Paar ausgeglichen"), &text);
                         }
                         Err(e) => {
-                            let text = format!("Ausgleich von {} fehlgeschlagen: {e}", m.display);
+                            let text = tr!("Ausgleich von {} fehlgeschlagen: {}", m.display, e);
                             notes.push(text.clone());
-                            self.alarm("Paar unausgeglichen", &text);
+                            self.alarm(&tr!("Paar unausgeglichen"), &text);
                         }
                     }
                 }
@@ -452,7 +453,7 @@ impl AlgoEngine {
             let (Some(pct), Some(entry), true) = (l.stop_pct, l.entry, l.perp) else { continue };
             let Some(m) = core.universe.market(&l.market_id) else { continue };
             if !self.wait_leg(st, &m, l.is_long, l.size * (Decimal::ONE - FILL_TOLERANCE)).await {
-                self.alarm("Paar ohne Stop", &format!("{}: Position noch nicht sichtbar, Schutzwächter übernimmt", l.display));
+                self.alarm(&tr!("Paar ohne Stop"), &tr!("{}: Position noch nicht sichtbar, Schutzwächter übernimmt", l.display));
                 continue;
             }
             let stop = stop_px(&m, l.is_long, entry, pct);
@@ -491,7 +492,7 @@ impl AlgoEngine {
     }
 
     async fn close_inner(&self, st: &AppState, id: i64) -> Result<()> {
-        let p = self.pairs.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid("Paar fehlt".into()))?;
+        let p = self.pairs.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid(tr!("Paar fehlt")))?;
         if p.status != PairStatus::Open {
             return Ok(());
         }
@@ -519,10 +520,10 @@ impl AlgoEngine {
         let ok = errs.is_empty();
         self.update_pair(id, |x| {
             x.status = if ok { PairStatus::Closed } else { PairStatus::Open };
-            x.note = Some(if ok { "Geschlossen".into() } else { errs.join("; ") });
+            x.note = Some(if ok { tr!("Geschlossen") } else { errs.join("; ") });
         });
         if !ok {
-            self.alarm("Paar nicht vollständig geschlossen", &errs.join("; "));
+            self.alarm(&tr!("Paar nicht vollständig geschlossen"), &errs.join("; "));
         }
         Ok(())
     }
@@ -549,16 +550,16 @@ impl AlgoEngine {
             });
             match spot_left {
                 Some(l) => {
-                    let note = format!("Perp-Leg geschlossen, {} noch im Bestand", l.display);
+                    let note = tr!("Perp-Leg geschlossen, {} noch im Bestand", l.display);
                     if p.note.as_deref() != Some(note.as_str()) {
                         self.update_pair(p.id, |x| x.note = Some(note.clone()));
-                        self.alarm("Carry einseitig", &format!("{}: {note}. Über „Schließen“ verkaufen.", p.a.display));
+                        self.alarm(&tr!("Carry einseitig"), &tr!("{}: {}. Über „Schließen“ verkaufen.", p.a.display, note));
                     }
                 }
                 None => {
                     self.update_pair(p.id, |x| {
                         x.status = PairStatus::Closed;
-                        x.note = Some("Positionen geschlossen".into());
+                        x.note = Some(tr!("Positionen geschlossen"));
                     });
                 }
             }

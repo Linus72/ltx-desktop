@@ -174,16 +174,16 @@ pub async fn save_settings(state: S<'_>, settings: Settings) -> Result<Settings>
     let prev = state.settings();
     let mut why: Vec<&str> = Vec::new();
     if s.risk != prev.risk {
-        why.push("Risiko-Limits ändern");
+        why.push(crate::i18n::text("Risiko-Limits ändern"));
     }
     if s.security != prev.security {
-        why.push("Sicherheit ändern");
+        why.push(crate::i18n::text("Sicherheit ändern"));
     }
     if s.remote.chat_id != prev.remote.chat_id || (s.remote.telegram && !prev.remote.telegram) {
-        why.push("Fernbedienung ändern");
+        why.push(crate::i18n::text("Fernbedienung ändern"));
     }
     if s.network == Network::Mainnet && prev.network != Network::Mainnet {
-        why.push("Auf Mainnet wechseln");
+        why.push(crate::i18n::text("Auf Mainnet wechseln"));
     }
     if !why.is_empty() {
         crate::auth::verify(&why.join(", ")).await?;
@@ -216,7 +216,7 @@ pub async fn set_mainnet_unlocked(state: S<'_>, unlock: bool, confirm: String) -
         return Err(AppError::Invalid(tr!("Zur Bestätigung MAINNET eintippen")));
     }
     if unlock {
-        crate::auth::verify("Mainnet freischalten").await?;
+        crate::auth::verify(&tr!("Mainnet freischalten")).await?;
     }
     let mut s = state.settings();
     s.mainnet_unlocked = unlock;
@@ -407,14 +407,14 @@ pub async fn add_watch_account(state: S<'_>, address: String, label: String) -> 
 
 #[tauri::command]
 pub async fn import_api_wallet(state: S<'_>, main_address: String, label: String) -> Result<AccountInfo> {
-    crate::auth::verify("API-Wallet-Schlüssel hinzufügen").await?;
+    crate::auth::verify(&tr!("API-Wallet-Schlüssel hinzufügen")).await?;
     let core = state.core();
     state.accounts.import_api_wallet(&core.hl, &main_address, &label).await
 }
 
 #[tauri::command]
 pub async fn wc_prepare_agent(state: S<'_>, main_address: String, chain_id: u64, label: String) -> Result<SignRequest> {
-    crate::auth::verify("Agent-Schlüssel anlegen").await?;
+    crate::auth::verify(&tr!("Agent-Schlüssel anlegen")).await?;
     if state.settings().reown_project_id.as_deref().unwrap_or("").is_empty() {
         return Err(AppError::NotPermitted(tr!("WalletConnect braucht eine Reown-Project-ID in den Einstellungen")));
     }
@@ -433,7 +433,7 @@ pub async fn remove_account(state: S<'_>, id: String) -> Result<()> {
         .into_iter()
         .any(|n| state.accounts.list(n).iter().any(|a| a.id == id && a.agent_address.is_some()));
     if keyed {
-        crate::auth::verify("Konto mit Schlüssel löschen").await?;
+        crate::auth::verify(&tr!("Konto mit Schlüssel löschen")).await?;
     }
     state.accounts.remove(&id)
 }
@@ -793,7 +793,7 @@ pub async fn staking_state(state: S<'_>) -> Result<crate::types::StakingState> {
 
 #[tauri::command]
 pub async fn phantom_connect(state: S<'_>, label: String) -> Result<AccountInfo> {
-    crate::auth::verify("Agent-Schlüssel anlegen").await?;
+    crate::auth::verify(&tr!("Agent-Schlüssel anlegen")).await?;
     let core = state.core();
     let job = crate::bridge::Job::Agent { label };
     match crate::bridge::run(job, core.hl.clone(), state.accounts.clone(), state.user_signer.clone(), &state.bridge_cancel).await? {
@@ -829,7 +829,7 @@ pub async fn ledger_address(index: u32) -> Result<String> {
 
 #[tauri::command]
 pub async fn ledger_connect(state: S<'_>, label: String, index: u32) -> Result<AccountInfo> {
-    crate::auth::verify("Ledger-Konto mit Agent-Schlüssel anlegen").await?;
+    crate::auth::verify(&tr!("Ledger-Konto mit Agent-Schlüssel anlegen")).await?;
     let _device = crate::ledger::LOCK.lock().await;
     let core = state.core();
     if core.net.is_mainnet() && !crate::network::mainnet_unlocked() {
@@ -929,7 +929,7 @@ pub async fn risk_rules() -> Result<crate::types::RulesState> {
 
 #[tauri::command]
 pub async fn risk_set_rules(rules: crate::types::RiskRules) -> Result<crate::types::RulesState> {
-    crate::auth::verify("Risiko-Regeln ändern").await?;
+    crate::auth::verify(&tr!("Risiko-Regeln ändern")).await?;
     engine()?.set_rules(rules)
 }
 
@@ -1160,7 +1160,7 @@ pub async fn set_language(lang: String) -> Result<()> {
 }
 
 fn pro_engine() -> Result<Arc<crate::pro::ProEngine>> {
-    crate::pro::get().ok_or_else(|| AppError::Other("Pro-Modul nicht bereit".into()))
+    crate::pro::get().ok_or_else(|| AppError::Other(tr!("Pro-Modul nicht bereit")))
 }
 
 #[tauri::command]
@@ -1179,12 +1179,12 @@ pub async fn pro_materialize(state: S<'_>, plan_id: Option<i64>) -> Result<Strin
             let book = book_of(&state, &market);
             let env = Env { hl: &core.hl, uni: &core.universe, acc: &state.accounts, settings: &settings, book: book.as_ref() };
             e.materialize(&env, id, "Knopf").await?;
-            Ok("Stop an der Börse".into())
+            Ok(tr!("Stop an der Börse"))
         }
         None => {
             let (ok, errors) = e.materialize_all(&state, "Knopf").await;
             if errors.is_empty() {
-                Ok(format!("{ok} Stop(s) an die Börse gelegt"))
+                Ok(tr!("{} Stop(s) an die Börse gelegt", ok))
             } else {
                 Err(AppError::Invalid(errors.join(" · ")))
             }
@@ -1200,7 +1200,7 @@ pub async fn pro_templates(state: S<'_>) -> Result<Vec<crate::types::AutoTemplat
 #[tauri::command]
 pub async fn pro_template_save(state: S<'_>, name: String, auto: crate::types::Automation) -> Result<Vec<crate::types::AutoTemplate>> {
     if name.trim().is_empty() {
-        return Err(AppError::Invalid("Name fehlt".into()));
+        return Err(AppError::Invalid(tr!("Name fehlt")));
     }
     crate::pro::store::save_template(&state.db, &name, &auto)?;
     Ok(crate::pro::store::templates(&state.db))
@@ -1217,15 +1217,15 @@ pub async fn pro_set_auto(plan_id: i64, auto: Option<crate::types::Automation>) 
     let e = pro_engine()?;
     e.update_plan(plan_id, |x| {
         x.auto = auto;
-        crate::pro::push_log(x, "auto", if x.auto.is_some() { "Automationen geändert" } else { "Automationen aus" });
+        crate::pro::push_log(x, "auto", crate::i18n::text(if x.auto.is_some() { "Automationen geändert" } else { "Automationen aus" }));
     })
-    .ok_or_else(|| AppError::Invalid("Plan nicht gefunden".into()))?;
+    .ok_or_else(|| AppError::Invalid(tr!("Plan nicht gefunden")))?;
     e.emit();
     Ok(())
 }
 
 fn screener() -> Result<Arc<crate::screener::Screener>> {
-    crate::screener::get().ok_or_else(|| AppError::Invalid("Screener nicht bereit".into()))
+    crate::screener::get().ok_or_else(|| AppError::Invalid(tr!("Screener nicht bereit")))
 }
 
 #[tauri::command]
@@ -1237,10 +1237,10 @@ pub async fn screener_filters() -> Result<Vec<crate::types::ScreenerFilter>> {
 pub async fn screener_save_filter(filter: crate::types::ScreenerFilter) -> Result<Vec<crate::types::ScreenerFilter>> {
     let sc = screener()?;
     if filter.builtin || filter.id < 0 {
-        return Err(AppError::Invalid("Fertige Filter lassen sich nicht ändern".into()));
+        return Err(AppError::Invalid(tr!("Fertige Filter lassen sich nicht ändern")));
     }
     if filter.name.trim().is_empty() || filter.conds.is_empty() {
-        return Err(AppError::Invalid("Name und mindestens eine Bedingung nötig".into()));
+        return Err(AppError::Invalid(tr!("Name und mindestens eine Bedingung nötig")));
     }
     crate::screener::filters::save(sc.db(), &filter)?;
     Ok(sc.reload_filters())
@@ -1250,7 +1250,7 @@ pub async fn screener_save_filter(filter: crate::types::ScreenerFilter) -> Resul
 pub async fn screener_delete_filter(id: i64) -> Result<Vec<crate::types::ScreenerFilter>> {
     let sc = screener()?;
     if id < 0 {
-        return Err(AppError::Invalid("Fertige Filter lassen sich nicht löschen".into()));
+        return Err(AppError::Invalid(tr!("Fertige Filter lassen sich nicht löschen")));
     }
     crate::screener::filters::delete(sc.db(), id)?;
     Ok(sc.reload_filters())
@@ -1276,7 +1276,7 @@ pub async fn screener_close() -> Result<()> {
 }
 
 fn algos() -> Result<Arc<crate::algo::AlgoEngine>> {
-    crate::algo::get().ok_or_else(|| AppError::Invalid("Algo-Engine nicht bereit".into()))
+    crate::algo::get().ok_or_else(|| AppError::Invalid(tr!("Algo-Engine nicht bereit")))
 }
 
 #[tauri::command]
@@ -1312,7 +1312,7 @@ pub async fn algo_cancel(state: State<'_, AppState>, id: i64) -> Result<()> {
 
 #[tauri::command]
 pub async fn pair_quote(state: State<'_, AppState>, a: String, b: String, notional: String, ratio: crate::types::PairRatio) -> Result<crate::types::PairQuote> {
-    let n = notional.parse().map_err(|_| AppError::Invalid("Größe ungültig".into()))?;
+    let n = notional.parse().map_err(|_| AppError::Invalid(tr!("Größe ungültig")))?;
     algos()?.pair_quote(&state, &a, &b, n, ratio).await
 }
 
@@ -1341,12 +1341,12 @@ pub async fn carry_markets(state: State<'_, AppState>) -> Result<Vec<crate::type
 
 #[tauri::command]
 pub async fn carry_quote(state: State<'_, AppState>, perp_id: String, notional: String) -> Result<crate::types::CarryQuote> {
-    let n = notional.parse().map_err(|_| AppError::Invalid("Größe ungültig".into()))?;
+    let n = notional.parse().map_err(|_| AppError::Invalid(tr!("Größe ungültig")))?;
     algos()?.carry_quote(&state, &perp_id, n).await
 }
 
 fn sessions() -> Result<Arc<crate::sessions::Sessions>> {
-    crate::sessions::get().ok_or_else(|| AppError::Invalid("Handelszeiten nicht bereit".into()))
+    crate::sessions::get().ok_or_else(|| AppError::Invalid(tr!("Handelszeiten nicht bereit")))
 }
 
 #[tauri::command]
@@ -1386,7 +1386,7 @@ pub async fn calendar_list(state: S<'_>) -> Result<Vec<crate::types::CalendarEve
 #[tauri::command]
 pub async fn calendar_add(state: S<'_>, event: crate::types::CalendarEvent) -> Result<Vec<crate::types::CalendarEvent>> {
     if !crate::calendar::add(&state.db, &event)? {
-        return Err(AppError::Invalid("Diesen Termin gibt es schon".into()));
+        return Err(AppError::Invalid(tr!("Diesen Termin gibt es schon")));
     }
     Ok(crate::calendar::list(&state.db))
 }
@@ -1402,13 +1402,13 @@ pub async fn calendar_import(state: S<'_>) -> Result<Option<crate::types::Import
     use tauri_plugin_dialog::DialogExt;
     let app = state.app.clone();
     let path = tokio::task::spawn_blocking(move || {
-        app.dialog().file().add_filter("Kalender", &["ics", "csv"]).blocking_pick_file()
+        app.dialog().file().add_filter(crate::i18n::text("Kalender"), &["ics", "csv"]).blocking_pick_file()
     })
     .await
     .map_err(|e| AppError::Other(e.to_string()))?;
     let Some(path) = path else { return Ok(None) };
     let path = path.into_path().map_err(|e| AppError::Other(e.to_string()))?;
-    let text = std::fs::read_to_string(&path).map_err(|e| AppError::Other(format!("Datei nicht lesbar: {e}")))?;
+    let text = std::fs::read_to_string(&path).map_err(|e| AppError::Other(tr!("Datei nicht lesbar: {}", e)))?;
     let core = state.core();
     let known: Vec<crate::calendar::Known> = core
         .universe
@@ -1461,13 +1461,13 @@ pub async fn telegram_status() -> Result<crate::types::TelegramStatus> {
 
 #[tauri::command]
 pub async fn telegram_set_token() -> Result<crate::types::TelegramStatus> {
-    crate::auth::verify("Telegram-Token hinterlegen").await?;
+    crate::auth::verify(&tr!("Telegram-Token hinterlegen")).await?;
     crate::remote::init().set_token_from_clipboard().await
 }
 
 #[tauri::command]
 pub async fn telegram_delete_token() -> Result<crate::types::TelegramStatus> {
-    crate::auth::verify("Telegram-Token löschen").await?;
+    crate::auth::verify(&tr!("Telegram-Token löschen")).await?;
     crate::remote::init().delete_token()
 }
 
@@ -1479,7 +1479,10 @@ pub async fn telegram_test() -> Result<()> {
 async fn order_gate(state: &AppState, notional: Option<Decimal>) -> Result<()> {
     let limit = state.settings().security.touch_id_above_usd;
     match notional {
-        Some(n) if n > limit => crate::auth::verify(&format!("Mainnet-Order über {} USD senden", n.round_dp(0))).await,
+        Some(n) if n > limit => {
+            let why = tr!("Mainnet-Order über {} USD senden", n.round_dp(0));
+            crate::auth::verify(&why).await
+        }
         _ => Ok(()),
     }
 }
@@ -1508,7 +1511,7 @@ pub async fn app_activity() -> Result<()> {
 }
 
 fn plugins() -> Result<std::sync::Arc<crate::plugins::Plugins>> {
-    crate::plugins::get().ok_or_else(|| AppError::Other("Plugins nicht bereit".into()))
+    crate::plugins::get().ok_or_else(|| AppError::Other(tr!("Plugins nicht bereit")))
 }
 
 fn plugin_view(mut s: crate::types::PluginState) -> crate::types::PluginState {
@@ -1542,7 +1545,7 @@ pub async fn plugin_remove(id: String) -> Result<crate::types::PluginState> {
 pub async fn plugin_inspect(state: S<'_>) -> Result<Option<crate::types::PluginInspect>> {
     use tauri_plugin_dialog::DialogExt;
     let app = state.app.clone();
-    let path = tokio::task::spawn_blocking(move || app.dialog().file().set_title("Plugin-Ordner wählen").blocking_pick_folder())
+    let path = tokio::task::spawn_blocking(move || app.dialog().file().set_title(crate::i18n::text("Plugin-Ordner wählen")).blocking_pick_folder())
         .await
         .map_err(|e| AppError::Other(e.to_string()))?;
     let Some(path) = path else { return Ok(None) };

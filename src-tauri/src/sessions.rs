@@ -41,16 +41,16 @@ fn at(d: Date, t: Time, tz: &TimeZone) -> Option<i64> {
 
 fn validate(s: &ExchangeSession) -> std::result::Result<(), String> {
     if s.name.trim().is_empty() {
-        return Err("Sitzung ohne Namen".into());
+        return Err(crate::tr!("Sitzung ohne Namen"));
     }
-    TimeZone::get(&s.tz).map_err(|e| format!("{}: Zeitzone {} unbekannt ({e})", s.name, s.tz))?;
-    hm(&s.open).ok_or_else(|| format!("{}: Öffnung {} ungültig (HH:MM)", s.name, s.open))?;
-    hm(&s.close).ok_or_else(|| format!("{}: Schluss {} ungültig (HH:MM)", s.name, s.close))?;
+    TimeZone::get(&s.tz).map_err(|e| crate::tr!("{}: Zeitzone {} unbekannt ({})", s.name, s.tz, e))?;
+    hm(&s.open).ok_or_else(|| crate::tr!("{}: Öffnung {} ungültig (HH:MM)", s.name, s.open))?;
+    hm(&s.close).ok_or_else(|| crate::tr!("{}: Schluss {} ungültig (HH:MM)", s.name, s.close))?;
     if s.days.is_empty() || s.days.iter().any(|d| !(1..=7).contains(d)) {
-        return Err(format!("{}: Wochentage 1 (Mo) bis 7 (So)", s.name));
+        return Err(crate::tr!("{}: Wochentage 1 (Mo) bis 7 (So)", s.name));
     }
     for h in &s.holidays {
-        h.parse::<Date>().map_err(|_| format!("{}: Feiertag {h} ungültig (JJJJ-MM-TT)", s.name))?;
+        h.parse::<Date>().map_err(|_| crate::tr!("{}: Feiertag {} ungültig (JJJJ-MM-TT)", s.name, h))?;
     }
     Ok(())
 }
@@ -142,11 +142,11 @@ impl Sessions {
         let mut names: Vec<&str> = f.sessions.iter().map(|s| s.name.as_str()).collect();
         names.sort_unstable();
         if names.windows(2).any(|w| w[0] == w[1]) {
-            return Err(AppError::Invalid("Sitzungsnamen müssen eindeutig sein".into()));
+            return Err(AppError::Invalid(crate::tr!("Sitzungsnamen müssen eindeutig sein")));
         }
         f.markets.retain(|_, v| !v.is_empty());
         if let Some((m, s)) = f.markets.iter().find(|(_, s)| !names.contains(&s.as_str())) {
-            return Err(AppError::Invalid(format!("{m}: Sitzung {s} gibt es nicht")));
+            return Err(AppError::Invalid(crate::tr!("{}: Sitzung {} gibt es nicht", m, s)));
         }
         let text = serde_json::to_string_pretty(&f)?;
         let tmp = self.path.with_extension("json.tmp");
@@ -161,7 +161,7 @@ impl Sessions {
         let name = f.markets.get(market_id)?;
         Some(match f.sessions.iter().find(|s| &s.name == name) {
             Some(s) => hours_of(s, market_id, now),
-            None => MarketHours { market_id: market_id.into(), session: Some(name.clone()), error: Some("Sitzung fehlt".into()), ..Default::default() },
+            None => MarketHours { market_id: market_id.into(), session: Some(name.clone()), error: Some(crate::tr!("Sitzung fehlt")), ..Default::default() },
         })
     }
 

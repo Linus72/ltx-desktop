@@ -1,5 +1,6 @@
 use super::{kind_label, log, slice_draft, AlgoEngine};
 use crate::core::Core;
+use crate::tr;
 use crate::market::rounding::round_sz;
 use crate::market::universe::now_ms;
 use crate::error::AppError;
@@ -120,7 +121,7 @@ impl AlgoEngine {
                 return;
             }
             if x.reason.as_deref() != Some(why) {
-                log(x, format!("Wartet: {why}"));
+                log(x, tr!("Wartet: {}", why));
             }
             x.status = AlgoStatus::Waiting;
             x.reason = Some(why.into());
@@ -142,13 +143,13 @@ impl AlgoEngine {
             .unwrap_or(false);
         if changed {
             if let Some(a) = self.algo(id) {
-                self.alarm(&format!("{} angehalten", kind_label(a.params.kind)), &format!("{}: {why}", a.display));
+                self.alarm(&tr!("{} angehalten", kind_label(a.params.kind)), &format!("{}: {why}", a.display));
             }
         }
     }
 
     fn finish_dust(&self, id: i64, rest: Decimal) {
-        self.update_algo(id, |x| log(x, format!("Rest {} unter dem Mindestwert von {MIN_NOTIONAL} USD, Auftrag beendet", rest.normalize())));
+        self.update_algo(id, |x| log(x, tr!("Rest {} unter dem Mindestwert von {} USD, Auftrag beendet", rest.normalize(), MIN_NOTIONAL)));
         self.finish(id);
     }
 
@@ -160,13 +161,13 @@ impl AlgoEngine {
                 }
                 x.status = AlgoStatus::Done;
                 x.reason = None;
-                let text = format!("Fertig: {} @ {}", x.filled, x.avg_px.map(|p| p.normalize().to_string()).unwrap_or_else(|| "–".into()));
+                let text = tr!("Fertig: {} @ {}", x.filled, x.avg_px.map(|p| p.normalize().to_string()).unwrap_or_else(|| "–".into()));
                 log(x, text.clone());
                 Some((kind_label(x.params.kind), x.display.clone(), text))
             })
             .flatten();
         if let Some((kind, display, text)) = done {
-            self.notify(NoticeLevel::Success, &format!("{kind} fertig"), &format!("{display}: {text}"));
+            self.notify(NoticeLevel::Success, &tr!("{} fertig", kind), &format!("{display}: {text}"));
         }
     }
 
@@ -179,12 +180,12 @@ impl AlgoEngine {
             if fsz > Decimal::ZERO {
                 add_fill(x, fsz, fpx.unwrap_or_default());
                 x.errors = 0;
-                log(x, format!("Slice {n}: {fsz} von {sz} @ {}", fpx.unwrap_or_default().normalize()));
+                log(x, tr!("Slice {}: {} von {} @ {}", n, fsz, sz, fpx.unwrap_or_default().normalize()));
             } else if let Some(e) = &err {
                 x.errors += 1;
-                log(x, format!("Slice {n}: Fehler ({e})"));
+                log(x, tr!("Slice {}: Fehler ({})", n, e));
             } else if resting.is_none() {
-                log(x, format!("Slice {n}: nicht gefüllt"));
+                log(x, tr!("Slice {}: nicht gefüllt", n));
             }
             if x.status == AlgoStatus::Waiting {
                 x.status = AlgoStatus::Running;
@@ -192,7 +193,7 @@ impl AlgoEngine {
             }
         });
         if self.algo(id).map(|a| a.errors >= MAX_ERRORS).unwrap_or(false) {
-            self.halt(id, AlgoStatus::Paused, "Drei Fehler in Folge");
+            self.halt(id, AlgoStatus::Paused, &tr!("Drei Fehler in Folge"));
         }
         resting
     }
@@ -205,7 +206,7 @@ impl AlgoEngine {
         let core = st.core();
         let settings = st.settings();
         let Some(m) = core.universe.market(&a.params.market_id) else {
-            self.halt(a.id, AlgoStatus::Failed, "Markt nicht mehr verfügbar");
+            self.halt(a.id, AlgoStatus::Failed, &tr!("Markt nicht mehr verfügbar"));
             return;
         };
         let rest = round_sz(&m, a.params.total - a.filled);
@@ -214,7 +215,7 @@ impl AlgoEngine {
             return;
         }
         let Some((bid, ask)) = bbo(st, &core, &m).await else {
-            self.wait(a.id, "Kein Orderbuch", now + WAIT_MS);
+            self.wait(a.id, &tr!("Kein Orderbuch"), now + WAIT_MS);
             return;
         };
         let buy = a.params.side.is_buy();
@@ -222,14 +223,14 @@ impl AlgoEngine {
         if let Some(max) = a.params.max_spread_bps {
             let bps = if mid.is_zero() { Decimal::ZERO } else { (ask - bid) / mid * dec!(10000) };
             if bps > max {
-                self.wait(a.id, &format!("Spread {} bps über {} bps", bps.round_dp(1), max.normalize()), now + WAIT_MS);
+                self.wait(a.id, &tr!("Spread {} bps über {} bps", bps.round_dp(1), max.normalize()), now + WAIT_MS);
                 return;
             }
         }
         let opp = if buy { ask } else { bid };
         if let Some(lim) = a.params.limit_px {
             if (buy && opp > lim) || (!buy && opp < lim) {
-                self.wait(a.id, &format!("Preis jenseits der Grenze {}", lim.normalize()), now + WAIT_MS);
+                self.wait(a.id, &tr!("Preis jenseits der Grenze {}", lim.normalize()), now + WAIT_MS);
                 return;
             }
         }
@@ -260,11 +261,11 @@ impl AlgoEngine {
             }
             Err(e) if unclear(&e) => {
                 self.update_algo(a.id, |x| x.check_from = Some(sent_at));
-                self.halt(a.id, AlgoStatus::Paused, &format!("Antwort der Börse fehlt ({e}). Fills werden abgeglichen."));
+                self.halt(a.id, AlgoStatus::Paused, &tr!("Antwort der Börse fehlt ({}). Fills werden abgeglichen.", e));
                 return;
             }
             Err(e) => {
-                self.halt(a.id, AlgoStatus::Paused, &format!("Slice abgelehnt: {e}"));
+                self.halt(a.id, AlgoStatus::Paused, &tr!("Slice abgelehnt: {}", e));
                 return;
             }
         }
@@ -304,16 +305,16 @@ impl AlgoEngine {
             x.check_from = None;
             if sz > Decimal::ZERO {
                 add_fill(x, sz, cost / sz);
-                log(x, format!("Abgleich: {sz} nachträglich als gefüllt gezählt"));
+                log(x, tr!("Abgleich: {} nachträglich als gefüllt gezählt", sz));
             } else {
-                log(x, "Abgleich: kein Fill gefunden");
+                log(x, tr!("Abgleich: kein Fill gefunden"));
             }
             if let Some((oid, orig)) = stray {
                 x.clip_oid = Some(oid);
                 x.clip_sz = Some(orig);
                 x.clip_filled = Decimal::ZERO;
                 x.clip_gone_at = None;
-                log(x, format!("Abgleich: Clip {oid} liegt im Buch und wird storniert"));
+                log(x, tr!("Abgleich: Clip {} liegt im Buch und wird storniert", oid));
             }
         });
         if stray.is_some() {
@@ -355,7 +356,7 @@ impl AlgoEngine {
                 if delta > Decimal::ZERO {
                     add_fill(x, delta, px);
                 }
-                log(x, format!("Clip erledigt: {filled} von {clip}"));
+                log(x, tr!("Clip erledigt: {} von {}", filled, clip));
                 let external = !complete && !x.clip_cancelled;
                 x.clip_oid = None;
                 x.clip_sz = None;
@@ -366,7 +367,7 @@ impl AlgoEngine {
             })
             .unwrap_or(false);
         if external {
-            self.halt(a.id, AlgoStatus::Paused, "Clip wurde außerhalb von LTX storniert");
+            self.halt(a.id, AlgoStatus::Paused, &tr!("Clip wurde außerhalb von LTX storniert"));
             return false;
         }
         true
@@ -384,7 +385,7 @@ impl AlgoEngine {
         let core = st.core();
         let settings = st.settings();
         let Some(m) = core.universe.market(&a.params.market_id) else {
-            self.halt(a.id, AlgoStatus::Failed, "Markt nicht mehr verfügbar");
+            self.halt(a.id, AlgoStatus::Failed, &tr!("Markt nicht mehr verfügbar"));
             return;
         };
         let rest = round_sz(&m, a.params.total - a.filled);
@@ -393,7 +394,7 @@ impl AlgoEngine {
             return;
         }
         let Some(lim) = a.params.limit_px else {
-            self.halt(a.id, AlgoStatus::Failed, "Limitpreis fehlt");
+            self.halt(a.id, AlgoStatus::Failed, &tr!("Limitpreis fehlt"));
             return;
         };
         let min = min_size(&m, lim);
@@ -415,7 +416,7 @@ impl AlgoEngine {
                 let (_, _, err, _) = outcome(&r);
                 if a.params.alo && err.as_deref().is_some_and(alo_reject) {
                     self.update_algo(a.id, |x| x.errors = 0);
-                    self.wait(a.id, "ALO: Clip würde sofort ausführen", now + WAIT_MS);
+                    self.wait(a.id, &tr!("ALO: Clip würde sofort ausführen"), now + WAIT_MS);
                     return;
                 }
                 if let Some(oid) = self.after_send(a.id, &r, sz, now) {
@@ -426,7 +427,7 @@ impl AlgoEngine {
                         x.clip_gone_at = None;
                         x.clip_cancelled = false;
                         let n = x.slices_sent;
-                        log(x, format!("Clip {n}: {sz} @ {} liegt im Buch", lim.normalize()));
+                        log(x, tr!("Clip {}: {} @ {} liegt im Buch", n, sz, lim.normalize()));
                     });
                     if !self.may_send(a.id) {
                         self.cancel_clip(st, a.id).await;
@@ -435,11 +436,11 @@ impl AlgoEngine {
             }
             Err(e) if unclear(&e) => {
                 self.update_algo(a.id, |x| x.check_from = Some(sent_at));
-                self.halt(a.id, AlgoStatus::Paused, &format!("Antwort der Börse fehlt ({e}). Clip und Fills werden abgeglichen."));
+                self.halt(a.id, AlgoStatus::Paused, &tr!("Antwort der Börse fehlt ({}). Clip und Fills werden abgeglichen.", e));
                 return;
             }
             Err(e) => {
-                self.halt(a.id, AlgoStatus::Paused, &format!("Clip abgelehnt: {e}"));
+                self.halt(a.id, AlgoStatus::Paused, &tr!("Clip abgelehnt: {}", e));
                 return;
             }
         }
@@ -471,7 +472,7 @@ impl AlgoEngine {
                     self.update_algo(a.id, |x| {
                         x.plan_id = Some(id);
                         x.protected_sz = if created { pos_sz } else { Decimal::ZERO };
-                        log(x, if created { "Positionsplan mit Stop angelegt" } else { "Bestehender Positionsplan übernommen" });
+                        log(x, crate::i18n::text(if created { "Positionsplan mit Stop angelegt" } else { "Bestehender Positionsplan übernommen" }));
                     });
                 }
             }
@@ -483,11 +484,11 @@ impl AlgoEngine {
                     Ok(()) => {
                         self.update_algo(a.id, |x| {
                             x.protected_sz = pos_sz;
-                            log(x, format!("Stop auf {pos_sz} angepasst"));
+                            log(x, tr!("Stop auf {} angepasst", pos_sz));
                         });
                     }
                     Err(e) => {
-                        self.update_algo(a.id, |x| log(x, format!("Stop nicht angepasst: {e}")));
+                        self.update_algo(a.id, |x| log(x, tr!("Stop nicht angepasst: {}", e)));
                     }
                 }
             }

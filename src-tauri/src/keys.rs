@@ -56,7 +56,7 @@ pub fn parse_bot_token(s: &str) -> Result<String> {
         !id.is_empty() && id.chars().all(|c| c.is_ascii_digit()) && rest.len() >= 30 && rest.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
     });
     if ok != Some(true) {
-        return Err(AppError::Invalid("Kein Bot-Token in der Zwischenablage (Format 123456:ABC…)".into()));
+        return Err(AppError::Invalid(tr!("Kein Bot-Token in der Zwischenablage (Format 123456:ABC…)")));
     }
     Ok(t.to_string())
 }
@@ -64,7 +64,7 @@ pub fn parse_bot_token(s: &str) -> Result<String> {
 pub fn read_clipboard_bot_token() -> Result<String> {
     let out = std::process::Command::new("/usr/bin/pbpaste")
         .output()
-        .map_err(|e| AppError::Other(format!("Zwischenablage nicht lesbar: {e}")))?;
+        .map_err(|e| AppError::Other(tr!("Zwischenablage nicht lesbar: {}", e)))?;
     let token = parse_bot_token(&String::from_utf8_lossy(&out.stdout));
     let _ = std::process::Command::new("/usr/bin/pbcopy").stdin(std::process::Stdio::null()).status();
     token

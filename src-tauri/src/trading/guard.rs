@@ -127,7 +127,7 @@ impl RiskEngine {
         let _ = self.db.set(&Self::lock_key(net, acc), l);
         tracing::warn!(kind = %l.kind, until = l.until, "Risiko-Sperre");
         if l.kind == "tageslimit" {
-            crate::remote::alarm(crate::remote::AlarmKind::DailyLimit, "Tageslimit erreicht", &format!("{} Gesperrt bis {}, nur Reduce-only.", l.reason, rules::clock(l.until)));
+            crate::remote::alarm(crate::remote::AlarmKind::DailyLimit, &tr!("Tageslimit erreicht"), &tr!("{} Gesperrt bis {}, nur Reduce-only.", l.reason, rules::clock(l.until)));
         }
         self.hub.emit(AppEvent::Notice(Notice {
             level: NoticeLevel::Error,
@@ -251,7 +251,7 @@ impl RiskEngine {
                     if r.news_block {
                         return Err(AppError::Risk(msg));
                     }
-                    self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: "Nachrichtensperre".into(), body: msg }));
+                    self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: tr!("Nachrichtensperre"), body: msg }));
                 }
                 if r.corr_risk && !it.reduce_only && !it.market_id.is_empty() {
                     let risks = self.risk_map(net, acc, snap);
@@ -269,10 +269,10 @@ impl RiskEngine {
                         if r.corr_block {
                             return Err(AppError::Risk(msg));
                         }
-                        self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: "Korreliertes Risiko".into(), body: msg }));
+                        self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: tr!("Korreliertes Risiko"), body: msg }));
                     }
                     if !cv.notes.is_empty() {
-                        self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Info, title: "Korreliertes Risiko".into(), body: cv.notes.join(" · ") }));
+                        self.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Info, title: tr!("Korreliertes Risiko"), body: cv.notes.join(" · ") }));
                     }
                 }
                 if !v.tilt.is_empty() {

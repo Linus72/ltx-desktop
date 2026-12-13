@@ -1,5 +1,6 @@
 use super::{plan, protect, push_log, ProEngine};
 use crate::error::{AppError, Result};
+use crate::tr;
 use crate::market::rounding::{round_px, round_sz};
 use crate::market::universe::now_ms;
 use crate::state::AppState;
@@ -11,7 +12,7 @@ use std::sync::Arc;
 
 impl ProEngine {
     pub async fn tighten_stop(self: &Arc<Self>, env: &Env<'_>, id: i64, new: Decimal, why: &str) -> Result<bool> {
-        let pl = self.plans.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid("Plan fehlt".into()))?;
+        let pl = self.plans.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid(tr!("Plan fehlt")))?;
         let m = env.uni.market(&pl.market_id).ok_or_else(|| AppError::UnknownMarket(pl.market_id.clone()))?;
         let new = round_px(&m, new, RoundingStrategy::MidpointNearestEven);
         let Some(new) = plan::tighten(pl.is_long, pl.stop, new) else { return Ok(false) };
@@ -21,7 +22,7 @@ impl ProEngine {
             }
         }
         let old = pl.stop;
-        let text = format!("{why}: Stop {old} → {new}");
+        let text = tr!("{}: Stop {} → {}", why, old, new);
         match pl.mode {
             StopMode::Stealth => {
                 self.update_plan(id, |x| {
@@ -37,7 +38,7 @@ impl ProEngine {
                 if let Some((oid, cur, cand)) = step {
                     match exec::modify(env, oid, None, Some(cand), None).await {
                         Ok(r) if r.ok => {
-                            let t = format!("Notfall-Stop nachgezogen: {cur} → {cand}");
+                            let t = tr!("Notfall-Stop nachgezogen: {} → {}", cur, cand);
                             self.update_plan(id, |x| push_log(x, "emergency", &t));
                             self.journal_note(&pl.coin, &t);
                         }
@@ -47,7 +48,7 @@ impl ProEngine {
                 }
             }
             StopMode::Exchange => {
-                let oid = pl.stop_oid.ok_or_else(|| AppError::Invalid("Stop an der Börse fehlt".into()))?;
+                let oid = pl.stop_oid.ok_or_else(|| AppError::Invalid(tr!("Stop an der Börse fehlt")))?;
                 let r = exec::modify(env, oid, None, Some(new), None).await?;
                 if !r.ok {
                     return Err(AppError::Invalid(r.message));
@@ -101,7 +102,8 @@ impl ProEngine {
             }
             if a.breakeven && !a.be_done && r >= a.be_at_r {
                 let be = plan::breakeven_px(pl.is_long, entry, a.be_buffer_bps);
-                match self.tighten_stop(&env, pl.id, be, &format!("Einstand bei {} R", a.be_at_r)).await {
+                let why = tr!("Einstand bei {} R", a.be_at_r);
+                match self.tighten_stop(&env, pl.id, be, &why).await {
                     Ok(_) => a.be_done = true,
                     Err(e) => tracing::warn!(%e, coin = %pl.coin, "Einstand nicht gesetzt"),
                 }
@@ -117,24 +119,24 @@ impl ProEngine {
                 if sz.is_zero() {
                     continue;
                 }
-                let text = format!("Teilverkauf {} % bei {} R ({sz} @ ~{px})", part.pct, part.at_r);
+                let text = tr!("Teilverkauf {} % bei {} R ({} @ ~{})", part.pct, part.at_r, sz, px);
                 match exec::exit_ioc(&env, &pl.market_id, Some(sz), px, pl.slippage_pct).await {
                     Ok(res) if res.ok => {
                         left -= sz;
                         self.record(&pl, "partial", &text);
                     }
-                    Ok(res) => self.record(&pl, "partial", &format!("{text} fehlgeschlagen: {}", res.message)),
-                    Err(e) => self.record(&pl, "partial", &format!("{text} fehlgeschlagen: {e}")),
+                    Ok(res) => self.record(&pl, "partial", &tr!("{} fehlgeschlagen: {}", text, res.message)),
+                    Err(e) => self.record(&pl, "partial", &tr!("{} fehlgeschlagen: {}", text, e)),
                 }
             }
             if let Some(min) = a.time_stop_min.filter(|_| !a.time_done) {
                 if now - entry_time(&pl) > i64::from(min) * 60_000 && a.best_r < a.time_stop_r {
                     a.time_done = true;
-                    let text = format!("Zeit-Stop nach {min} min ohne +{} R", a.time_stop_r);
+                    let text = tr!("Zeit-Stop nach {} min ohne +{} R", min, a.time_stop_r);
                     match exec::exit_ioc(&env, &pl.market_id, None, px, pl.slippage_pct).await {
                         Ok(res) if res.ok => self.record(&pl, "time", &text),
-                        Ok(res) => self.alarm("Zeit-Stop fehlgeschlagen", &format!("{}: {}", pl.coin, res.message)),
-                        Err(e) => self.alarm("Zeit-Stop fehlgeschlagen", &format!("{}: {e}", pl.coin)),
+                        Ok(res) => self.alarm(&tr!("Zeit-Stop fehlgeschlagen"), &format!("{}: {}", pl.coin, res.message)),
+                        Err(e) => self.alarm(&tr!("Zeit-Stop fehlgeschlagen"), &format!("{}: {e}", pl.coin)),
                     }
                 }
             }
@@ -195,12 +197,12 @@ impl ProEngine {
             match exec::place_trailing(env, &pl.market_id, retrace).await {
                 Ok(oid) => {
                     a.trail_oid = Some(oid);
-                    let what = atr.map(|d| format!("{} Abstand", d.round_dp(6))).unwrap_or_else(|| format!("{} %", a.trail_pct));
-                    self.record(pl, "trail", &format!("Trailing-Stop an der Börse gestartet ({what})"));
+                    let what = atr.map(|d| tr!("{} Abstand", d.round_dp(6))).unwrap_or_else(|| format!("{} %", a.trail_pct));
+                    self.record(pl, "trail", &tr!("Trailing-Stop an der Börse gestartet ({})", what));
                 }
                 Err(e) => {
                     a.trail = TrailKind::Off;
-                    self.record(pl, "trail", &format!("Trailing-Stop an der Börse fehlgeschlagen: {e}"));
+                    self.record(pl, "trail", &tr!("Trailing-Stop an der Börse fehlgeschlagen: {}", e));
                 }
             }
             return;

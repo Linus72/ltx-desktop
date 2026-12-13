@@ -54,7 +54,7 @@ mod mac {
             return false;
         }
         let kind = cf("PreventUserIdleSystemSleep");
-        let name = cf("LTX schützt offene Positionen");
+        let name = cf(crate::i18n::text("LTX schützt offene Positionen"));
         let mut id: u32 = 0;
         let rc = unsafe { IOPMAssertionCreateWithName(kind, ASSERTION_ON, name, &mut id) };
         unsafe {

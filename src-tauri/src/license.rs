@@ -82,7 +82,7 @@ pub fn sign(l: &License, signer: &PrivateKeySigner) -> Result<String> {
 }
 
 pub fn verify(token: &str, issuer: Address) -> Result<License> {
-    let bad = || AppError::Invalid("Kein gültiger LTX-Pro-Lizenzschlüssel".into());
+    let bad = || AppError::Invalid(crate::tr!("Kein gültiger LTX-Pro-Lizenzschlüssel"));
     let t: String = token.chars().filter(|c| !c.is_whitespace()).collect();
     let body = t.strip_prefix(PREFIX).ok_or_else(bad)?;
     let (p, s) = body.split_once('.').ok_or_else(bad)?;
@@ -91,7 +91,7 @@ pub fn verify(token: &str, issuer: Address) -> Result<License> {
     let sig = Signature::from_raw(&raw).map_err(|_| bad())?;
     let signer = sig.recover_address_from_msg(&payload).map_err(|_| bad())?;
     if issuer == Address::ZERO || signer != issuer {
-        return Err(AppError::Invalid("Lizenz stammt nicht vom LTX-Aussteller".into()));
+        return Err(AppError::Invalid(crate::tr!("Lizenz stammt nicht vom LTX-Aussteller")));
     }
     let l: License = serde_json::from_slice(&payload).map_err(|_| bad())?;
     if l.product != PRODUCT || l.v != 1 || l.id.trim().is_empty() || l.name.trim().is_empty() {
@@ -136,7 +136,7 @@ pub fn require() -> Result<()> {
     if active() {
         Ok(())
     } else {
-        Err(AppError::NotPermitted(PRO_MSG.into()))
+        Err(AppError::NotPermitted(crate::i18n::text(PRO_MSG).into()))
     }
 }
 
@@ -176,7 +176,7 @@ pub fn init() {
 pub fn install(token: &str) -> Result<LicenseStatus> {
     let l = verify(token, issuer())?;
     if state_at(Some(&l), now_ms()) == LicenseState::Expired {
-        return Err(AppError::Invalid("Diese Lizenz ist abgelaufen".into()));
+        return Err(AppError::Invalid(crate::tr!("Diese Lizenz ist abgelaufen")));
     }
     let clean: String = token.chars().filter(|c| !c.is_whitespace()).collect();
     entry()?.set_password(&clean).map_err(|e| AppError::Keychain(e.to_string()))?;
@@ -187,7 +187,7 @@ pub fn install(token: &str) -> Result<LicenseStatus> {
 pub fn install_from_clipboard() -> Result<LicenseStatus> {
     let out = std::process::Command::new("/usr/bin/pbpaste")
         .output()
-        .map_err(|e| AppError::Other(format!("Zwischenablage nicht lesbar: {e}")))?;
+        .map_err(|e| AppError::Other(crate::tr!("Zwischenablage nicht lesbar: {}", e)))?;
     install(&String::from_utf8_lossy(&out.stdout))
 }
 
@@ -229,21 +229,21 @@ async fn deactivate(st: &AppState, announce: bool) {
         if pro.has_stealth() {
             let (ok, errors) = pro.materialize_all(st, "Pro-Lizenz nicht aktiv").await;
             if ok > 0 {
-                done.push(format!("{ok} Stealth-Stops an die Börse gelegt"));
+                done.push(crate::tr!("{} Stealth-Stops an die Börse gelegt", ok));
             }
             if !errors.is_empty() && (announce || ok > 0) {
-                done.push(format!("Stealth-Stops weiter lokal überwacht: {}", errors.join("; ")));
+                done.push(crate::tr!("Stealth-Stops weiter lokal überwacht: {}", errors.join("; ")));
             }
         }
     }
     if let Some(algo) = crate::algo::get() {
         let paused = algo.pause_all(st).await;
         if paused > 0 {
-            done.push(format!("{paused} Algo-Aufträge pausiert"));
+            done.push(crate::tr!("{} Algo-Aufträge pausiert", paused));
         }
     }
     if announce || !done.is_empty() {
-        let body = if done.is_empty() { "Pro-Funktionen sind gesperrt.".to_string() } else { format!("Pro-Funktionen sind gesperrt. {}.", done.join(". ")) };
-        st.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: "Pro-Lizenz nicht aktiv".into(), body }));
+        let body = if done.is_empty() { crate::tr!("Pro-Funktionen sind gesperrt.") } else { crate::tr!("Pro-Funktionen sind gesperrt. {}.", done.join(". ")) };
+        st.hub.emit(AppEvent::Notice(Notice { level: NoticeLevel::Warning, title: crate::tr!("Pro-Lizenz nicht aktiv"), body }));
     }
 }

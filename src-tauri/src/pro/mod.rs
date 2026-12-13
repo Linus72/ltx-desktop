@@ -7,6 +7,7 @@ pub mod stealth;
 pub mod store;
 
 use crate::db::Db;
+use crate::tr;
 use crate::error::Result;
 use crate::hub::Hub;
 use crate::market::universe::now_ms;
@@ -166,13 +167,13 @@ impl ProEngine {
         let now = now_ms();
         plan.created_at = now;
         plan.updated_at = now;
-        push_log(&mut plan, "plan", "Plan angelegt");
+        push_log(&mut plan, "plan", &tr!("Plan angelegt"));
         store::insert(&self.db, &mut plan)?;
         let mut plans = self.plans.write();
         if let Some(old) = plans.iter_mut().find(|p| p.coin == plan.coin && p.state != PlanState::Closed) {
             old.state = PlanState::Closed;
             old.updated_at = now;
-            push_log(old, "plan", "Durch neuen Plan ersetzt");
+            push_log(old, "plan", &tr!("Durch neuen Plan ersetzt"));
             let _ = store::save(&self.db, old);
         }
         plans.retain(|p| p.state != PlanState::Closed);
@@ -226,7 +227,7 @@ impl ProEngine {
                         pl.size = pos.size;
                         pl.initial_size = pl.initial_size.max(pos.size);
                         pl.state = PlanState::Active;
-                        push_log(pl, "entry", &format!("Position eröffnet: {} @ {}", pos.size, pos.entry_px.unwrap_or_default()));
+                        push_log(pl, "entry", &tr!("Position eröffnet: {} @ {}", pos.size, pos.entry_px.unwrap_or_default()));
                     });
                 }
                 (PlanState::Pending, None) => {
@@ -234,7 +235,7 @@ impl ProEngine {
                     if !entry_open && now - p.created_at > PENDING_GRACE_MS {
                         self.update_plan(id, |pl| {
                             pl.state = PlanState::Closed;
-                            push_log(pl, "plan", "Einstieg nicht ausgeführt, Plan beendet");
+                            push_log(pl, "plan", &tr!("Einstieg nicht ausgeführt, Plan beendet"));
                         });
                     }
                 }
@@ -253,20 +254,20 @@ impl ProEngine {
                     let by_emergency = p.emergency_oid.map(|o| fills.iter().any(|f| f.oid == o)).unwrap_or(false);
                     let by_stop = p.stop_oid.map(|o| fills.iter().any(|f| f.oid == o)).unwrap_or(false);
                     let reason = if by_emergency {
-                        "Notfall-Stop ausgelöst"
+                        tr!("Notfall-Stop ausgelöst")
                     } else if by_stop {
-                        "Stop an der Börse ausgelöst"
+                        tr!("Stop an der Börse ausgelöst")
                     } else if p.state == PlanState::Triggered {
-                        "Lokaler Auftrag ausgeführt, Position geschlossen"
+                        tr!("Lokaler Auftrag ausgeführt, Position geschlossen")
                     } else {
-                        "Position geschlossen"
+                        tr!("Position geschlossen")
                     };
                     if by_emergency {
-                        let body = format!("{}: Position über den Notfall-Stop an der Börse geschlossen", p.coin);
-                        self.alarm("Notfall-Stop ausgelöst", &body);
-                        self.remote(crate::remote::AlarmKind::Emergency, "Notfall-Stop ausgelöst", &body);
+                        let body = tr!("{}: Position über den Notfall-Stop an der Börse geschlossen", p.coin);
+                        self.alarm(&tr!("Notfall-Stop ausgelöst"), &body);
+                        self.remote(crate::remote::AlarmKind::Emergency, &tr!("Notfall-Stop ausgelöst"), &body);
                     } else if by_stop {
-                        self.notify(NoticeLevel::Warning, "Stop ausgelöst", &format!("{}: Stop an der Börse ausgeführt", p.coin));
+                        self.notify(NoticeLevel::Warning, &tr!("Stop ausgelöst"), &tr!("{}: Stop an der Börse ausgeführt", p.coin));
                     }
                     {
                         let mut o = self.orphans.lock();
@@ -277,9 +278,9 @@ impl ProEngine {
                     }
                     self.update_plan(id, |pl| {
                         pl.state = PlanState::Closed;
-                        push_log(pl, "close", reason);
+                        push_log(pl, "close", &reason);
                     });
-                    self.journal_note(&p.coin, reason);
+                    self.journal_note(&p.coin, &reason);
                 }
                 _ => {}
             }
@@ -296,10 +297,10 @@ impl ProEngine {
             let has = plan::has_exchange_stop(&snap.open_orders, &pos.coin, pos.is_long);
             let mode = plan.map(|p| p.mode);
             let reason = match (mode, has) {
-                (Some(StopMode::Stealth), true) => "Lokaler Stop, Notfall-Stop an der Börse",
-                (Some(StopMode::Stealth), false) => "Notfall-Stop fehlt",
-                (_, true) => "Stop an der Börse",
-                (_, false) => "Kein Stop an der Börse",
+                (Some(StopMode::Stealth), true) => tr!("Lokaler Stop, Notfall-Stop an der Börse"),
+                (Some(StopMode::Stealth), false) => tr!("Notfall-Stop fehlt"),
+                (_, true) => tr!("Stop an der Börse"),
+                (_, false) => tr!("Kein Stop an der Börse"),
             };
             if has {
                 reported.remove(&pos.coin);
@@ -311,7 +312,7 @@ impl ProEngine {
                 coin: pos.coin.clone(),
                 protected: has,
                 mode,
-                reason: reason.into(),
+                reason,
             });
         }
         reported.retain(|c| snap.positions.iter().any(|p| &p.coin == c));
@@ -375,10 +376,11 @@ impl ProEngine {
 }
 
 fn drop_notice(e: &ProEngine, coin: &str) {
-    let body = format!("{coin}: Position ohne Stop an der Börse und ohne lokalen Stop");
-    e.notify(NoticeLevel::Warning, "Position ohne Stop", &body);
+    let body = tr!("{}: Position ohne Stop an der Börse und ohne lokalen Stop", coin);
+    let title = tr!("Position ohne Stop");
+    e.notify(NoticeLevel::Warning, &title, &body);
     if let Some(app) = e.app.get() {
-        crate::notify::send(app, "Position ohne Stop", &body);
+        crate::notify::send(app, &title, &body);
     }
 }
 

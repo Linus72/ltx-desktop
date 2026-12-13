@@ -60,7 +60,6 @@ pub fn run() {
             }
             let data_dir = app.path().app_data_dir()?;
             let db = Arc::new(db::Db::open(&data_dir.join("ltx.sqlite"))?);
-            license::init();
             sessions::init(&data_dir);
             report::init(db.clone());
             plugins::init(&data_dir, db.clone());
@@ -68,6 +67,7 @@ pub fn run() {
             network::set_mainnet_unlocked(settings.mainnet_unlocked);
             dns::set_enabled(settings.dns_over_https);
             i18n::set_english(settings.language != "de");
+            license::init();
             if settings.network == network::Network::Mainnet && !network::mainnet_unlocked() {
                 settings.network = network::Network::Testnet;
             }
@@ -273,15 +273,15 @@ pub fn run() {
             move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
                 let origin = invoke.message.headers().get("Origin").and_then(|v| v.to_str().ok()).unwrap_or("");
                 if origin == "null" || origin.starts_with("ltxplugin:") {
-                    invoke.resolver.reject("Plugins haben keinen Zugriff auf LTX-Befehle");
+                    invoke.resolver.reject(i18n::text("Plugins haben keinen Zugriff auf LTX-Befehle"));
                     return true;
                 }
                 if !applock::allowed(invoke.message.command()) {
-                    invoke.resolver.reject(applock::LOCKED_MSG);
+                    invoke.resolver.reject(i18n::text(applock::LOCKED_MSG));
                     return true;
                 }
                 if license::gated(invoke.message.command()) && !license::active() {
-                    invoke.resolver.reject(license::PRO_MSG);
+                    invoke.resolver.reject(i18n::text(license::PRO_MSG));
                     return true;
                 }
                 handler(invoke)

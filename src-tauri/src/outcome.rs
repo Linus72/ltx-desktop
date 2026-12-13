@@ -71,7 +71,7 @@ pub async fn book(st: &AppState) -> Result<OutcomeBook> {
                 outcome: id,
                 side,
                 title: row.map(|r| r.title.clone()).unwrap_or_else(|| format!("Outcome {id}")),
-                side_name: s.map(|s| s.name.clone()).unwrap_or_else(|| format!("Seite {side}")),
+                side_name: s.map(|s| s.name.clone()).unwrap_or_else(|| crate::tr!("Seite {}", side)),
                 size: b.total,
                 px,
                 value: px.map(|p| (p * b.total).round_dp(2)),
@@ -83,6 +83,6 @@ pub async fn book(st: &AppState) -> Result<OutcomeBook> {
         rows,
         positions,
         trading_locked: true,
-        note: "Senden gesperrt: Die Hyperliquid-Doku nennt keine Tick- und Lot-Regeln für Outcomes.".into(),
+        note: crate::tr!("Senden gesperrt: Die Hyperliquid-Doku nennt keine Tick- und Lot-Regeln für Outcomes."),
     })
 }

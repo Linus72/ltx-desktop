@@ -127,16 +127,16 @@ impl Telegram {
     async fn call(&self, token: &str, method: &str, body: Value, timeout: Duration) -> std::result::Result<Value, TgErr> {
         let url = format!("{API}/bot{token}/{method}");
         let resp = self.http.post(url).timeout(timeout).json(&body).send().await.map_err(|e| TgErr {
-            msg: format!("Telegram nicht erreichbar: {}", e.without_url()),
+            msg: crate::tr!("Telegram nicht erreichbar: {}", e.without_url()),
             retry_after: None,
             network: true,
         })?;
-        let v: Value = resp.json().await.map_err(|e| TgErr { msg: format!("Telegram-Antwort unlesbar: {}", e.without_url()), retry_after: None, network: true })?;
+        let v: Value = resp.json().await.map_err(|e| TgErr { msg: crate::tr!("Telegram-Antwort unlesbar: {}", e.without_url()), retry_after: None, network: true })?;
         if v.get("ok").and_then(|b| b.as_bool()) == Some(true) {
             return Ok(v.get("result").cloned().unwrap_or(Value::Null));
         }
         Err(TgErr {
-            msg: format!("Telegram: {}", v.get("description").and_then(|d| d.as_str()).unwrap_or("unbekannter Fehler")),
+            msg: format!("Telegram: {}", v.get("description").and_then(|d| d.as_str()).unwrap_or(crate::i18n::text("unbekannter Fehler"))),
             retry_after: v.pointer("/parameters/retry_after").and_then(|r| r.as_u64()),
             network: false,
         })
@@ -281,7 +281,7 @@ impl Telegram {
         };
         if on {
             let net = self.app.get().map(|a| a.state::<AppState>().core().net.as_str()).unwrap_or("");
-            self.send(&format!("LTX-Alarm ({net}): {title}\n{body}"));
+            self.send(&crate::tr!("LTX-Alarm ({}): {}\n{}", net, title, body));
         }
     }
 
@@ -308,12 +308,12 @@ impl Telegram {
     pub fn test(&self) -> Result<()> {
         let rs = self.remote();
         if self.token.read().is_none() {
-            return Err(AppError::Invalid("Kein Bot-Token hinterlegt".into()));
+            return Err(AppError::Invalid(crate::tr!("Kein Bot-Token hinterlegt")));
         }
         if !rs.telegram || rs.chat_id.is_none() {
-            return Err(AppError::Invalid("Telegram einschalten und Chat-ID eintragen".into()));
+            return Err(AppError::Invalid(crate::tr!("Telegram einschalten und Chat-ID eintragen")));
         }
-        self.send("LTX: Testnachricht. Die Fernbedienung ist verbunden. /hilfe zeigt alle Befehle.");
+        self.send(&crate::tr!("LTX: Testnachricht. Die Fernbedienung ist verbunden. /hilfe zeigt alle Befehle."));
         Ok(())
     }
 }

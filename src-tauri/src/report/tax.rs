@@ -3,27 +3,12 @@ use crate::error::{AppError, Result};
 use crate::hl::Hyperliquid;
 use crate::market::universe::UniverseService;
 use crate::network::Network;
+use crate::tr;
 use crate::types::TaxExport;
 use chrono::{SecondsFormat, TimeZone, Utc};
 use std::path::Path;
 
-const HEADER: [&str; 15] = [
-    "zeit_utc",
-    "typ",
-    "markt",
-    "coin",
-    "seite",
-    "menge",
-    "preis",
-    "wert_usd",
-    "gebuehr",
-    "gebuehr_token",
-    "realisierter_pnl",
-    "funding_usd",
-    "betrag_usdc",
-    "detail",
-    "hash",
-];
+const HEADER: &str = "zeit_utc,typ,markt,coin,seite,menge,preis,wert_usd,gebuehr,gebuehr_token,realisierter_pnl,funding_usd,betrag_usdc,detail,hash";
 
 fn iso(ms: i64) -> String {
     Utc.timestamp_millis_opt(ms).single().map(|t| t.to_rfc3339_opts(SecondsFormat::Millis, true)).unwrap_or_default()
@@ -43,8 +28,8 @@ fn esc(c: &str) -> String {
 
 fn ledger_kind(k: &str) -> String {
     match k {
-        "deposit" => "Einzahlung".into(),
-        "withdraw" => "Auszahlung".into(),
+        "deposit" => tr!("Einzahlung"),
+        "withdraw" => tr!("Auszahlung"),
         other => other.to_string(),
     }
 }
@@ -53,21 +38,21 @@ const FILLS_REACHABLE: usize = 10_000;
 
 pub async fn export(hl: &Hyperliquid, uni: &UniverseService, net: Network, user: &str, from: i64, to: i64, dir: &Path) -> Result<TaxExport> {
     if to <= from {
-        return Err(AppError::Invalid("Zeitraum leer".into()));
+        return Err(AppError::Invalid(tr!("Zeitraum leer")));
     }
     let until = to.max(crate::market::universe::now_ms());
     let (reachable, fundings, ledger) =
         tokio::try_join!(history::fills(hl, uni, user, from, until), history::funding(hl, user, from, to), history::ledger(hl, user, from, to))?;
     let mut notes = Vec::new();
     if reachable.len() >= FILLS_REACHABLE - 100 {
-        notes.push("Hyperliquid liefert nur die letzten 10 000 Fills. Ältere Fills in diesem Zeitraum können fehlen.".into());
+        notes.push(tr!("Hyperliquid liefert nur die letzten 10 000 Fills. Ältere Fills in diesem Zeitraum können fehlen."));
     }
     let fills: Vec<_> = reachable.into_iter().filter(|f| f.time >= from && f.time <= to).collect();
     if fundings.len() >= 10_000 {
-        notes.push("Über 10 000 Funding-Zahlungen: Zeitraum verkleinern.".into());
+        notes.push(tr!("Über 10 000 Funding-Zahlungen: Zeitraum verkleinern."));
     }
     if ledger.len() >= 5_000 {
-        notes.push("Über 5 000 Ein- und Auszahlungen: Zeitraum verkleinern.".into());
+        notes.push(tr!("Über 5 000 Ein- und Auszahlungen: Zeitraum verkleinern."));
     }
     let mut rows: Vec<(i64, [String; 15])> = Vec::new();
     for f in &fills {
@@ -79,7 +64,7 @@ pub async fn export(hl: &Hyperliquid, uni: &UniverseService, net: Network, user:
                 "Fill".into(),
                 markt,
                 f.coin.clone(),
-                if f.is_buy { "Kauf" } else { "Verkauf" }.into(),
+                if f.is_buy { tr!("Kauf") } else { tr!("Verkauf") },
                 f.sz.to_string(),
                 f.px.to_string(),
                 f.notional.to_string(),
@@ -139,20 +124,20 @@ pub async fn export(hl: &Hyperliquid, uni: &UniverseService, net: Network, user:
         ));
     }
     rows.sort_by_key(|r| r.0);
-    let mut body = HEADER.join(",") + "\n";
+    let mut body = crate::i18n::text(HEADER).to_string() + "\n";
     for (_, r) in &rows {
         body += &r.iter().map(|c| esc(c)).collect::<Vec<_>>().join(",");
         body.push('\n');
     }
-    std::fs::create_dir_all(dir).map_err(|e| AppError::Other(format!("Ordner {} nicht anlegbar: {e}", dir.display())))?;
+    std::fs::create_dir_all(dir).map_err(|e| AppError::Other(tr!("Ordner {} nicht anlegbar: {}", dir.display(), e)))?;
     let short: String = user.trim_start_matches("0x").chars().take(8).collect();
-    let stem = format!("ltx_steuer_{}_{}_{}_{}", net.as_str(), short, day(from), day(to - 1));
+    let stem = tr!("ltx_steuer_{}_{}_{}_{}", net.as_str(), short, day(from), day(to - 1));
     let mut path = dir.join(format!("{stem}.csv"));
     let mut n = 2;
     while path.exists() {
         path = dir.join(format!("{stem}-{n}.csv"));
         n += 1;
     }
-    std::fs::write(&path, body).map_err(|e| AppError::Other(format!("CSV nicht geschrieben: {e}")))?;
+    std::fs::write(&path, body).map_err(|e| AppError::Other(tr!("CSV nicht geschrieben: {}", e)))?;
     Ok(TaxExport { path: path.display().to_string(), fills: fills.len() as u32, fundings: fundings.len() as u32, transfers: ledger.len() as u32, notes })
 }

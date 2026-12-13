@@ -1,5 +1,6 @@
 use crate::db::Db;
 use crate::error::Result;
+use crate::tr;
 use crate::types::{CmpOp, ScreenerCol, ScreenerCond, ScreenerFilter};
 use rusqlite::params;
 use rust_decimal::Decimal;
@@ -11,13 +12,13 @@ fn cond(col: ScreenerCol, op: CmpOp, value: Decimal) -> ScreenerCond {
 }
 
 pub fn builtins() -> Vec<ScreenerFilter> {
-    let f = |id: i64, name: &str, conds: Vec<ScreenerCond>| ScreenerFilter { id, name: name.into(), conds, alarm: false, builtin: true };
+    let f = |id: i64, name: String, conds: Vec<ScreenerCond>| ScreenerFilter { id, name, conds, alarm: false, builtin: true };
     vec![
-        f(-1, "Volumensprung", vec![cond(ScreenerCol::RelVol, CmpOp::Gte, Decimal::from(3))]),
-        f(-2, "Ausbruch aus der Range", vec![cond(ScreenerCol::Breakout, CmpOp::Gte, Decimal::ONE)]),
-        f(-3, "Funding-Extrem", vec![cond(ScreenerCol::FundingAbs, CmpOp::Gte, Decimal::new(5, 2))]),
-        f(-4, "OI-Sprung", vec![cond(ScreenerCol::OiChg1h, CmpOp::Gte, Decimal::TEN)]),
-        f(-5, "Neu gelistet", vec![cond(ScreenerCol::New, CmpOp::Gte, Decimal::ONE)]),
+        f(-1, tr!("Volumensprung"), vec![cond(ScreenerCol::RelVol, CmpOp::Gte, Decimal::from(3))]),
+        f(-2, tr!("Ausbruch aus der Range"), vec![cond(ScreenerCol::Breakout, CmpOp::Gte, Decimal::ONE)]),
+        f(-3, tr!("Funding-Extrem"), vec![cond(ScreenerCol::FundingAbs, CmpOp::Gte, Decimal::new(5, 2))]),
+        f(-4, tr!("OI-Sprung"), vec![cond(ScreenerCol::OiChg1h, CmpOp::Gte, Decimal::TEN)]),
+        f(-5, tr!("Neu gelistet"), vec![cond(ScreenerCol::New, CmpOp::Gte, Decimal::ONE)]),
     ]
 }
 

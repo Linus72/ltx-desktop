@@ -280,7 +280,7 @@ pub fn correlated_risk(r: &RiskRules, it: &Intent, legs: &[CorrLeg]) -> CorrVerd
     let mut total = match it.risk() {
         Some(x) => x,
         None => {
-            v.notes.push("Neue Order ohne Stop, ihr Risiko zählt nicht mit".into());
+            v.notes.push(tr!("Neue Order ohne Stop, ihr Risiko zählt nicht mit"));
             Decimal::ZERO
         }
     };
@@ -291,22 +291,29 @@ pub fn correlated_risk(r: &RiskRules, it: &Intent, legs: &[CorrLeg]) -> CorrVerd
                 total += x;
                 names.push(format!("{} ({c})", l.name));
             }
-            (Some(c), None) if c >= r.corr_threshold => v.notes.push(format!("{}: korreliert, aber ohne Stop, Risiko unbekannt", l.name)),
-            (None, _) => v.notes.push(format!("{}: Korrelation unbekannt", l.name)),
+            (Some(c), None) if c >= r.corr_threshold => v.notes.push(tr!("{}: korreliert, aber ohne Stop, Risiko unbekannt", l.name)),
+            (None, _) => v.notes.push(tr!("{}: Korrelation unbekannt", l.name)),
             _ => {}
         }
     }
     let in_r = total / r.risk_usd;
     if in_r > r.corr_max_r {
-        let with = if names.is_empty() { String::new() } else { format!(" mit {}", names.join(", ")) };
-        v.over = Some(format!("Korreliertes Risiko {} R über {} R{with}", in_r.round_dp(2), r.corr_max_r.normalize()));
+        let (total_r, max_r) = (in_r.round_dp(2), r.corr_max_r.normalize());
+        v.over = Some(if names.is_empty() {
+            tr!("Korreliertes Risiko {} R über {} R", total_r, max_r)
+        } else {
+            tr!("Korreliertes Risiko {} R über {} R mit {}", total_r, max_r, names.join(", "))
+        });
     }
     v
 }
 
 pub fn news_message(e: &crate::types::CalendarEvent, now: i64) -> String {
-    let when = if e.time >= now { format!("um {}", clock(e.time)) } else { format!("seit {}", clock(e.time)) };
-    format!("Nachrichtensperre: {} {when}", e.title)
+    if e.time >= now {
+        tr!("Nachrichtensperre: {} um {}", e.title, clock(e.time))
+    } else {
+        tr!("Nachrichtensperre: {} seit {}", e.title, clock(e.time))
+    }
 }
 
 pub fn evaluate(
@@ -340,7 +347,7 @@ pub fn evaluate(
             return Err(reject(tr!("Order ohne Stop-Loss wird nicht signiert. Bitte einen Stop setzen.")));
         }
         if it.stealth && it.emergency.is_none() {
-            return Err(reject("Stealth: Lokaler Stop und Notfall-Stop an der Börse sind Pflicht."));
+            return Err(reject(tr!("Stealth: Lokaler Stop und Notfall-Stop an der Börse sind Pflicht.")));
         }
     }
     if let Some(stop) = it.stop {

@@ -548,10 +548,11 @@ pub async fn place_tpsl(env: &Env<'_>, market_id: &str, sl: Option<Decimal>, tp:
         if let Some(mk) = mark {
             let wrong = if is_tp == pos.is_long { trig <= mk } else { trig >= mk };
             if wrong {
-                return Err(AppError::Invalid(format!(
-                    "{} liegt auf der falschen Seite des Mark-Preises",
-                    if is_tp { "Ziel" } else { "Stop" }
-                )));
+                return Err(AppError::Invalid(if is_tp {
+                    tr!("Ziel liegt auf der falschen Seite des Mark-Preises")
+                } else {
+                    tr!("Stop liegt auf der falschen Seite des Mark-Preises")
+                }));
             }
         }
         let px = trigger_worst_px(&m, trig, is_buy);
@@ -560,7 +561,7 @@ pub async fn place_tpsl(env: &Env<'_>, market_id: &str, sl: Option<Decimal>, tp:
         orders.push(wire(m.asset_id, is_buy, px, pos.size, true, trigger_t(true, trig, is_tp)));
     }
     if orders.is_empty() {
-        return Err(AppError::Invalid("Kein Stop und kein Ziel".into()));
+        return Err(AppError::Invalid(tr!("Kein Stop und kein Ziel")));
     }
     let action = json!({ "type": "order", "orders": orders, "grouping": "positionTpsl" });
     parse_statuses_send(env, &m, action, "Stop").await
@@ -573,13 +574,13 @@ pub async fn place_target(env: &Env<'_>, market_id: &str, trigger: Decimal, sz: 
     let is_buy = !pos.is_long;
     let sz = round_sz(&m, sz.min(pos.size));
     if sz.is_zero() {
-        return Err(AppError::Invalid("Zielgröße zu klein".into()));
+        return Err(AppError::Invalid(tr!("Zielgröße zu klein")));
     }
     let trig = round_px(&m, trigger, RoundingStrategy::MidpointNearestEven);
     let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px);
     if let Some(mk) = mark {
         if if pos.is_long { trig <= mk } else { trig >= mk } {
-            return Err(AppError::Invalid("Ziel liegt auf der falschen Seite des Mark-Preises".into()));
+            return Err(AppError::Invalid(tr!("Ziel liegt auf der falschen Seite des Mark-Preises")));
         }
     }
     let px = trigger_worst_px(&m, trig, is_buy);
@@ -598,16 +599,16 @@ pub enum Retrace {
 pub async fn place_trailing(env: &Env<'_>, market_id: &str, retrace: Retrace) -> Result<u64> {
     let m = env.uni.market(market_id).ok_or_else(|| AppError::UnknownMarket(market_id.into()))?;
     if m.kind != MarketKind::Perp {
-        return Err(AppError::Invalid("Trailing-Stop nur für Perps".into()));
+        return Err(AppError::Invalid(tr!("Trailing-Stop nur für Perps")));
     }
     let snap = env.snapshot();
     let pos = position_of(&snap, market_id)?;
     let is_buy = !pos.is_long;
-    let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px).ok_or_else(|| AppError::Invalid("Kein Mark-Preis".into()))?;
+    let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px).ok_or_else(|| AppError::Invalid(tr!("Kein Mark-Preis")))?;
     let retracement = match retrace {
         Retrace::Pct(p) if p > Decimal::ZERO && p < Decimal::ONE_HUNDRED => json!({ "pct": format!("{}%", to_wire(p.round_dp(2))) }),
         Retrace::Px(x) if x > Decimal::ZERO => json!({ "px": to_wire(round_px(&m, x, RoundingStrategy::MidpointNearestEven)) }),
-        _ => return Err(AppError::Invalid("Trailing-Abstand ungültig".into())),
+        _ => return Err(AppError::Invalid(tr!("Trailing-Abstand ungültig"))),
     };
     let px = trigger_worst_px(&m, mark, is_buy);
     let ctx = risk::Context { limits: &env.settings.risk, market: &m, mark: Some(mark), position: Some(&pos), leverage: None, closing: true, emergency: None };
@@ -627,7 +628,7 @@ pub async fn place_trailing(env: &Env<'_>, market_id: &str, retrace: Retrace) ->
     if let Some(e) = data.and_then(|d| d.get("error")).and_then(|e| e.as_str()) {
         return Err(AppError::Exchange(crate::hl::exchange_api::humanize(e)));
     }
-    data.and_then(|d| d.get("oid")).and_then(|o| o.as_u64()).ok_or_else(|| AppError::Exchange("Trailing-Stop ohne Order-ID".into()))
+    data.and_then(|d| d.get("oid")).and_then(|o| o.as_u64()).ok_or_else(|| AppError::Exchange(tr!("Trailing-Stop ohne Order-ID")))
 }
 
 pub async fn exit_ioc(env: &Env<'_>, market_id: &str, sz: Option<Decimal>, reference: Decimal, slippage_pct: Decimal) -> Result<OrderResult> {
@@ -637,7 +638,7 @@ pub async fn exit_ioc(env: &Env<'_>, market_id: &str, sz: Option<Decimal>, refer
     let is_buy = !pos.is_long;
     let sz = round_sz(&m, sz.unwrap_or(pos.size).min(pos.size));
     if sz.is_zero() {
-        return Err(AppError::Invalid("Größe zu klein".into()));
+        return Err(AppError::Invalid(tr!("Größe zu klein")));
     }
     let px = slippage_px(&m, reference, is_buy, slippage_pct);
     let mark = env.uni.ctx(&m.id).and_then(|c| c.mark_px.or(c.mid_px));
@@ -712,7 +713,7 @@ pub async fn modify(env: &Env<'_>, oid: u64, px: Option<Decimal>, trigger_px: Op
     };
     let sz = round_sz(&m, sz.unwrap_or(current));
     if sz.is_zero() {
-        return Err(AppError::Invalid("Größe zu klein".into()));
+        return Err(AppError::Invalid(tr!("Größe zu klein")));
     }
     let t = if o.is_trigger {
         let trig = round_px(&m, trigger_px.or(o.trigger_px).unwrap_or(o.limit_px), RoundingStrategy::MidpointNearestEven);

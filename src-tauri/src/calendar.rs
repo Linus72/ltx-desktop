@@ -72,10 +72,10 @@ fn exists(db: &Db, time: i64, title: &str) -> bool {
 pub fn add(db: &Db, e: &CalendarEvent) -> Result<bool> {
     let title = e.title.trim();
     if title.is_empty() {
-        return Err(AppError::Invalid("Titel fehlt".into()));
+        return Err(AppError::Invalid(crate::tr!("Titel fehlt")));
     }
     if e.time <= 0 {
-        return Err(AppError::Invalid("Zeit fehlt".into()));
+        return Err(AppError::Invalid(crate::tr!("Zeit fehlt")));
     }
     if exists(db, e.time, title) {
         return Ok(false);
@@ -205,11 +205,11 @@ pub fn import_ics(db: &Db, text: &str, known: &[Known]) -> ImportResult {
         if l == "END:VEVENT" {
             if let Some((time, title, cats)) = cur.take() {
                 let Some(time) = time else {
-                    res.errors.push(format!("{}: DTSTART fehlt, ist ungültig oder nennt eine unbekannte Zeitzone", if title.is_empty() { "Termin" } else { &title }));
+                    res.errors.push(crate::tr!("{}: DTSTART fehlt, ist ungültig oder nennt eine unbekannte Zeitzone", if title.is_empty() { crate::i18n::text("Termin") } else { &title }));
                     continue;
                 };
                 if title.is_empty() {
-                    res.errors.push("Termin ohne SUMMARY".into());
+                    res.errors.push(crate::tr!("Termin ohne SUMMARY"));
                     continue;
                 }
                 let kind = cats.iter().find_map(|c| kind_from(c)).or_else(|| kind_from(&title)).unwrap_or(EventKind::Other);
@@ -258,15 +258,15 @@ pub fn import_csv(db: &Db, text: &str, known: &[Known]) -> ImportResult {
             continue;
         }
         let cols: Vec<&str> = l.split(';').collect();
-        if i == 0 && cols.first().map(|c| c.trim().eq_ignore_ascii_case("zeit")).unwrap_or(false) {
+        if i == 0 && cols.first().is_some_and(|c| c.trim().eq_ignore_ascii_case("zeit") || c.trim().eq_ignore_ascii_case("time")) {
             continue;
         }
         if cols.len() < 2 {
-            res.errors.push(format!("Zeile {}: zu wenige Spalten", i + 1));
+            res.errors.push(crate::tr!("Zeile {}: zu wenige Spalten", i + 1));
             continue;
         }
         let Some(time) = csv_time(cols[0]) else {
-            res.errors.push(format!("Zeile {}: Zeit {} ungültig", i + 1, cols[0].trim()));
+            res.errors.push(crate::tr!("Zeile {}: Zeit {} ungültig", i + 1, cols[0].trim()));
             continue;
         };
         let kind = cols.get(2).and_then(|k| kind_from(k)).unwrap_or(EventKind::Other);
