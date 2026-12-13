@@ -214,6 +214,7 @@ impl ProEngine {
             let pos = snap.positions.iter().find(|x| x.coin == p.coin && x.is_long == p.is_long);
             match (p.state, pos) {
                 (PlanState::Pending, Some(pos)) => {
+                    self.placed.lock().insert(id, now);
                     self.update_plan(id, |pl| {
                         pl.entry = pos.entry_px.or(pl.entry);
                         pl.size = pos.size;

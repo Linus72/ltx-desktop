@@ -116,6 +116,7 @@ pub async fn after_place(
         }
     };
     let Some((sz, px)) = filled else { return };
+    e.placed.lock().insert(id, now_ms());
     let mode = e.update_plan(id, |pl| {
         if pl.state == PlanState::Pending {
             pl.state = PlanState::Active;
