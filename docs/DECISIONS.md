@@ -29,7 +29,7 @@ Geprüft wurden die veröffentlichten Quellen von `hyperliquid_rust_sdk` 0.6.0 (
 
 ## 2. Typgenerierung: ts-rs
 
-Typen werden in Rust mit `#[derive(TS)]` definiert und per `pnpm gen:types` (Binary `gen-types`) nach `src/bindings/` exportiert. Kein Testlauf nötig. Tauri-Commands werden in `src/lib/ipc.ts` dünn typisiert, die Datentypen kommen ausschließlich aus den Bindings.
+Typen werden in Rust mit `#[derive(TS)]` definiert und per `pnpm gen:types` (Cargo-Beispiel `gen-types`) nach `src/bindings/` exportiert. Kein Testlauf nötig. Tauri-Commands werden in `src/lib/ipc.ts` dünn typisiert, die Datentypen kommen ausschließlich aus den Bindings.
 
 ## 3. WalletConnect im Frontend
 
