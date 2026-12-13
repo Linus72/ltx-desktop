@@ -193,6 +193,7 @@ export function ScreenerPage() {
         </Button>
         {edit && (
           <FilterEditor
+            key={edit.id}
             value={edit}
             onCancel={() => setEdit(null)}
             onSaved={(r) => {
