@@ -290,6 +290,9 @@ impl AlgoEngine {
         if !matches!(a.status, AlgoStatus::Paused | AlgoStatus::Restart) {
             return Ok(());
         }
+        if a.check_from.is_some() {
+            return Err(AppError::Invalid("Fills werden noch abgeglichen, bitte einige Sekunden warten".into()));
+        }
         let core = st.core();
         let m = core.universe.market(&a.params.market_id).ok_or_else(|| AppError::UnknownMarket(a.params.market_id.clone()))?;
         let settings = st.settings();
@@ -365,6 +368,9 @@ impl AlgoEngine {
                     AlgoKind::Twap => self.step_twap(&st, a.clone()).await,
                     AlgoKind::Iceberg => self.step_iceberg(&st, a.clone()).await,
                 },
+                _ if a.check_from.is_some() => {
+                    self.reconcile(&st, &a).await;
+                }
                 _ if a.clip_oid.is_some() && a.clip_cancelled => {
                     self.settle_clip(&st, &a);
                 }

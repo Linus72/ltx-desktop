@@ -113,6 +113,8 @@ pub struct AlgoOrder {
     #[ts(type = "number")]
     pub last_fill_at: i64,
     pub errors: u32,
+    #[ts(type = "number | null")]
+    pub check_from: Option<i64>,
     #[ts(type = "number")]
     pub created: i64,
     #[ts(type = "number")]

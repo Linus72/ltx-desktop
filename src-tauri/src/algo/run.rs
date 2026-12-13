@@ -2,10 +2,11 @@ use super::{kind_label, log, slice_draft, AlgoEngine};
 use crate::core::Core;
 use crate::market::rounding::round_sz;
 use crate::market::universe::now_ms;
+use crate::error::AppError;
 use crate::state::AppState;
 use crate::trading::exec::{self, Env};
 use crate::trading::preview::{slippage_px, MIN_NOTIONAL};
-use crate::types::{AlgoOrder, AlgoStatus, Market, NoticeLevel, OrderResult, OrderStatusView, Tif};
+use crate::types::{AlgoKind, AlgoOrder, AlgoStatus, Market, NoticeLevel, OrderResult, OrderStatusView, Tif};
 use rust_decimal::prelude::*;
 use rust_decimal_macros::dec;
 use serde_json::json;
@@ -15,6 +16,8 @@ const WAIT_MS: i64 = 2_000;
 const CLIP_GRACE_MS: i64 = 5_000;
 const PROTECT_SETTLE_MS: i64 = 3_000;
 const MAX_ERRORS: u32 = 3;
+const CHECK_DELAY_MS: i64 = 6_000;
+const CHECK_WINDOW_MS: i64 = 20_000;
 
 pub fn jitter(pct: Decimal) -> Decimal {
     if pct <= Decimal::ZERO {
@@ -64,6 +67,10 @@ pub fn add_fill(a: &mut AlgoOrder, sz: Decimal, px: Decimal) {
     a.filled += sz;
     a.avg_px = Some((cost / a.filled).round_dp(8));
     a.last_fill_at = now_ms();
+}
+
+fn unclear(e: &AppError) -> bool {
+    matches!(e, AppError::Http(_) | AppError::Ws(_) | AppError::Decode(_))
 }
 
 fn alo_reject(e: &str) -> bool {
@@ -246,9 +253,15 @@ impl AlgoEngine {
         if !self.may_send(a.id) {
             return;
         }
+        let sent_at = now_ms();
         match exec::place_slice(&env, &d, a.params.sl).await {
             Ok(r) => {
                 self.after_send(a.id, &r, sz, next);
+            }
+            Err(e) if unclear(&e) => {
+                self.update_algo(a.id, |x| x.check_from = Some(sent_at));
+                self.halt(a.id, AlgoStatus::Paused, &format!("Antwort der Börse fehlt ({e}). Fills werden abgeglichen."));
+                return;
             }
             Err(e) => {
                 self.halt(a.id, AlgoStatus::Paused, &format!("Slice abgelehnt: {e}"));
@@ -257,6 +270,54 @@ impl AlgoEngine {
         }
         if self.algo(a.id).map(|x| round_sz(&m, x.params.total - x.filled).is_zero()).unwrap_or(false) {
             self.finish(a.id);
+        }
+    }
+
+    pub(crate) async fn reconcile(&self, st: &AppState, a: &AlgoOrder) {
+        let Some(from) = a.check_from else { return };
+        let now = now_ms();
+        if now - from < CHECK_DELAY_MS {
+            return;
+        }
+        let buy = a.params.side.is_buy();
+        let stray = match (a.params.kind, a.params.limit_px, a.clip_oid) {
+            (AlgoKind::Iceberg, Some(lim), None) if !lim.is_zero() => st
+                .accounts
+                .snapshot
+                .read()
+                .open_orders
+                .iter()
+                .find(|o| o.coin == a.coin && o.is_buy == buy && !o.is_trigger && o.timestamp >= from - 2_000 && ((o.limit_px - lim) / lim).abs() < dec!(0.001))
+                .map(|o| (o.oid, o.orig_sz)),
+            _ => None,
+        };
+        let skip = stray.map(|s| s.0).or(a.clip_oid);
+        let (sz, cost) = st
+            .accounts
+            .snapshot
+            .read()
+            .fills
+            .iter()
+            .filter(|f| f.coin == a.coin && f.is_buy == buy && f.time >= from - 2_000 && f.time <= from + CHECK_WINDOW_MS && Some(f.oid) != skip)
+            .fold((Decimal::ZERO, Decimal::ZERO), |(s, c), f| (s + f.sz, c + f.sz * f.px));
+        self.update_algo(a.id, |x| {
+            x.check_from = None;
+            if sz > Decimal::ZERO {
+                add_fill(x, sz, cost / sz);
+                log(x, format!("Abgleich: {sz} nachträglich als gefüllt gezählt"));
+            } else {
+                log(x, "Abgleich: kein Fill gefunden");
+            }
+            if let Some((oid, orig)) = stray {
+                x.clip_oid = Some(oid);
+                x.clip_sz = Some(orig);
+                x.clip_filled = Decimal::ZERO;
+                x.clip_gone_at = None;
+                log(x, format!("Abgleich: Clip {oid} liegt im Buch und wird storniert"));
+            }
+        });
+        if stray.is_some() {
+            self.cancel_clip(st, a.id).await;
         }
     }
 
@@ -348,6 +409,7 @@ impl AlgoEngine {
         if !self.may_send(a.id) {
             return;
         }
+        let sent_at = now_ms();
         match exec::place_slice(&env, &d, a.params.sl).await {
             Ok(r) => {
                 let (_, _, err, _) = outcome(&r);
@@ -370,6 +432,11 @@ impl AlgoEngine {
                         self.cancel_clip(st, a.id).await;
                     }
                 }
+            }
+            Err(e) if unclear(&e) => {
+                self.update_algo(a.id, |x| x.check_from = Some(sent_at));
+                self.halt(a.id, AlgoStatus::Paused, &format!("Antwort der Börse fehlt ({e}). Clip und Fills werden abgeglichen."));
+                return;
             }
             Err(e) => {
                 self.halt(a.id, AlgoStatus::Paused, &format!("Clip abgelehnt: {e}"));
