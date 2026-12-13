@@ -7,6 +7,7 @@ import { t } from "../../lib/i18n";
 import { fmtNum } from "../../lib/format";
 import { useAccount } from "../../stores/account";
 import { usePro } from "../../stores/pro";
+import { useRisk } from "../../stores/risk";
 import { PlanDialog } from "./Automations";
 import { useMarkets } from "../../stores/markets";
 import { useSettings } from "../../stores/settings";
@@ -23,6 +24,7 @@ export function usePositionActions() {
   const canTrade = useAccount((s) => Boolean(s.snap.active?.canTrade));
   const oneClick = useSettings((s) => s.s?.oneClick ?? false);
   const plans = usePro((x) => x.s?.plans);
+  const stopRule = useRisk((x) => Boolean(x.status?.rules.requireStop));
   const [planId, setPlanId] = useState<number | null>(null);
   const render = (p: Position) => {
     if (!canTrade) return null;
@@ -63,7 +65,12 @@ export function usePositionActions() {
         <ConfirmButton
           className={small}
           variant="outline"
-          title={t("Schließt die Position und eröffnet sofort eine gleich große in die Gegenrichtung. Aus Long wird Short und umgekehrt.")}
+          disabled={stopRule}
+          title={
+            stopRule
+              ? t("Stop-Pflicht: Umkehren würde eine Position ohne Stop eröffnen. Schließen und neu mit Stop eröffnen.")
+              : t("Schließt die Position und eröffnet sofort eine gleich große in die Gegenrichtung. Aus Long wird Short und umgekehrt.")
+          }
           confirmLabel={t("Wirklich umkehren?")}
           onConfirm={() => void act(t("Position umkehren"), () => ipc.reversePosition(p.marketId))}
         >
