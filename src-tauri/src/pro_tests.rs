@@ -170,18 +170,18 @@ fn breakeven_includes_fee_buffer() {
 #[test]
 fn twap_slices_split_rest_evenly_and_finish_with_rest() {
     let m = market(3);
-    assert_eq!(twap_slice(&m, dec!(1), 4, Decimal::ONE), dec!(0.25));
-    assert_eq!(twap_slice(&m, dec!(0.75), 3, Decimal::ONE), dec!(0.25));
-    assert_eq!(twap_slice(&m, dec!(0.25), 1, Decimal::ONE), dec!(0.25));
-    assert_eq!(twap_slice(&m, dec!(1), 2, dec!(2.5)), dec!(1));
-    assert_eq!(twap_slice(&m, dec!(0.001), 4, Decimal::ONE), dec!(0.001));
-    assert_eq!(twap_slice(&m, dec!(0.0015), 2, Decimal::ONE), dec!(0.0015));
+    assert_eq!(twap_slice(&m, dec!(1), 4, Decimal::ONE, Decimal::ZERO), dec!(0.25));
+    assert_eq!(twap_slice(&m, dec!(0.75), 3, Decimal::ONE, Decimal::ZERO), dec!(0.25));
+    assert_eq!(twap_slice(&m, dec!(0.25), 1, Decimal::ONE, Decimal::ZERO), dec!(0.25));
+    assert_eq!(twap_slice(&m, dec!(1), 2, dec!(2.5), Decimal::ZERO), dec!(1));
+    assert_eq!(twap_slice(&m, dec!(0.001), 4, Decimal::ONE, Decimal::ZERO), dec!(0.001));
+    assert_eq!(twap_slice(&m, dec!(0.0015), 2, Decimal::ONE, Decimal::ZERO), dec!(0.0015));
 }
 
 #[test]
 fn twap_slices_respect_lot_size() {
     let m = market(2);
-    let sz = twap_slice(&m, dec!(1), 3, Decimal::ONE);
+    let sz = twap_slice(&m, dec!(1), 3, Decimal::ONE, Decimal::ZERO);
     assert_eq!(sz, dec!(0.33));
     assert_eq!(sz.scale(), 2);
 }
@@ -189,10 +189,25 @@ fn twap_slices_respect_lot_size() {
 #[test]
 fn iceberg_clips_show_visible_size_and_absorb_dust() {
     let m = market(3);
-    assert_eq!(iceberg_clip(&m, dec!(1), dec!(0.3), Decimal::ONE), dec!(0.3));
-    assert_eq!(iceberg_clip(&m, dec!(0.35), dec!(0.3), Decimal::ONE), dec!(0.3));
-    assert_eq!(iceberg_clip(&m, dec!(0.3005), dec!(0.3), Decimal::ONE), dec!(0.3005));
-    assert_eq!(iceberg_clip(&m, dec!(0.2), dec!(0.3), Decimal::ONE), dec!(0.2));
+    assert_eq!(iceberg_clip(&m, dec!(1), dec!(0.3), Decimal::ONE, Decimal::ZERO), dec!(0.3));
+    assert_eq!(iceberg_clip(&m, dec!(0.35), dec!(0.3), Decimal::ONE, Decimal::ZERO), dec!(0.3));
+    assert_eq!(iceberg_clip(&m, dec!(0.3005), dec!(0.3), Decimal::ONE, Decimal::ZERO), dec!(0.3005));
+    assert_eq!(iceberg_clip(&m, dec!(0.2), dec!(0.3), Decimal::ONE, Decimal::ZERO), dec!(0.2));
+}
+
+#[test]
+fn slices_never_leave_a_rest_below_the_minimum_order_value() {
+    use crate::algo::run::min_size;
+    let m = market(3);
+    let min = min_size(&m, dec!(100));
+    assert_eq!(min, dec!(0.105));
+    assert_eq!(twap_slice(&m, dec!(1), 20, Decimal::ONE, min), dec!(0.105));
+    assert_eq!(twap_slice(&m, dec!(0.3), 2, Decimal::ONE, min), dec!(0.15));
+    assert_eq!(twap_slice(&m, dec!(0.2), 2, Decimal::ONE, min), dec!(0.2));
+    assert_eq!(twap_slice(&m, dec!(0.25), 2, Decimal::ONE, min), dec!(0.125));
+    assert_eq!(iceberg_clip(&m, dec!(0.35), dec!(0.3), Decimal::ONE, min), dec!(0.35));
+    assert_eq!(iceberg_clip(&m, dec!(1), dec!(0.05), Decimal::ONE, min), dec!(0.105));
+    assert_eq!(min_size(&m, Decimal::ZERO), Decimal::ZERO);
 }
 
 // ----------------------------------------------------------------- Pair-Ausgleich

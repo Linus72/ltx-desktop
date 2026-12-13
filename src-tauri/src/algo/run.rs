@@ -4,7 +4,7 @@ use crate::market::rounding::round_sz;
 use crate::market::universe::now_ms;
 use crate::state::AppState;
 use crate::trading::exec::{self, Env};
-use crate::trading::preview::slippage_px;
+use crate::trading::preview::{slippage_px, MIN_NOTIONAL};
 use crate::types::{AlgoOrder, AlgoStatus, Market, NoticeLevel, OrderResult, OrderStatusView, Tif};
 use rust_decimal::prelude::*;
 use rust_decimal_macros::dec;
@@ -26,18 +26,30 @@ pub fn jitter(pct: Decimal) -> Decimal {
     Decimal::ONE + u * pct / Decimal::ONE_HUNDRED
 }
 
-pub(crate) fn twap_slice(m: &Market, rest: Decimal, left: u32, factor: Decimal) -> Decimal {
-    let sz = round_sz(m, rest / Decimal::from(left.max(1)) * factor);
-    if left <= 1 || sz.is_zero() || sz > rest || round_sz(m, rest - sz).is_zero() {
+pub(crate) fn min_size(m: &Market, px: Decimal) -> Decimal {
+    if px <= Decimal::ZERO {
+        return Decimal::ZERO;
+    }
+    (MIN_NOTIONAL * dec!(1.05) / px).round_dp_with_strategy(m.sz_decimals, RoundingStrategy::AwayFromZero)
+}
+
+fn leaves_dust(m: &Market, rest: Decimal, sz: Decimal, min: Decimal) -> bool {
+    let left = round_sz(m, rest - sz);
+    left.is_zero() || left < min
+}
+
+pub(crate) fn twap_slice(m: &Market, rest: Decimal, left: u32, factor: Decimal, min: Decimal) -> Decimal {
+    let sz = round_sz(m, rest / Decimal::from(left.max(1)) * factor).max(min);
+    if left <= 1 || sz.is_zero() || sz >= rest || leaves_dust(m, rest, sz, min) {
         rest
     } else {
         sz
     }
 }
 
-pub(crate) fn iceberg_clip(m: &Market, rest: Decimal, visible: Decimal, factor: Decimal) -> Decimal {
-    let sz = round_sz(m, visible * factor).min(rest);
-    if sz.is_zero() || round_sz(m, rest - sz).is_zero() {
+pub(crate) fn iceberg_clip(m: &Market, rest: Decimal, visible: Decimal, factor: Decimal, min: Decimal) -> Decimal {
+    let sz = round_sz(m, visible * factor).max(min).min(rest);
+    if sz.is_zero() || leaves_dust(m, rest, sz, min) {
         rest
     } else {
         sz
@@ -128,6 +140,11 @@ impl AlgoEngine {
         }
     }
 
+    fn finish_dust(&self, id: i64, rest: Decimal) {
+        self.update_algo(id, |x| log(x, format!("Rest {} unter dem Mindestwert von {MIN_NOTIONAL} USD, Auftrag beendet", rest.normalize())));
+        self.finish(id);
+    }
+
     fn finish(&self, id: i64) {
         let done = self
             .update_algo(id, |x| {
@@ -214,8 +231,13 @@ impl AlgoEngine {
         if let Some(lim) = a.params.limit_px {
             px = if buy { px.min(lim) } else { px.max(lim) };
         }
+        let min = min_size(&m, px);
+        if rest < min {
+            self.finish_dust(a.id, rest);
+            return;
+        }
         let left = a.params.slices.saturating_sub(a.slices_sent).max(1);
-        let sz = twap_slice(&m, rest, left, jitter(a.params.jitter_pct));
+        let sz = twap_slice(&m, rest, left, jitter(a.params.jitter_pct), min);
         let interval = (a.params.minutes as i64 * 60_000 / a.params.slices.max(1) as i64).max(super::MIN_SLICE_GAP_MS);
         let next = now + (Decimal::from(interval) * jitter(a.params.jitter_pct)).to_i64().unwrap_or(interval);
         let book = crate::pro::protect::book(st, &m.id);
@@ -313,7 +335,12 @@ impl AlgoEngine {
             self.halt(a.id, AlgoStatus::Failed, "Limitpreis fehlt");
             return;
         };
-        let sz = iceberg_clip(&m, rest, a.params.visible.unwrap_or(rest), jitter(a.params.jitter_pct));
+        let min = min_size(&m, lim);
+        if rest < min {
+            self.finish_dust(a.id, rest);
+            return;
+        }
+        let sz = iceberg_clip(&m, rest, a.params.visible.unwrap_or(rest), jitter(a.params.jitter_pct), min);
         let tif = if a.params.alo { Tif::Alo } else { Tif::Gtc };
         let book = crate::pro::protect::book(st, &m.id);
         let env = Env { hl: &core.hl, uni: &core.universe, acc: &st.accounts, settings: &settings, book: book.as_ref() };
