@@ -276,7 +276,6 @@ impl Screener {
         }
     }
 
-    /// Lädt 1-h-Kerzen für den nächsten Markt (Perps nach Volumen zuerst), höchstens alle 4 s (Gewicht ≤ 300/min).
     async fn load_next(&self) {
         if !self.active() {
             return;

@@ -21,11 +21,9 @@ pub struct Context<'a> {
     pub position: Option<&'a Position>,
     pub leverage: Option<u32>,
     pub closing: bool,
-    /// Stealth: Notfall-Stop an der Börse zum lokalen Stop.
     pub emergency: Option<Emergency>,
 }
 
-/// Prüfdaten des Notfall-Stops (Stealth-Modus).
 #[derive(Debug, Clone)]
 pub struct Emergency {
     pub is_long: bool,
@@ -36,7 +34,6 @@ pub struct Emergency {
     pub liq: Option<Decimal>,
     pub liq_gap_pct: Decimal,
     pub max_r: Decimal,
-    /// 1 R in USD.
     pub one_r: Decimal,
 }
 
@@ -50,7 +47,6 @@ impl Emergency {
     }
 }
 
-/// Notfall-Stop prüfen: Seite, Abstand zur Liquidation, Verlust in R.
 pub fn check_emergency(e: &Emergency) -> Result<()> {
     let fail = |m: String| Err(AppError::Risk(m));
     let beyond = if e.is_long { e.px < e.local_stop } else { e.px > e.local_stop };

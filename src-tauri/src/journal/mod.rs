@@ -441,7 +441,6 @@ impl Journal {
         Ok(())
     }
 
-    /// Hängt eine Zeile an die Notiz des neuesten Trades eines Coins (Automationen, Stops).
     pub fn append_note(&self, net: Network, acc: &str, coin: &str, text: &str) {
         let now = crate::market::universe::now_ms();
         let Some(t) = Self::trades(&self.db, net, acc, now - 7 * 86_400_000, now).into_iter().find(|t| t.coin == coin) else {

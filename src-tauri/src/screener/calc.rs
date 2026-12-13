@@ -38,7 +38,6 @@ impl Buf {
         }
     }
 
-    /// Letzte Probe zum Zeitpunkt `t` oder davor, höchstens `tolerance` ms älter.
     pub fn at(&self, t: i64, fine: bool, tolerance: i64) -> Option<&Sample> {
         let q = if fine { &self.fine } else { &self.minute };
         q.iter().rev().find(|s| s.t <= t).filter(|s| t - s.t <= tolerance)
@@ -49,7 +48,6 @@ pub fn pct(now: Decimal, then: Decimal) -> Option<Decimal> {
     (!then.is_zero()).then(|| ((now - then) / then * Decimal::ONE_HUNDRED).round_dp(2))
 }
 
-/// Änderung über `window` ms: bis 6 Minuten aus dem 10-s-Puffer, sonst aus den Minutenproben.
 pub fn change(buf: &Buf, px: Decimal, now: i64, window: i64) -> Option<Decimal> {
     let fine = window <= 6 * MINUTE_MS;
     let tol = if fine { 2 * FINE_MS } else { 2 * MINUTE_MS };
@@ -68,7 +66,6 @@ pub struct Range {
     pub low_prev: Option<Decimal>,
 }
 
-/// 24-h-Hoch und -Tief aus 1-h-Kerzen, erweitert um Live-Preise; `prev` ohne die laufende Stunde.
 pub fn range24(c: &[Candle], live: &[Decimal], now: i64) -> Range {
     let hour = now - now.rem_euclid(HOUR_MS);
     let day: Vec<&Candle> = c.iter().filter(|x| x.t >= hour - 23 * HOUR_MS).collect();
@@ -88,7 +85,6 @@ pub fn range24(c: &[Candle], live: &[Decimal], now: i64) -> Range {
     r
 }
 
-/// Volumen der laufenden Stunde (Basis) / Schnitt der 20 Stunden davor.
 pub fn rel_vol(c: &[Candle], now: i64, extra_base: Decimal) -> Option<Decimal> {
     let hour = now - now.rem_euclid(HOUR_MS);
     let cur = c.iter().find(|x| x.t == hour).map(|x| x.v).unwrap_or_default() + extra_base.max(Decimal::ZERO);

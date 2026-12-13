@@ -111,7 +111,6 @@ impl ProEngine {
         }
     }
 
-    /// Übrige Ziele an die Restgröße anpassen, von hinten nach vorn.
     async fn fit_targets(&self, env: &Env<'_>, pl: &PositionPlan, resting: &[OpenOrder], size: Decimal) {
         let total: Decimal = resting.iter().map(|o| o.sz).sum();
         let mut excess = total - size;

@@ -208,7 +208,6 @@ pub struct Intent {
     pub free_margin: Option<Decimal>,
     pub adds_to_position: bool,
     pub twap: bool,
-    /// Stealth: `stop` ist lokal, an der Börse liegt nur der Notfall-Stop.
     pub stealth: bool,
     pub emergency: Option<Decimal>,
     pub market_id: String,

@@ -1159,9 +1159,6 @@ pub async fn set_language(lang: String) -> Result<()> {
     Ok(())
 }
 
-
-// ---------------------------------------------------------------- Pro: Positionspläne
-
 fn pro_engine() -> Result<Arc<crate::pro::ProEngine>> {
     crate::pro::get().ok_or_else(|| AppError::Other("Pro-Modul nicht bereit".into()))
 }

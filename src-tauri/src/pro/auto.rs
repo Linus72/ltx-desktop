@@ -10,7 +10,6 @@ use rust_decimal::prelude::*;
 use std::sync::Arc;
 
 impl ProEngine {
-    /// Einzige Stelle, an der Automationen Stops verschieben: nur in Gewinnrichtung, nie weiter weg.
     pub async fn tighten_stop(self: &Arc<Self>, env: &Env<'_>, id: i64, new: Decimal, why: &str) -> Result<bool> {
         let pl = self.plans.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid("Plan fehlt".into()))?;
         let m = env.uni.market(&pl.market_id).ok_or_else(|| AppError::UnknownMarket(pl.market_id.clone()))?;
@@ -175,7 +174,6 @@ impl ProEngine {
         Some(c)
     }
 
-    /// Trailing: nativ an der Börse (Prozent, ATR) im Modus Börse, sonst lokal über `tighten_stop`.
     async fn trail(self: &Arc<Self>, env: &Env<'_>, core: &Core, pl: &PositionPlan, a: &mut Automation, px: Decimal) {
         let native = pl.mode == StopMode::Exchange && matches!(a.trail, TrailKind::Pct | TrailKind::Atr);
         let atr = if a.trail == TrailKind::Atr {

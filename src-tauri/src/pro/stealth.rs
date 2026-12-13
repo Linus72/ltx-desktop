@@ -238,7 +238,6 @@ impl ProEngine {
         }
     }
 
-    /// Schließt die Position reduce-only per IOC, bis zu vier Versuche mit frischem Referenzpreis.
     pub(crate) async fn fire(self: &Arc<Self>, st: &AppState, core: &Arc<Core>, p: &PositionPlan, px: Decimal, what: &str, rest: bool) {
         let Some(_busy) = self.busy_begin(p.id) else { return };
         let text = format!("{what} ausgelöst @ {px} ({})", source_name(p.source));

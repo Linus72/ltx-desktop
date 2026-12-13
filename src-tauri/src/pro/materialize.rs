@@ -15,7 +15,6 @@ impl ProEngine {
         self.plans.read().iter().any(|p| p.mode == StopMode::Stealth && p.state != PlanState::Closed)
     }
 
-    /// Wandelt einen Stealth-Plan in echte Börsen-Stops um: erst Stop und Ziel an die Börse, dann Notfall-Stop stornieren.
     pub async fn materialize(self: &Arc<Self>, env: &Env<'_>, id: i64, why: &str) -> Result<()> {
         let pl = self.plans.read().iter().find(|p| p.id == id).cloned().ok_or_else(|| AppError::Invalid("Plan nicht gefunden".into()))?;
         if pl.mode != StopMode::Stealth {
@@ -95,7 +94,6 @@ impl ProEngine {
         }
     }
 
-    /// Vor dem Beenden: höchstens acht Sekunden, danach beendet die App trotzdem.
     pub async fn materialize_on_exit(self: &Arc<Self>) {
         if self.exiting.swap(true, Ordering::SeqCst) || !self.has_stealth() {
             return;
@@ -108,7 +106,6 @@ impl ProEngine {
         self.exiting.load(Ordering::SeqCst) || !self.has_stealth()
     }
 
-    /// Vor dem Ruhezustand, aufgerufen vom Power-Thread.
     pub async fn materialize_before_sleep(self: &Arc<Self>) {
         if !self.has_stealth() {
             return;

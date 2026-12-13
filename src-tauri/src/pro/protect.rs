@@ -195,7 +195,6 @@ impl ProEngine {
         self.busy.lock().insert(id).then_some(Busy { e: self, id })
     }
 
-    /// Setzt den Börsen-Stop eines Plans (Notfall-Stop im Stealth-Modus), zwei Versuche, sonst schließen.
     pub async fn secure(self: &Arc<Self>, env: &Env<'_>, id: i64) {
         let Some(_busy) = self.busy_begin(id) else { return };
         let Some(market_id) = self.plans.read().iter().find(|p| p.id == id).map(|p| p.market_id.clone()) else { return };
@@ -270,7 +269,6 @@ impl ProEngine {
         self.alarm("Position ungeschützt", &format!("{}: {text}", pl.coin));
     }
 
-    /// Schutzwächter: fehlende Börsen-Stops nachsetzen.
     pub(crate) async fn watch_protection(self: &Arc<Self>, st: &AppState, snap: &AccountSnapshot) {
         let core = st.core();
         if !core.hl.ws.is_connected() {

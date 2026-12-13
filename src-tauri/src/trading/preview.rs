@@ -23,14 +23,11 @@ pub struct Inputs<'a> {
     pub cross_free: Option<Decimal>,
     pub limits: Option<&'a RiskLimits>,
     pub position: Option<&'a Position>,
-    /// Standard-Stop-Modus aus den Einstellungen (der Entwurf kann ihn überschreiben).
     pub stop_mode: StopMode,
     pub pro: Option<&'a ProSettings>,
-    /// 1 R in USD aus den Regeln (festes Risiko), sonst Risiko bis zum lokalen Stop.
     pub one_r: Option<Decimal>,
 }
 
-/// Wirksamer Stop-Modus eines Entwurfs: Stealth nur für öffnende Perp-Orders.
 pub fn stop_mode_of(d: &OrderDraft, i: &Inputs) -> StopMode {
     if i.market.kind != MarketKind::Perp || d.reduce_only || d.kind == OrderKind::Twap {
         return StopMode::Exchange;
@@ -38,7 +35,6 @@ pub fn stop_mode_of(d: &OrderDraft, i: &Inputs) -> StopMode {
     d.stop_mode.unwrap_or(i.stop_mode)
 }
 
-/// Notfall-Stop zum lokalen Stop eines Stealth-Entwurfs.
 pub fn emergency_for(d: &OrderDraft, p: &OrderPreview, i: &Inputs) -> Option<super::risk::Emergency> {
     if stop_mode_of(d, i) != StopMode::Stealth {
         return None;

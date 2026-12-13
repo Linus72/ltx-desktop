@@ -1,4 +1,3 @@
-//! Pro-Erweiterung: Positionspläne mit Stealth-Stops, Notfall-Stops und Schutzwächter.
 pub mod auto;
 pub mod bracket;
 pub mod materialize;
@@ -183,7 +182,6 @@ impl ProEngine {
         Ok(plan)
     }
 
-    /// Ändert einen Plan im Speicher und in SQLite.
     pub fn update_plan<R>(&self, id: i64, f: impl FnOnce(&mut PositionPlan) -> R) -> Option<R> {
         let mut plans = self.plans.write();
         let p = plans.iter_mut().find(|p| p.id == id)?;
@@ -214,7 +212,6 @@ impl ProEngine {
         self.plans.read().clone()
     }
 
-    /// Pläne mit Positionen abgleichen: Einstieg erkannt, Position weg, Schutzstatus.
     fn sync(&self, snap: &AccountSnapshot) {
         let now = now_ms();
         let ids: Vec<i64> = self.plans.read().iter().map(|p| p.id).collect();
@@ -333,7 +330,6 @@ impl ProEngine {
         }
     }
 
-    /// Sendet den Zustand an die UI, wenn er sich geändert hat.
     pub fn emit(&self) {
         let st = self.state();
         let key = serde_json::to_string(&st).unwrap_or_default();
@@ -351,7 +347,6 @@ impl ProEngine {
         self.hub.emit(AppEvent::Notice(Notice { level, title: title.into(), body: body.into() }));
     }
 
-    /// Alarm: Ton und Hinweis in der UI, Mitteilung von macOS.
     pub fn alarm(&self, title: &str, body: &str) {
         tracing::warn!(title, "Alarm");
         self.hub.emit(AppEvent::Alarm(Notice { level: NoticeLevel::Error, title: title.into(), body: body.into() }));

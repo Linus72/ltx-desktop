@@ -46,8 +46,6 @@ fn temp_dir(name: &str) -> PathBuf {
     p
 }
 
-// ------------------------------------------------------------ Stealth-Auslösung
-
 #[test]
 fn stealth_stop_fires_on_gap_through_stop() {
     assert!(plan::stop_hit(true, dec!(100), dec!(95)));
@@ -96,8 +94,6 @@ fn stealth_ignores_rest_prices_from_an_earlier_outage() {
     assert!(!fresh(0, 3_600_000));
 }
 
-// ---------------------------------------------------------------- Materialisieren
-
 #[test]
 fn materialize_only_after_configured_outage() {
     assert!(!materialize_due(30_000, 30));
@@ -105,8 +101,6 @@ fn materialize_only_after_configured_outage() {
     assert!(!materialize_due(5_000, 30));
     assert!(materialize_due(1, 0));
 }
-
-// ------------------------------------------------------------------ Notfall-Stop
 
 #[test]
 fn emergency_stop_is_factor_times_stop_distance() {
@@ -136,8 +130,6 @@ fn emergency_stop_moves_only_in_steps_from_breakeven() {
     assert_eq!(plan::emergency_step(true, dec!(100), dec!(100), dec!(90), dec!(5), Decimal::ZERO), None);
 }
 
-// ------------------------------------------------------- Automationen nur enger
-
 #[test]
 fn automations_only_tighten_stops() {
     assert_eq!(plan::tighten(true, dec!(95), dec!(97)), Some(dec!(97)));
@@ -164,8 +156,6 @@ fn breakeven_includes_fee_buffer() {
     assert_eq!(plan::breakeven_px(true, dec!(100), dec!(10)), dec!(100.1));
     assert_eq!(plan::breakeven_px(false, dec!(100), dec!(10)), dec!(99.9));
 }
-
-// ----------------------------------------------------------------------- Slicing
 
 #[test]
 fn twap_slices_split_rest_evenly_and_finish_with_rest() {
@@ -209,8 +199,6 @@ fn slices_never_leave_a_rest_below_the_minimum_order_value() {
     assert_eq!(iceberg_clip(&m, dec!(1), dec!(0.05), Decimal::ONE, min), dec!(0.105));
     assert_eq!(min_size(&m, Decimal::ZERO), Decimal::ZERO);
 }
-
-// ----------------------------------------------------------------- Pair-Ausgleich
 
 #[test]
 fn pair_reduces_the_overfilled_leg() {
@@ -268,8 +256,6 @@ fn carry_rejects_same_name_with_other_price() {
     assert!(!same_asset(Some(dec!(1)), Some(Decimal::ZERO)));
 }
 
-// ----------------------------------------------------------------- Screener-Fenster
-
 fn ramp(minutes: i64) -> (Buf, i64) {
     let mut b = Buf::default();
     let n = minutes * 6;
@@ -313,8 +299,6 @@ fn predicted_funding_is_normalised_to_hours() {
     assert_eq!(hourly_rate(&serde_json::json!({})), None);
 }
 
-// ---------------------------------------------------------------------- Slippage
-
 #[test]
 fn slippage_is_positive_when_worse() {
     assert_eq!(slippage(true, dec!(101), dec!(100), dec!(2)), (dec!(100), dec!(2)));
@@ -322,8 +306,6 @@ fn slippage_is_positive_when_worse() {
     assert_eq!(slippage(true, dec!(99.5), dec!(100), dec!(1)), (dec!(-50), dec!(-0.5)));
     assert_eq!(slippage(false, dec!(100.25), dec!(100), dec!(4)), (dec!(-25), dec!(-1)));
 }
-
-// ----------------------------------------------------------- Korrelation und Beta
 
 fn series(n: i64, f: impl Fn(i64) -> Decimal) -> HashMap<i64, Decimal> {
     (0..n).map(|i| (i * 3_600_000, f(i))).collect()
@@ -357,8 +339,6 @@ fn correlation_needs_enough_overlapping_points() {
     let flat = series(40, |_| dec!(0.001));
     assert_eq!(stats(&series(40, wave), &flat).beta, None);
 }
-
-// ---------------------------------------------------------------------- Telegram
 
 #[test]
 fn telegram_parses_command_word() {
@@ -406,8 +386,6 @@ fn telegram_splits_long_messages() {
     assert_eq!(long[0].chars().count(), 4000);
     assert!(chunks("   ").is_empty());
 }
-
-// ----------------------------------------------------------------- Plugin-Rechte
 
 const MANIFEST: &str = r#"{"id":"demo","name":"Demo","version":"1.0.0","api":1,"type":"indicator","entry":"index.html","permissions":["ticker","candles"]}"#;
 
@@ -575,8 +553,6 @@ fn plugin_install_detects_changes_after_inspect() {
     assert!(p.install(&ins.token, true).is_err());
 }
 
-// ------------------------------------------------------------- Live, nur lesend
-
 #[tokio::test]
 #[ignore]
 async fn live_outcome_expiry_format() {
@@ -634,8 +610,6 @@ async fn live_carry_pairs() {
         }
     }
 }
-
-// ------------------------------------------------------------------------- Lizenz
 
 fn test_issuer() -> alloy::signers::local::PrivateKeySigner {
     alloy::signers::local::PrivateKeySigner::from_slice(&[7u8; 32]).unwrap()
@@ -752,8 +726,6 @@ fn license_needed_only_for_pro_order_fields() {
     assert!(uses_pro(&t));
     assert!(crate::license::check_draft(&d).is_ok());
 }
-
-// ---------------------------------------------------------------------- Kalender
 
 #[test]
 fn calendar_ics_ignores_alarms_and_unknown_zones() {

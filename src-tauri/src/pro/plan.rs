@@ -1,8 +1,6 @@
-//! Reine Logik der Positionspläne: Auslösen, Notfall-Stop, Liquidationsabstand, nur enger.
 use crate::types::{Candle, OpenOrder, PositionPlan};
 use rust_decimal::Decimal;
 
-/// Börsen-Stops, die eine Position schließen (Trigger, reduce-only, Gegenseite, Stop-Typ).
 pub fn closing_stops<'a>(orders: &'a [OpenOrder], coin: &'a str, is_long: bool) -> impl Iterator<Item = &'a OpenOrder> + 'a {
     orders
         .iter()
@@ -29,7 +27,6 @@ pub fn target_hit(is_long: bool, target: Decimal, px: Decimal) -> bool {
     }
 }
 
-/// Notfall-Stop im `factor`-fachen Abstand Einstieg–Stop.
 pub fn emergency_px(is_long: bool, entry: Decimal, stop: Decimal, factor: Decimal) -> Option<Decimal> {
     let dist = (entry - stop).abs() * factor.max(Decimal::ONE);
     if dist.is_zero() {
@@ -39,7 +36,6 @@ pub fn emergency_px(is_long: bool, entry: Decimal, stop: Decimal, factor: Decima
     (px > Decimal::ZERO).then_some(px)
 }
 
-/// Liegt der Notfall-Stop mindestens `gap_pct` % des Einstiegs vor der Liquidation?
 pub fn liq_gap_ok(is_long: bool, emergency: Decimal, liq: Option<Decimal>, entry: Decimal, gap_pct: Decimal) -> bool {
     let Some(liq) = liq.filter(|l| *l > Decimal::ZERO) else { return true };
     let need = entry * gap_pct / Decimal::ONE_HUNDRED;
@@ -50,7 +46,6 @@ pub fn liq_gap_ok(is_long: bool, emergency: Decimal, liq: Option<Decimal>, entry
     }
 }
 
-/// Abstand Notfall-Stop zur Liquidation in Prozent des Einstiegs.
 pub fn liq_gap_pct(is_long: bool, emergency: Decimal, liq: Option<Decimal>, entry: Decimal) -> Option<Decimal> {
     let liq = liq.filter(|l| *l > Decimal::ZERO)?;
     if entry.is_zero() {
@@ -60,26 +55,22 @@ pub fn liq_gap_pct(is_long: bool, emergency: Decimal, liq: Option<Decimal>, entr
     Some((gap / entry * Decimal::ONE_HUNDRED).round_dp(2))
 }
 
-/// Verlust bis zum Preis `px` bei Größe `size`.
 pub fn loss_at(is_long: bool, entry: Decimal, px: Decimal, size: Decimal) -> Decimal {
     let d = if is_long { entry - px } else { px - entry };
     (d * size).max(Decimal::ZERO)
 }
 
-/// Nur enger: liefert den neuen Stop nur, wenn er in Gewinnrichtung liegt.
 pub fn tighten(is_long: bool, old: Decimal, new: Decimal) -> Option<Decimal> {
     let tighter = if is_long { new > old } else { new < old };
     tighter.then_some(new)
 }
 
-/// 1 R eines Plans: Abstand Einstieg–Anfangs-Stop.
 pub fn r_distance(p: &PositionPlan) -> Option<Decimal> {
     let e = p.entry?;
     let d = (e - p.initial_stop).abs();
     (!d.is_zero()).then_some(d)
 }
 
-/// Aktueller Gewinn in R bei Preis `px`.
 pub fn r_multiple(p: &PositionPlan, px: Decimal) -> Option<Decimal> {
     let e = p.entry?;
     let r = r_distance(p)?;
@@ -87,7 +78,6 @@ pub fn r_multiple(p: &PositionPlan, px: Decimal) -> Option<Decimal> {
     Some(gain / r)
 }
 
-/// Notfall-Stop in groben Stufen: erst ab Einstand, dann nur bei mindestens 1 R Verbesserung.
 pub fn emergency_step(is_long: bool, entry: Decimal, local: Decimal, current: Decimal, gap: Decimal, r: Decimal) -> Option<Decimal> {
     let at_be = if is_long { local >= entry } else { local <= entry };
     if !at_be || r <= Decimal::ZERO {
@@ -98,7 +88,6 @@ pub fn emergency_step(is_long: bool, entry: Decimal, local: Decimal, current: De
     (better >= r && cand > Decimal::ZERO).then_some(cand)
 }
 
-/// Einstand mit Puffer in bps für Gebühren.
 pub fn breakeven_px(is_long: bool, entry: Decimal, buffer_bps: Decimal) -> Decimal {
     let f = buffer_bps / Decimal::from(10_000);
     if is_long {
@@ -108,7 +97,6 @@ pub fn breakeven_px(is_long: bool, entry: Decimal, buffer_bps: Decimal) -> Decim
     }
 }
 
-/// ATR nach Wilder über abgeschlossene Kerzen.
 pub fn atr(c: &[Candle], n: usize) -> Option<Decimal> {
     if n == 0 || c.len() < n + 1 {
         return None;
@@ -128,7 +116,6 @@ pub fn atr(c: &[Candle], n: usize) -> Option<Decimal> {
     Some(a)
 }
 
-/// Letztes Swing-Tief (Long) bzw. -Hoch (Short) der letzten `n` Kerzen.
 pub fn swing(c: &[Candle], n: usize, is_long: bool) -> Option<Decimal> {
     if n == 0 || c.len() < n {
         return None;
@@ -141,7 +128,6 @@ pub fn swing(c: &[Candle], n: usize, is_long: bool) -> Option<Decimal> {
     }
 }
 
-/// Bester Preis seit Start des Trailings.
 pub fn better(is_long: bool, best: Option<Decimal>, px: Decimal) -> Decimal {
     match best {
         Some(b) if (is_long && b >= px) || (!is_long && b <= px) => b,
