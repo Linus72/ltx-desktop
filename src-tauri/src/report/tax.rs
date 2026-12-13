@@ -49,16 +49,20 @@ fn ledger_kind(k: &str) -> String {
     }
 }
 
+const FILLS_REACHABLE: usize = 10_000;
+
 pub async fn export(hl: &Hyperliquid, uni: &UniverseService, net: Network, user: &str, from: i64, to: i64, dir: &Path) -> Result<TaxExport> {
     if to <= from {
         return Err(AppError::Invalid("Zeitraum leer".into()));
     }
-    let (fills, fundings, ledger) =
-        tokio::try_join!(history::fills(hl, uni, user, from, to), history::funding(hl, user, from, to), history::ledger(hl, user, from, to))?;
+    let until = to.max(crate::market::universe::now_ms());
+    let (reachable, fundings, ledger) =
+        tokio::try_join!(history::fills(hl, uni, user, from, until), history::funding(hl, user, from, to), history::ledger(hl, user, from, to))?;
     let mut notes = Vec::new();
-    if fills.len() >= 10_000 {
-        notes.push("Über 10 000 Fills: Hyperliquid liefert nicht mehr, Zeitraum verkleinern.".into());
+    if reachable.len() >= FILLS_REACHABLE - 100 {
+        notes.push("Hyperliquid liefert nur die letzten 10 000 Fills. Ältere Fills in diesem Zeitraum können fehlen.".into());
     }
+    let fills: Vec<_> = reachable.into_iter().filter(|f| f.time >= from && f.time <= to).collect();
     if fundings.len() >= 10_000 {
         notes.push("Über 10 000 Funding-Zahlungen: Zeitraum verkleinern.".into());
     }
