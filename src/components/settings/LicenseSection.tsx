@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LicenseStatus } from "../../bindings";
 import { errorText, ipc } from "../../lib/ipc";
+import { locale, t } from "../../lib/i18n";
 import { useLicense } from "../../stores/license";
 import { useNotices } from "../../stores/notices";
 import { Button } from "../ui";
@@ -17,18 +18,18 @@ const FEATURES = [
   "Plugins",
 ];
 
-const date = (ms: number) => new Date(ms).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+const date = (ms: number) => new Date(ms).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit", year: "numeric" });
 
 function stateText(s: LicenseStatus): { text: string; warn: boolean } {
   switch (s.state) {
     case "valid":
-      return { text: s.expires ? `Aktiv bis ${date(s.expires)}` : "Aktiv, unbefristet", warn: false };
+      return { text: s.expires ? t("Aktiv bis {date}", { date: date(s.expires) }) : t("Aktiv, unbefristet"), warn: false };
     case "expired":
-      return { text: s.expires ? `Abgelaufen am ${date(s.expires)}` : "Abgelaufen", warn: true };
+      return { text: s.expires ? t("Abgelaufen am {date}", { date: date(s.expires) }) : t("Abgelaufen"), warn: true };
     case "invalid":
-      return { text: s.error ?? "Gespeicherte Lizenz ist ungültig", warn: true };
+      return { text: s.error ?? t("Gespeicherte Lizenz ist ungültig"), warn: true };
     default:
-      return { text: "Keine Lizenz eingesetzt", warn: false };
+      return { text: t("Keine Lizenz eingesetzt"), warn: false };
   }
 }
 
@@ -43,9 +44,9 @@ export function LicenseSection() {
       .then(
         (s) => {
           set(s);
-          push({ level: "success", title: "Lizenz", body: done });
+          push({ level: "success", title: t("Lizenz"), body: done });
         },
-        (e) => push({ level: "error", title: "Lizenz", body: errorText(e) }),
+        (e) => push({ level: "error", title: t("Lizenz"), body: errorText(e) }),
       )
       .finally(() => setBusy(false));
   };
@@ -58,36 +59,36 @@ export function LicenseSection() {
           {status?.name && <span className="text-data text-secondary">{status.name}</span>}
         </SettingRow>
         {status?.id && (
-          <SettingRow title="Lizenz-ID">
+          <SettingRow title={t("Lizenz-ID")}>
             <span className="text-data tnum text-secondary">{status.id}</span>
           </SettingRow>
         )}
         <SettingRow
-          title="Lizenz einsetzen"
-          description="Lizenzschlüssel kopieren und hier aus der Zwischenablage übernehmen. Die App prüft die Signatur offline und legt den Schlüssel im macOS-Schlüsselbund ab."
+          title={t("Lizenz einsetzen")}
+          description={t("Lizenzschlüssel kopieren und hier aus der Zwischenablage übernehmen. Die App prüft die Signatur offline und legt den Schlüssel im macOS-Schlüsselbund ab.")}
         >
-          <Button variant="primary" disabled={busy} onClick={() => run(ipc.licenseInstall, "Lizenz eingesetzt")}>
-            Aus Zwischenablage
+          <Button variant="primary" disabled={busy} onClick={() => run(ipc.licenseInstall, t("Lizenz eingesetzt"))}>
+            {t("Aus Zwischenablage")}
           </Button>
         </SettingRow>
         {has && (
-          <SettingRow title="Lizenz entfernen" description="Pro-Funktionen werden gesperrt, Stealth-Stops kommen an die Börse, Algo-Aufträge werden pausiert.">
-            <Button variant="ghost" disabled={busy} onClick={() => run(ipc.licenseRemove, "Lizenz entfernt")}>
-              Entfernen
+          <SettingRow title={t("Lizenz entfernen")} description={t("Pro-Funktionen werden gesperrt, Stealth-Stops kommen an die Börse, Algo-Aufträge werden pausiert.")}>
+            <Button variant="ghost" disabled={busy} onClick={() => run(ipc.licenseRemove, t("Lizenz entfernt"))}>
+              {t("Entfernen")}
             </Button>
           </SettingRow>
         )}
       </SettingCard>
       <SettingCard
-        title="Was Pro freischaltet"
+        title={t("Was Pro freischaltet")}
         footer={
           <span className="text-label leading-4 text-muted">
-            Touch ID, App-Sperre und das Materialisieren von Stops bleiben immer frei. Läuft eine Lizenz ab, legt LTX Stealth-Stops an die Börse und pausiert laufende Algo-Aufträge.
+            {t("Touch ID, App-Sperre und das Materialisieren von Stops bleiben immer frei. Läuft eine Lizenz ab, legt LTX Stealth-Stops an die Börse und pausiert laufende Algo-Aufträge.")}
           </span>
         }
       >
         {FEATURES.map((f) => (
-          <SettingRow key={f} title={f} />
+          <SettingRow key={f} title={t(f)} />
         ))}
       </SettingCard>
     </>

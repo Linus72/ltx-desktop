@@ -57,31 +57,33 @@ function Protection() {
       {open.length > 0 ? (
         <span className="flex items-center gap-1 text-short" title={open.map((r) => `${r.coin}: ${r.reason}`).join("\n")}>
           <ShieldAlert size={11} strokeWidth={2} />
-          Ungeschützt: {open.length}
+          {t("Ungeschützt: {count}", { count: open.length })}
         </span>
       ) : (
         <span className="flex items-center gap-1 text-long" title={s.protection.map((r) => `${r.coin}: ${r.reason}`).join("\n")}>
           <ShieldCheck size={11} strokeWidth={2} />
-          Geschützt {s.protection.length}/{s.protection.length}
+          {t("Geschützt {count}/{total}", { count: s.protection.length, total: s.protection.length })}
         </span>
       )}
       {stealth > 0 && (
         <button
           className="text-accent hover:underline"
-          title="Alle Stealth-Stops als echte Stops an die Börse legen"
-          onClick={() => void act("Stops an die Börse", () => ipc.proMaterialize(null))}
+          title={t("Alle Stealth-Stops als echte Stops an die Börse legen")}
+          onClick={() => void act(t("Stops an die Börse"), () => ipc.proMaterialize(null))}
         >
-          Stealth {stealth} · an die Börse
+          {t("Stealth {count} · an die Börse", { count: stealth })}
         </button>
       )}
-      {s.wsDownSince != null && stealth > 0 && <span className="text-warning">Stealth prüft per REST</span>}
+      {s.wsDownSince != null && stealth > 0 && <span className="text-warning">{t("Stealth prüft per REST")}</span>}
       {s.awake && (
         <span
           className="flex items-center gap-1 text-muted"
-          title="Der Mac bleibt wach, solange Positionen oder Pläne offen sind. Ein zugeklapptes MacBook schläft in der Regel trotzdem, dann schützt der Notfall-Stop an der Börse."
+          title={t(
+            "Der Mac bleibt wach, solange Positionen oder Pläne offen sind. Ein zugeklapptes MacBook schläft in der Regel trotzdem, dann schützt der Notfall-Stop an der Börse.",
+          )}
         >
           <Coffee size={11} strokeWidth={2} />
-          Wach
+          {t("Wach")}
         </span>
       )}
     </>

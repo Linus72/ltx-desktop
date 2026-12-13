@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Fingerprint, Lock, Send } from "lucide-react";
 import type { RemoteSettings, SecuritySettings, TelegramStatus } from "../../bindings";
 import { errorText, ipc } from "../../lib/ipc";
+import { locale, t } from "../../lib/i18n";
 import { useSettings } from "../../stores/settings";
 import { useNotices } from "../../stores/notices";
 import { Button, NumberInput } from "../ui";
@@ -48,12 +49,12 @@ function useTelegramStatus() {
 }
 
 function stateText(st: TelegramStatus, r: RemoteSettings) {
-  if (!st.hasToken) return "Kein Token hinterlegt";
-  if (!r.telegram) return "Aus";
+  if (!st.hasToken) return t("Kein Token hinterlegt");
+  if (!r.telegram) return t("Aus");
   if (st.lastError) return st.lastError;
-  if (!r.chatId) return "Wartet auf eine Nachricht an den Bot";
-  if (st.polling) return st.lastOk ? `Verbunden, zuletzt ${new Date(st.lastOk).toLocaleTimeString("de-DE")}` : "Verbindet";
-  return "Startet";
+  if (!r.chatId) return t("Wartet auf eine Nachricht an den Bot");
+  if (st.polling) return st.lastOk ? t("Verbunden, zuletzt {time}", { time: new Date(st.lastOk).toLocaleTimeString(locale()) }) : t("Verbindet");
+  return t("Startet");
 }
 
 export function RemoteSection() {
@@ -64,9 +65,9 @@ export function RemoteSection() {
   const [busy, setBusy] = useState(false);
   if (!s) return null;
   const r = s.remote;
-  const put = (patch: Partial<RemoteSettings>, title = "Fernbedienung") =>
+  const put = (patch: Partial<RemoteSettings>, title = t("Fernbedienung")) =>
     save({ remote: { ...r, ...patch } }).then(
-      () => ok(title, "Gespeichert"),
+      () => ok(title, t("Gespeichert")),
       (e) => fail(title, e),
     );
   const chatValid = /^-?\d{1,16}$/.test(chat.trim());
@@ -78,12 +79,12 @@ export function RemoteSection() {
   };
   return (
     <>
-      <SettingCard title="Telegram-Bot">
+      <SettingCard title={t("Telegram-Bot")}>
         <SettingRow
-          title="Bot-Token"
-          description="Token von @BotFather kopieren und hier aus der Zwischenablage übernehmen. Er liegt nur im Schlüsselbund, die Zwischenablage wird danach geleert."
+          title={t("Bot-Token")}
+          description={t("Token von @BotFather kopieren und hier aus der Zwischenablage übernehmen. Er liegt nur im Schlüsselbund, die Zwischenablage wird danach geleert.")}
         >
-          {st?.hasToken && <span className="text-data text-secondary">{st.botName ?? "hinterlegt"}</span>}
+          {st?.hasToken && <span className="text-data text-secondary">{st.botName ?? t("hinterlegt")}</span>}
           <Button
             disabled={busy}
             onClick={() =>
@@ -91,14 +92,14 @@ export function RemoteSection() {
                 ipc.telegramSetToken().then(
                   (n) => {
                     setSt(n);
-                    ok("Telegram", `Token gespeichert${n.botName ? ` für ${n.botName}` : ""}`);
+                    ok("Telegram", n.botName ? t("Token gespeichert für {name}", { name: n.botName }) : t("Token gespeichert"));
                   },
                   (e) => fail("Telegram", e),
                 ),
               )
             }
           >
-            Aus Zwischenablage
+            {t("Aus Zwischenablage")}
           </Button>
           {st?.hasToken && (
             <Button
@@ -109,28 +110,28 @@ export function RemoteSection() {
                   ipc.telegramDeleteToken().then(
                     (n) => {
                       setSt(n);
-                      ok("Telegram", "Token gelöscht");
+                      ok("Telegram", t("Token gelöscht"));
                     },
                     (e) => fail("Telegram", e),
                   ),
                 )
               }
             >
-              Löschen
+              {t("Löschen")}
             </Button>
           )}
         </SettingRow>
-        <SettingRow title="Fernbedienung aktiv" description={st ? stateText(st, r) : undefined} warn={!!st?.lastError && r.telegram}>
-          <Toggle checked={r.telegram} disabled={!st?.hasToken && !r.telegram} onChange={(v) => void put({ telegram: v })} label="Fernbedienung aktiv" />
+        <SettingRow title={t("Fernbedienung aktiv")} description={st ? stateText(st, r) : undefined} warn={!!st?.lastError && r.telegram}>
+          <Toggle checked={r.telegram} disabled={!st?.hasToken && !r.telegram} onChange={(v) => void put({ telegram: v })} label={t("Fernbedienung aktiv")} />
         </SettingRow>
         <SettingRow
-          title="Freigegebener Chat"
-          description="Nur dieser Chat darf Befehle senden und bekommt Alarme. Nachrichten anderer Chats werden ignoriert."
+          title={t("Freigegebener Chat")}
+          description={t("Nur dieser Chat darf Befehle senden und bekommt Alarme. Nachrichten anderer Chats werden ignoriert.")}
         >
           <div className="flex h-input w-44 items-center rounded-control border border-hairline bg-elevated px-2 focus-within:border-accent">
             <input
               value={chat}
-              placeholder="Chat-ID"
+              placeholder={t("Chat-ID")}
               inputMode="numeric"
               onChange={(e) => setChat(e.target.value.replace(/[^\d-]/g, ""))}
               className="min-w-0 flex-1 bg-transparent text-right text-input tnum outline-none placeholder:text-muted"
@@ -139,49 +140,49 @@ export function RemoteSection() {
           <Button
             variant="primary"
             disabled={!chatDirty || (chat.trim() !== "" && !chatValid)}
-            onClick={() => void put({ chatId: chat.trim() === "" ? null : Number(chat.trim()) }, "Chat-ID")}
+            onClick={() => void put({ chatId: chat.trim() === "" ? null : Number(chat.trim()) }, t("Chat-ID"))}
           >
-            Speichern
+            {t("Speichern")}
           </Button>
         </SettingRow>
         {foreign && (
           <SettingRow
-            title="Unbekannter Chat hat geschrieben"
-            description={`${foreign.foreignChatName || "Ohne Namen"} · ${foreign.foreignChatId}. Nur übernehmen, wenn das dein eigener Chat ist.`}
+            title={t("Unbekannter Chat hat geschrieben")}
+            description={t("{name} · {id}. Nur übernehmen, wenn das dein eigener Chat ist.", { name: foreign.foreignChatName || t("Ohne Namen"), id: String(foreign.foreignChatId) })}
             warn
           >
             <Button
               onClick={() => {
                 setChat(String(foreign.foreignChatId));
-                void put({ chatId: foreign.foreignChatId }, "Chat-ID");
+                void put({ chatId: foreign.foreignChatId }, t("Chat-ID"));
               }}
             >
-              Übernehmen
+              {t("Übernehmen")}
             </Button>
           </SettingRow>
         )}
-        <SettingRow title="Testnachricht" description="Prüft Token, Chat-ID und Verbindung.">
+        <SettingRow title={t("Testnachricht")} description={t("Prüft Token, Chat-ID und Verbindung.")}>
           <Button
             disabled={busy || !st?.hasToken || !r.telegram || r.chatId == null}
-            onClick={() => run(() => ipc.telegramTest().then(() => ok("Telegram", "Testnachricht unterwegs"), (e) => fail("Telegram", e)))}
+            onClick={() => run(() => ipc.telegramTest().then(() => ok("Telegram", t("Testnachricht unterwegs")), (e) => fail("Telegram", e)))}
           >
-            <Send size={13} /> Senden
+            <Send size={13} /> {t("Senden")}
           </Button>
         </SettingRow>
       </SettingCard>
-      <SettingCard title="Alarme aufs Handy">
+      <SettingCard title={t("Alarme aufs Handy")}>
         {ALARMS.map((a) => (
-          <SettingRow key={a.key} title={a.title} description={a.description}>
-            <Toggle checked={Boolean(r[a.key])} onChange={(v) => void put({ [a.key]: v } as Partial<RemoteSettings>)} label={a.title} />
+          <SettingRow key={a.key} title={t(a.title)} description={t(a.description)}>
+            <Toggle checked={Boolean(r[a.key])} onChange={(v) => void put({ [a.key]: v } as Partial<RemoteSettings>)} label={t(a.title)} />
           </SettingRow>
         ))}
       </SettingCard>
       <SettingCard
-        title="Befehle"
-        footer={<span className="text-label text-muted">Positionen eröffnen, Limits ändern oder Sperren aufheben geht nur in der App.</span>}
+        title={t("Befehle")}
+        footer={<span className="text-label text-muted">{t("Positionen eröffnen, Limits ändern oder Sperren aufheben geht nur in der App.")}</span>}
       >
         {COMMANDS.map(([cmd, text]) => (
-          <SettingRow key={cmd} title={cmd} description={text} />
+          <SettingRow key={cmd} title={cmd} description={t(text)} />
         ))}
       </SettingCard>
     </>
@@ -203,7 +204,7 @@ export function SecuritySection() {
         title="Touch ID"
         footer={
           <div className="flex items-center justify-between gap-4">
-            <span className="text-label text-muted">Änderungen hier verlangen selbst Touch ID oder das Gerätepasswort.</span>
+            <span className="text-label text-muted">{t("Änderungen hier verlangen selbst Touch ID oder das Gerätepasswort.")}</span>
             <Button
               variant="primary"
               disabled={!dirty}
@@ -211,34 +212,34 @@ export function SecuritySection() {
                 void save({ security: next }).then(
                   () => {
                     setMins(String(next.lockMinutes));
-                    ok("Sicherheit", "Gespeichert");
+                    ok(t("Sicherheit||security"), t("Gespeichert"));
                   },
-                  (e) => fail("Sicherheit", e),
+                  (e) => fail(t("Sicherheit||security"), e),
                 )
               }
             >
-              Speichern
+              {t("Speichern")}
             </Button>
           </div>
         }
       >
-        <SettingRow title="Grenze für Mainnet-Orders" description="Neue Mainnet-Orders mit größerem Nominalwert brauchen Touch ID. Reduce-only ist ausgenommen.">
+        <SettingRow title={t("Grenze für Mainnet-Orders")} description={t("Neue Mainnet-Orders mit größerem Nominalwert brauchen Touch ID. Reduce-only ist ausgenommen.")}>
           <NumberInput className="w-36" value={above} onChange={setAbove} suffix="USD" />
         </SettingRow>
-        <SettingRow title="App sperren nach" description="Minuten ohne Eingabe, 0 schaltet die Sperre aus. Stops, Automationen, Algos und Telegram laufen weiter.">
+        <SettingRow title={t("App sperren nach")} description={t("Minuten ohne Eingabe, 0 schaltet die Sperre aus. Stops, Automationen, Algos und Telegram laufen weiter.")}>
           <NumberInput className="w-36" value={mins} onChange={setMins} suffix="min" />
         </SettingRow>
       </SettingCard>
-      <SettingCard title="Immer mit Touch ID">
-        <SettingRow title="Risiko-Limits und Regeln" description="Jede Änderung, auch Lockerungen mit Wartezeit." />
-        <SettingRow title="Wechsel auf Mainnet" description="Freischalten und Umschalten." />
-        <SettingRow title="Schlüssel" description="Konten mit Agent hinzufügen oder löschen, Telegram-Token hinterlegen oder löschen." />
-        <SettingRow title="Freigegebener Telegram-Chat" description="Chat-ID ändern oder Fernbedienung einschalten." />
+      <SettingCard title={t("Immer mit Touch ID")}>
+        <SettingRow title={t("Risiko-Limits und Regeln")} description={t("Jede Änderung, auch Lockerungen mit Wartezeit.")} />
+        <SettingRow title={t("Wechsel auf Mainnet")} description={t("Freischalten und Umschalten.")} />
+        <SettingRow title={t("Schlüssel")} description={t("Konten mit Agent hinzufügen oder löschen, Telegram-Token hinterlegen oder löschen.")} />
+        <SettingRow title={t("Freigegebener Telegram-Chat")} description={t("Chat-ID ändern oder Fernbedienung einschalten.")} />
       </SettingCard>
-      <SettingCard title="Sofort sperren">
-        <SettingRow title="Oberfläche sperren" description="Entsperren mit Touch ID oder dem Gerätepasswort.">
-          <Button onClick={() => void ipc.appLockNow().catch((e) => fail("Sperre", e))}>
-            <Lock size={13} /> Jetzt sperren
+      <SettingCard title={t("Sofort sperren")}>
+        <SettingRow title={t("Oberfläche sperren")} description={t("Entsperren mit Touch ID oder dem Gerätepasswort.")}>
+          <Button onClick={() => void ipc.appLockNow().catch((e) => fail(t("Sperre"), e))}>
+            <Lock size={13} /> {t("Jetzt sperren")}
           </Button>
         </SettingRow>
       </SettingCard>
@@ -258,17 +259,17 @@ export function LockScreen() {
       .finally(() => setBusy(false));
   };
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-base/95 backdrop-blur-sm fade-in" role="dialog" aria-modal="true" aria-label="LTX gesperrt">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-base/95 backdrop-blur-sm fade-in" role="dialog" aria-modal="true" aria-label={t("LTX gesperrt")}>
       <div className="flex w-80 flex-col items-center gap-4 rounded-panel border border-hairline bg-panel px-6 py-7 text-center">
         <span className="flex size-12 items-center justify-center rounded-panel bg-elevated text-accent">
           <Lock size={22} strokeWidth={1.75} />
         </span>
         <div className="flex flex-col gap-1">
-          <h2 className="text-[18px] font-semibold text-primary">LTX ist gesperrt</h2>
-          <p className="text-data leading-5 text-secondary">Stops, Automationen, Algos und Telegram laufen weiter.</p>
+          <h2 className="text-[18px] font-semibold text-primary">{t("LTX ist gesperrt")}</h2>
+          <p className="text-data leading-5 text-secondary">{t("Stops, Automationen, Algos und Telegram laufen weiter.")}</p>
         </div>
         <Button variant="primary" className="w-full" disabled={busy} autoFocus onClick={unlock}>
-          <Fingerprint size={14} /> {busy ? "Warte auf Touch ID" : "Mit Touch ID entsperren"}
+          <Fingerprint size={14} /> {busy ? t("Warte auf Touch ID") : t("Mit Touch ID entsperren")}
         </Button>
         {err && <p className="text-label text-short">{err}</p>}
       </div>

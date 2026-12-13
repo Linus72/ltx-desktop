@@ -3,6 +3,7 @@ import { CandlestickSeries, ColorType, createChart, type IChartApi, type ISeries
 import type { Candle } from "../../bindings";
 import { ipc, errorText } from "../../lib/ipc";
 import { T } from "../../lib/theme";
+import { t } from "../../lib/i18n";
 import { Segmented } from "../ui";
 
 const SPAN: Record<string, number> = { "15m": 9e5, "1h": 36e5, "4h": 144e5, "1d": 864e5 };
@@ -71,7 +72,7 @@ export function RatioChart({ a, b }: { a: string; b: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex items-center gap-2">
-        <span className="text-label text-muted">Verhältnis A/B</span>
+        <span className="text-label text-muted">{t("Verhältnis A/B")}</span>
         <Segmented
           className="ml-auto w-48"
           options={Object.keys(SPAN).map((k) => ({ id: k, label: k }))}

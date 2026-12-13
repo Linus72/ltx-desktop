@@ -6,6 +6,7 @@ import { TextField } from "../components/venue/Field";
 import { errorText, ipc } from "../lib/ipc";
 import { fmtCompact, fmtDateTime, fmtNum, signClass } from "../lib/format";
 import { useMarkets } from "../stores/markets";
+import { t } from "../lib/i18n";
 
 type Tab = "exec" | "risk" | "tax";
 
@@ -16,9 +17,9 @@ export function ReportPage() {
       <Segmented
         className="w-[420px]"
         options={[
-          { id: "exec", label: "Ausführung" },
-          { id: "risk", label: "Portfolio-Risiko" },
-          { id: "tax", label: "Steuer-Export" },
+          { id: "exec", label: t("Ausführung") },
+          { id: "risk", label: t("Portfolio-Risiko") },
+          { id: "tax", label: t("Steuer-Export") },
         ]}
         value={tab}
         onChange={setTab}
@@ -75,62 +76,64 @@ function ExecTab() {
     void load();
   }, [load]);
 
-  const t = rep?.total;
+  const tot = rep?.total;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
       <div className="flex items-center gap-3">
-        <TextField className="w-56" label="Monat" type="month" value={month} onChange={setMonth} />
+        <TextField className="w-56" label={t("Monat")} type="month" value={month} onChange={setMonth} />
         <Button variant="ghost" onClick={load} disabled={busy}>
-          <RefreshCw size={14} /> Neu laden
+          <RefreshCw size={14} /> {t("Neu laden")}
         </Button>
         <span className="text-label text-muted">
-          Slippage gegen den Mid beim Senden, positiv = schlechter. Stops und Ziele gegen ihren Auslösepreis. Fills ohne LTX-Daten als „Extern“.
+          {t("Slippage gegen den Mid beim Senden, positiv = schlechter. Stops und Ziele gegen ihren Auslösepreis. Fills ohne LTX-Daten als „Extern“.")}
         </span>
       </div>
       {err && <p className="text-data text-short">{err}</p>}
-      {rep?.fundingError && <p className="text-data text-warning">Funding nicht ladbar: {rep.fundingError}</p>}
-      {t && (
+      {rep?.fundingError && <p className="text-data text-warning">{t("Funding nicht ladbar: {error}", { error: rep.fundingError })}</p>}
+      {tot && (
         <div className="flex flex-wrap gap-2">
-          <Card label="Fills" value={String(t.fills)} />
-          <Card label="Volumen" value={usd(t.notional, 0)} />
-          <Card label="Gebühren" value={usd(t.fees)} />
-          <Card label="Funding" value={usd(t.funding)} className={signClass(t.funding)} />
-          <Card label="Slippage" value={usd(t.slipUsd)} className={signClass(negUsd(t.slipUsd))} />
-          <Card label="Ø Slippage" value={t.slipBps != null ? `${fmtNum(t.slipBps, 2)} bps` : "–"} />
-          <Card label="Maker-Anteil" value={t.makerPct != null ? `${fmtNum(t.makerPct, 1)} %` : "–"} />
-          <Card label="Ø Zeit bis Fill" value={t.delayMs != null ? `${fmtNum(String(t.delayMs), 0)} ms` : "–"} />
+          <Card label="Fills" value={String(tot.fills)} />
+          <Card label={t("Volumen")} value={usd(tot.notional, 0)} />
+          <Card label={t("Gebühren")} value={usd(tot.fees)} />
+          <Card label="Funding" value={usd(tot.funding)} className={signClass(tot.funding)} />
+          <Card label="Slippage" value={usd(tot.slipUsd)} className={signClass(negUsd(tot.slipUsd))} />
+          <Card label={t("Ø Slippage")} value={tot.slipBps != null ? `${fmtNum(tot.slipBps, 2)} bps` : "–"} />
+          <Card label={t("Maker-Anteil")} value={tot.makerPct != null ? `${fmtNum(tot.makerPct, 1)} %` : "–"} />
+          <Card label={t("Ø Zeit bis Fill")} value={tot.delayMs != null ? `${fmtNum(String(tot.delayMs), 0)} ms` : "–"} />
         </div>
       )}
       {rep && (
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-          <BucketTable title="Nach Markt" rows={rep.byMarket} />
-          <BucketTable title="Nach Ordertyp" rows={rep.byKind} />
-          <BucketTable title="Nach Tageszeit (Ortszeit)" rows={rep.byHour} />
+          <BucketTable title={t("Nach Markt")} rows={rep.byMarket} />
+          <BucketTable title={t("Nach Ordertyp")} rows={rep.byKind} />
+          <BucketTable title={t("Nach Tageszeit (Ortszeit)")} rows={rep.byHour} />
         </div>
       )}
       {rep && (
         <div className="flex flex-col">
           <div className="flex h-8 items-center px-2 text-data hairline-b">
-            Fills im Monat
-            {rep.fillsTotal > rep.fills.length && <span className="ml-2 text-label text-muted">die letzten {rep.fills.length} von {rep.fillsTotal}</span>}
+            {t("Fills im Monat")}
+            {rep.fillsTotal > rep.fills.length && (
+              <span className="ml-2 text-label text-muted">{t("die letzten {count} von {total}", { count: rep.fills.length, total: rep.fillsTotal })}</span>
+            )}
           </div>
           {rep.fills.length === 0 ? (
-            <Empty>Keine Fills in diesem Monat.</Empty>
+            <Empty>{t("Keine Fills in diesem Monat.")}</Empty>
           ) : (
             <div className="overflow-auto">
               <div className="grid grid-cols-[140px_1fr_90px_60px_100px_90px_100px_80px_90px_60px_80px_80px] gap-2 px-2 py-1 text-label text-muted hairline-b">
-                <span>Zeit</span>
-                <span>Markt</span>
-                <span>Typ</span>
-                <span>Seite</span>
-                <span className="text-right">Preis</span>
-                <span className="text-right">Größe</span>
-                <span className="text-right">Referenz</span>
+                <span>{t("Zeit")}</span>
+                <span>{t("Markt")}</span>
+                <span>{t("Typ")}</span>
+                <span>{t("Seite")}</span>
+                <span className="text-right">{t("Preis")}</span>
+                <span className="text-right">{t("Größe")}</span>
+                <span className="text-right">{t("Referenz")}</span>
                 <span className="text-right">bps</span>
                 <span className="text-right">Slippage</span>
                 <span>M/T</span>
-                <span className="text-right">Gebühr</span>
-                <span className="text-right">Dauer</span>
+                <span className="text-right">{t("Gebühr")}</span>
+                <span className="text-right">{t("Dauer")}</span>
               </div>
               {rep.fills.map((f) => (
                 <div
@@ -139,8 +142,8 @@ function ExecTab() {
                 >
                   <span className="tnum text-secondary">{fmtDateTime(f.time)}</span>
                   <span className="truncate">{(f.marketId && byId[f.marketId]?.display) || f.coin}</span>
-                  <span className="truncate text-secondary">{f.kind}</span>
-                  <span className={f.isBuy ? "text-long" : "text-short"}>{f.isBuy ? "Kauf" : "Verkauf"}</span>
+                  <span className="truncate text-secondary">{t(f.kind)}</span>
+                  <span className={f.isBuy ? "text-long" : "text-short"}>{f.isBuy ? t("Kauf") : t("Verkauf")}</span>
                   <span className="text-right tnum">{fmtNum(f.px)}</span>
                   <span className="text-right tnum">{fmtNum(f.sz)}</span>
                   <span className="text-right tnum text-secondary">{fmtNum(f.reference)}</span>
@@ -164,14 +167,14 @@ function BucketTable({ title, rows }: { title: string; rows: ExecBucket[] }) {
     <div className="flex min-w-0 flex-col rounded-control border border-hairline">
       <div className="flex h-8 items-center px-2 text-data hairline-b">{title}</div>
       {rows.length === 0 ? (
-        <Empty>Keine Daten.</Empty>
+        <Empty>{t("Keine Daten.")}</Empty>
       ) : (
         <div className="max-h-80 overflow-auto">
           <div className="grid grid-cols-[1fr_44px_80px_70px_70px_70px_56px_56px] gap-1.5 px-2 py-1 text-label text-muted hairline-b">
             <span></span>
             <span className="text-right">Fills</span>
-            <span className="text-right">Volumen</span>
-            <span className="text-right">Gebühr</span>
+            <span className="text-right">{t("Volumen")}</span>
+            <span className="text-right">{t("Gebühr")}</span>
             <span className="text-right">Funding</span>
             <span className="text-right">Slippage</span>
             <span className="text-right">bps</span>
@@ -223,30 +226,30 @@ function RiskTab() {
     void load();
   }, [load]);
 
-  if (!risk) return <Empty>{err ?? "Lade Kerzen und rechne Korrelationen…"}</Empty>;
-  if (risk.assets.length === 0) return <Empty>Keine offenen Positionen.</Empty>;
+  if (!risk) return <Empty>{err ?? t("Lade Kerzen und rechne Korrelationen…")}</Empty>;
+  if (risk.assets.length === 0) return <Empty>{t("Keine offenen Positionen.")}</Empty>;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
       <div className="flex flex-wrap items-center gap-2">
-        <Card label="Netto-Exposure" value={usd(risk.netUsd, 0)} className={signClass(risk.netUsd)} />
-        <Card label="Brutto-Exposure" value={usd(risk.grossUsd, 0)} />
-        <Card label={`Beta-gewichtet (${risk.benchmark})`} value={usd(risk.betaNetUsd, 0)} className={signClass(risk.betaNetUsd)} />
+        <Card label={t("Netto-Exposure")} value={usd(risk.netUsd, 0)} className={signClass(risk.netUsd)} />
+        <Card label={t("Brutto-Exposure")} value={usd(risk.grossUsd, 0)} />
+        <Card label={t("Beta-gewichtet ({benchmark})", { benchmark: risk.benchmark })} value={usd(risk.betaNetUsd, 0)} className={signClass(risk.betaNetUsd)} />
         <Button variant="ghost" onClick={load} disabled={busy}>
-          <RefreshCw size={14} /> Neu rechnen
+          <RefreshCw size={14} /> {t("Neu rechnen")}
         </Button>
-        <span className="text-label text-muted">Log-Renditen aus 1-h-Kerzen über {risk.days} Tage, mindestens 30 gemeinsame Stunden.</span>
+        <span className="text-label text-muted">{t("Log-Renditen aus 1-h-Kerzen über {days} Tage, mindestens 30 gemeinsame Stunden.", { days: risk.days })}</span>
       </div>
       {err && <p className="text-data text-short">{err}</p>}
-      {risk.missing.length > 0 && <p className="text-data text-warning">Keine Kerzen für: {risk.missing.join(", ")}</p>}
+      {risk.missing.length > 0 && <p className="text-data text-warning">{t("Keine Kerzen für: {coins}", { coins: risk.missing.join(", ") })}</p>}
       <div className="flex flex-col rounded-control border border-hairline">
         <div className="grid grid-cols-[1fr_70px_110px_80px_120px_110px] gap-2 px-2 py-1 text-label text-muted hairline-b">
-          <span>Position</span>
-          <span>Seite</span>
+          <span>{t("Position")}</span>
+          <span>{t("Seite")}</span>
           <span className="text-right">Exposure</span>
           <span className="text-right">Beta</span>
-          <span className="text-right">Beta-gewichtet</span>
-          <span className="text-right">Risiko bis Stop</span>
+          <span className="text-right">{t("Beta-gewichtet")}</span>
+          <span className="text-right">{t("Risiko bis Stop")}</span>
         </div>
         {risk.assets.map((a) => (
           <div key={a.marketId} className="grid grid-cols-[1fr_70px_110px_80px_120px_110px] items-center gap-2 px-2 py-1 text-data hairline-b">
@@ -260,7 +263,7 @@ function RiskTab() {
         ))}
       </div>
       <div className="flex flex-col rounded-control border border-hairline">
-        <div className="flex h-8 items-center px-2 text-data hairline-b">Korrelationsmatrix</div>
+        <div className="flex h-8 items-center px-2 text-data hairline-b">{t("Korrelationsmatrix")}</div>
         <div className="overflow-auto p-2">
           <table className="border-separate border-spacing-0.5 text-data">
             <thead>
@@ -308,7 +311,7 @@ function TaxTab() {
   const run = async () => {
     const a = utcDay(from);
     const b = utcDay(to);
-    if (a == null || b == null) return setErr("Datum ungültig");
+    if (a == null || b == null) return setErr(t("Datum ungültig"));
     setBusy(true);
     setErr(null);
     try {
@@ -323,13 +326,13 @@ function TaxTab() {
   return (
     <div className="flex w-[520px] flex-col gap-2">
       <p className="rounded-control border border-hairline p-2 text-data text-secondary">
-        Keine Steuerberatung. Die Datei enthält die Rohdaten von Hyperliquid für das aktive Konto: Fills mit Gebühren und realisiertem PnL,
-        Funding-Zahlungen sowie Ein- und Auszahlungen. Zeiten in UTC nach ISO 8601. Formate einzelner Steuer-Programme baut LTX erst nach deren
-        Import-Doku.
+        {t(
+          "Keine Steuerberatung. Die Datei enthält die Rohdaten von Hyperliquid für das aktive Konto: Fills mit Gebühren und realisiertem PnL, Funding-Zahlungen sowie Ein- und Auszahlungen. Zeiten in UTC nach ISO 8601. Formate einzelner Steuer-Programme baut LTX erst nach deren Import-Doku.",
+        )}
       </p>
       <div className="flex gap-2">
-        <TextField className="flex-1" label="Von (UTC)" type="date" value={from} onChange={setFrom} />
-        <TextField className="flex-1" label="Bis (UTC)" type="date" value={to} onChange={setTo} />
+        <TextField className="flex-1" label={t("Von (UTC)")} type="date" value={from} onChange={setFrom} />
+        <TextField className="flex-1" label={t("Bis (UTC)")} type="date" value={to} onChange={setTo} />
       </div>
       <div className="flex gap-2">
         <Button
@@ -339,7 +342,7 @@ function TaxTab() {
             setTo(`${year - 1}-12-31`);
           }}
         >
-          Vorjahr
+          {t("Vorjahr")}
         </Button>
         <Button
           variant="ghost"
@@ -348,18 +351,18 @@ function TaxTab() {
             setTo(new Date().toISOString().slice(0, 10));
           }}
         >
-          Laufendes Jahr
+          {t("Laufendes Jahr")}
         </Button>
         <Button variant="primary" className="ml-auto" onClick={run} disabled={busy}>
-          {busy ? "Lade Daten…" : "CSV erstellen"}
+          {busy ? t("Lade Daten…") : t("CSV erstellen")}
         </Button>
       </div>
       {err && <p className="text-data text-short">{err}</p>}
       {res && (
         <div className="flex flex-col gap-1 rounded-control border border-hairline p-2 text-data">
-          <span className="text-long">Gespeichert: {res.path}</span>
+          <span className="text-long">{t("Gespeichert: {path}", { path: res.path })}</span>
           <span className="text-secondary">
-            {res.fills} Fills, {res.fundings} Funding-Zahlungen, {res.transfers} Ein- und Auszahlungen
+            {t("{fills} Fills, {fundings} Funding-Zahlungen, {transfers} Ein- und Auszahlungen", { fills: res.fills, fundings: res.fundings, transfers: res.transfers })}
           </span>
           {res.notes.map((n) => (
             <span key={n} className="text-warning">

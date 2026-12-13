@@ -170,7 +170,7 @@ function OutcomeSection() {
   if (rows.length === 0) return null;
   return (
     <div className="flex min-h-32 flex-col bg-panel">
-      <div className="flex h-8 items-center px-3 text-data hairline-b">Outcome-Positionen (ohne Hebel, ohne Liquidation)</div>
+      <div className="flex h-8 items-center px-3 text-data hairline-b">{t("Outcome-Positionen (ohne Hebel, ohne Liquidation)")}</div>
       <OutcomePositions rows={rows} />
     </div>
   );

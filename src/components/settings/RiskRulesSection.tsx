@@ -112,7 +112,7 @@ const RULES: RuleDef[] = [
     name: "Nachrichtensperre",
     desc: "Keine neuen Positionen kurz vor und nach Terminen aus dem Kalender in den betroffenen Märkten. Reduzieren bleibt erlaubt.",
     toggle: "newsLock",
-    chip: (r) => `${r.newsBeforeMin} min vorher, ${r.newsAfterMin} min nachher · ${r.newsBlock ? "blocken" : "warnen"}`,
+    chip: (r) => t("{before} min vorher, {after} min nachher · {mode}", { before: r.newsBeforeMin, after: r.newsAfterMin, mode: r.newsBlock ? t("blocken") : t("warnen") }),
     fields: [
       { key: "newsBeforeMin", label: "Minuten vorher", kind: "int" },
       { key: "newsAfterMin", label: "Minuten nachher", kind: "int" },
@@ -123,7 +123,7 @@ const RULES: RuleDef[] = [
     name: "Korreliertes Gesamtrisiko",
     desc: "Zählt das Risiko aller offenen Positionen, die in Risikorichtung mindestens so stark mit dem neuen Markt korrelieren (1-h-Kerzen, 30 Tage), plus das neue Risiko.",
     toggle: "corrRisk",
-    chip: (r) => `ab ${fmtNum(r.corrThreshold)} · max. ${fmtNum(r.corrMaxR)} R · ${r.corrBlock ? "blocken" : "warnen"}`,
+    chip: (r) => t("ab {threshold} · max. {max} R · {mode}", { threshold: fmtNum(r.corrThreshold), max: fmtNum(r.corrMaxR), mode: r.corrBlock ? t("blocken") : t("warnen") }),
     fields: [
       { key: "corrThreshold", label: "Korrelation ab", kind: "num" },
       { key: "corrMaxR", label: "Maximal (R)", kind: "num" },

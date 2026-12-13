@@ -67,16 +67,16 @@ const SECTIONS: Sec[] = [
     label: "Lizenz",
     icon: BadgeCheck,
     description: "LTX Pro freischalten. Die Lizenz wird offline geprüft und liegt im macOS-Schlüsselbund.",
-    keywords: "lizenz pro freischalten schlüssel kaufen abo gültig",
+    keywords: "lizenz pro freischalten schlüssel kaufen abo gültig license key unlock buy subscription valid",
     render: () => <LicenseSection />,
   },
   {
     id: "security",
     group: "Konto",
-    label: "Sicherheit",
+    label: "Sicherheit||security",
     icon: Fingerprint,
     description: "Touch ID für große Mainnet-Orders, Risiko-Änderungen, Netzwechsel und Schlüssel. App-Sperre nach Inaktivität.",
-    keywords: "sicherheit touch id passwort sperre inaktivität sperrbildschirm mainnet schlüssel",
+    keywords: "sicherheit touch id passwort sperre inaktivität sperrbildschirm mainnet schlüssel security password lock idle inactivity lock screen keys",
     render: () => <SecuritySection />,
   },
   {
@@ -85,9 +85,9 @@ const SECTIONS: Sec[] = [
     label: "Fernbedienung",
     icon: Send,
     description: "Telegram-Bot für Status, Notfall-Befehle und Alarme aufs Handy.",
-    keywords: "telegram bot handy fernbedienung alarm flat cancel sperren chat token",
+    keywords: "telegram bot handy fernbedienung alarm flat cancel sperren chat token phone remote control alerts lock",
     render: () => (
-      <ProGate what="Die Telegram-Fernbedienung">
+      <ProGate what={t("Die Telegram-Fernbedienung")}>
         <RemoteSection />
       </ProGate>
     ),
@@ -125,7 +125,7 @@ const SECTIONS: Sec[] = [
     label: "Stealth-Stops",
     icon: Shield,
     description: "Lokale Stops mit Notfall-Stop an der Börse, Materialisieren und Wachhalten.",
-    keywords: "stealth stop lokal notfall materialisieren schlaf ruhezustand wach preisquelle mark mid last",
+    keywords: "stealth stop lokal notfall materialisieren schlaf ruhezustand wach preisquelle mark mid last local emergency materialize sleep awake price source",
     render: () => (
       <ProGate what="Stealth-Stops">
         <ProSection />
@@ -165,7 +165,7 @@ const SECTIONS: Sec[] = [
     label: "Plugins",
     icon: Puzzle,
     description: "Eigene Indikatoren und Panels, nur lesend, abgeschottet ohne Netzwerk.",
-    keywords: "plugin erweiterung indikator panel sandbox rechte installieren",
+    keywords: "plugin erweiterung indikator panel sandbox rechte installieren plugins extension indicator permissions install",
     render: () => (
       <ProGate what="Plugins">
         <PluginsSection />

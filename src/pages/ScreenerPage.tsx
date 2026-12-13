@@ -9,6 +9,7 @@ import { fmtCompact, fmtNum, fmtPct, signClass } from "../lib/format";
 import { useNav } from "../stores/nav";
 import { useTrade } from "../stores/trade";
 import { Button, NumberInput } from "../components/ui";
+import { t } from "../lib/i18n";
 
 type Key = ScreenerCol | "name";
 
@@ -74,8 +75,8 @@ function cell(r: ScreenerRow, c: (typeof COLS)[number]) {
         {r.dex && <span className="text-label text-muted">{r.dex}</span>}
         {r.kind === "spot" && <span className="text-label text-muted">Spot</span>}
         <HoursFlag id={r.marketId} />
-        {r.isNew && <span className="text-label text-accent">NEU</span>}
-        {r.breakout && <span className="text-label text-warning">Ausbruch</span>}
+        {r.isNew && <span className="text-label text-accent">{t("NEU")}</span>}
+        {r.breakout && <span className="text-label text-warning">{t("Ausbruch")}</span>}
       </span>
     );
   if (c.k === "maxLev") return <span className="text-right">{r.maxLev ? `${r.maxLev}x` : "–"}</span>;
@@ -146,7 +147,7 @@ export function ScreenerPage() {
           onClick={() => setActive(null)}
           className={`flex h-7 items-center rounded-control px-2 text-left text-data ${active == null ? "bg-hover text-primary" : "text-secondary hover:text-primary"}`}
         >
-          Alle Märkte
+          {t("Alle Märkte")}
         </button>
         {filters.map((f) => (
           <div
@@ -158,10 +159,10 @@ export function ScreenerPage() {
             </button>
             <span className="tnum text-label text-muted">{hits.get(f.id)?.length ?? 0}</span>
             <button
-              title={f.alarm ? "Alarm aus" : "Alarm an: Mitteilung, wenn ein Markt neu dazukommt"}
+              title={f.alarm ? t("Alarm aus") : t("Alarm an: Mitteilung, wenn ein Markt neu dazukommt")}
               className={f.alarm ? "text-accent" : "text-muted hover:text-primary"}
               onClick={async () => {
-                const r = await act("Screener-Alarm", () => ipc.screenerSetAlarm(f.id, !f.alarm));
+                const r = await act(t("Screener-Alarm"), () => ipc.screenerSetAlarm(f.id, !f.alarm));
                 if (r) setFilters(r);
               }}
             >
@@ -175,7 +176,7 @@ export function ScreenerPage() {
                 <button
                   className="text-muted opacity-0 group-hover:opacity-100 hover:text-short"
                   onClick={async () => {
-                    const r = await act("Filter löschen", () => ipc.screenerDeleteFilter(f.id));
+                    const r = await act(t("Filter löschen"), () => ipc.screenerDeleteFilter(f.id));
                     if (r) {
                       setFilters(r);
                       if (active === f.id) setActive(null);
@@ -189,7 +190,7 @@ export function ScreenerPage() {
           </div>
         ))}
         <Button variant="outline" onClick={() => setEdit({ id: 0, name: "", conds: [{ col: "relVol", op: "gte", value: "2" }], alarm: false, builtin: false })}>
-          <Plus size={12} /> Eigener Filter
+          <Plus size={12} /> {t("Eigener Filter")}
         </Button>
         {edit && (
           <FilterEditor
@@ -206,9 +207,9 @@ export function ScreenerPage() {
       <div className="flex min-h-0 flex-1 flex-col bg-panel">
         <div className="flex items-center gap-3 px-3 py-2 text-label text-muted hairline-b">
           <span className="text-data text-primary">Screener</span>
-          <span className="tnum">{list.length} Treffer</span>
+          <span className="tnum">{t("{count} Treffer", { count: list.length })}</span>
           <span className="ml-auto tnum">
-            Kerzen {info.candles}/{info.markets} · rel. Volumen und Hoch/Tief füllen sich nach und nach
+            {t("Kerzen {candles}/{markets} · rel. Volumen und Hoch/Tief füllen sich nach und nach", { candles: info.candles, markets: info.markets })}
           </span>
         </div>
         <div className={`grid ${GRID} gap-2 px-3 py-1 text-label text-muted`}>
@@ -218,12 +219,12 @@ export function ScreenerPage() {
               onClick={() => setSort((s) => ({ k: c.k, desc: s.k === c.k ? !s.desc : c.k !== "name" }))}
               className={`flex items-center gap-1 ${c.k === "name" ? "" : "justify-end"} ${sort.k === c.k ? "text-primary" : "hover:text-primary"}`}
             >
-              {c.label}
+              {t(c.label)}
               {sort.k === c.k && (sort.desc ? <ArrowDown size={11} /> : <ArrowUp size={11} />)}
             </button>
           ))}
         </div>
-        {rows.size === 0 && <div className="p-6 text-center text-data text-muted">Sammle Daten…</div>}
+        {rows.size === 0 && <div className="p-6 text-center text-data text-muted">{t("Sammle Daten…")}</div>}
         <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
           <div style={{ height: virt.getTotalSize(), position: "relative" }}>
             {virt.getVirtualItems().map((vi) => {
@@ -271,7 +272,7 @@ function FilterEditor({ value, onCancel, onSaved }: { value: ScreenerFilter; onC
             >
               {COND_COLS.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.label}
+                  {t(o.label)}
                 </option>
               ))}
             </select>
@@ -299,11 +300,11 @@ function FilterEditor({ value, onCancel, onSaved }: { value: ScreenerFilter; onC
         className="flex items-center gap-1 text-label text-muted hover:text-primary"
         onClick={() => setF({ ...f, conds: [...f.conds, { col: "chg1h", op: "gte", value: "2" }] })}
       >
-        <Plus size={11} /> UND-Bedingung
+        <Plus size={11} /> {t("UND-Bedingung")}
       </button>
       <div className="grid grid-cols-2 gap-1">
         <Button variant="outline" onClick={onCancel}>
-          Abbrechen
+          {t("Abbrechen")}
         </Button>
         <Button
           variant="primary"
@@ -313,7 +314,7 @@ function FilterEditor({ value, onCancel, onSaved }: { value: ScreenerFilter; onC
             if (r) onSaved(r);
           }}
         >
-          Speichern
+          {t("Speichern")}
         </Button>
       </div>
     </div>

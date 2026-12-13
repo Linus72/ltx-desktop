@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { PairQuote, PairRatio, PairView, StopMode } from "../../bindings";
 import { errorText, ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
+import { t } from "../../lib/i18n";
 import { fmtNum, signClass } from "../../lib/format";
 import { useAlgo } from "../../stores/algo";
 import { useSettings } from "../../stores/settings";
@@ -69,8 +70,8 @@ export function PairTicket() {
         <NumberInput label="Notional A" value={notional} onChange={setNotional} suffix="USD" />
         <Segmented
           options={[
-            { id: "notional", label: "Gleiches Notional" },
-            { id: "beta", label: "Beta-gewichtet" },
+            { id: "notional", label: t("Gleiches Notional") },
+            { id: "beta", label: t("Beta-gewichtet") },
           ]}
           value={ratio}
           onChange={setRatio}
@@ -81,33 +82,33 @@ export function PairTicket() {
         </div>
         <Segmented
           options={[
-            { id: "exchange", label: "Stop an der Börse" },
+            { id: "exchange", label: t("Stop an der Börse") },
             { id: "stealth", label: "Stealth" },
           ]}
           value={mode ?? stopDefault}
           onChange={setMode}
         />
         <div className="flex flex-col gap-1 rounded-control bg-elevated p-2 text-data">
-          <Row label="Preis A / B" value={`${fmtNum(q?.aPx)} / ${fmtNum(q?.bPx)}`} />
-          <Row label="Beta (30 T, 1 h)" value={q?.beta ? `${q.beta} · Korr. ${q.corr ?? "–"} · n ${q.samples}` : "–"} />
-          <Row label="Größe A" value={fmtNum(q?.aSize)} />
-          <Row label="Größe B" value={`${fmtNum(q?.bSize)} (${fmtNum(q?.bNotional)} USD)`} />
+          <Row label={t("Preis A / B")} value={`${fmtNum(q?.aPx)} / ${fmtNum(q?.bPx)}`} />
+          <Row label={t("Beta (30 T, 1 h)")} value={q?.beta ? t("{beta} · Korr. {corr} · n {n}", { beta: q.beta, corr: q.corr ?? "–", n: q.samples }) : "–"} />
+          <Row label={t("Größe A")} value={fmtNum(q?.aSize)} />
+          <Row label={t("Größe B")} value={`${fmtNum(q?.bSize)} (${fmtNum(q?.bNotional)} USD)`} />
           {qErr && <span className="text-label text-short">{qErr}</span>}
         </div>
         <p className="text-label text-muted">
-          Beide Legs gehen als IOC mit Slippage direkt nacheinander raus, jedes durch die Risikoprüfung. Füllt ein Leg nicht voll, gleicht der Core das andere sofort an.
+          {t("Beide Legs gehen als IOC mit Slippage direkt nacheinander raus, jedes durch die Risikoprüfung. Füllt ein Leg nicht voll, gleicht der Core das andere sofort an.")}
         </p>
-        {missingStop && <span className="text-label text-warning">Stop-Pflicht aktiv: Stop für beide Legs nötig</span>}
+        {missingStop && <span className="text-label text-warning">{t("Stop-Pflicht aktiv: Stop für beide Legs nötig")}</span>}
         <Button
           variant="primary"
           disabled={!q?.aSize || !q?.bSize || missingStop}
           onClick={() =>
-            act("Paar eröffnet", () =>
+            act(t("Paar eröffnet"), () =>
               ipc.pairOpen({ kind: "pair", a, b, longA, notional, ratio, stopPctA: opt(stopA), stopPctB: opt(stopB), stopMode: mode ?? stopDefault }),
             )
           }
         >
-          Paar eröffnen
+          {t("Paar eröffnen")}
         </Button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -128,11 +129,11 @@ const STATUS: Record<PairView["pair"]["status"], string> = {
 
 export function PairList({ kind }: { kind: "pair" | "carry" }) {
   const pairs = useAlgo((s) => (s.s?.pairs ?? []).filter((p) => p.pair.kind === kind));
-  if (pairs.length === 0) return <Empty>{kind === "pair" ? "Keine Paare" : "Keine Carry-Positionen"}</Empty>;
+  if (pairs.length === 0) return <Empty>{kind === "pair" ? t("Keine Paare") : t("Keine Carry-Positionen")}</Empty>;
   return (
     <div className="flex max-h-[45%] flex-col overflow-y-auto">
       <div className="grid grid-cols-[1.6fr_1fr_1fr_90px_1fr_110px] gap-2 px-2 py-1 text-label text-muted">
-        <span>Paar</span>
+        <span>{t("Paar")}</span>
         <span className="text-right">Leg A</span>
         <span className="text-right">Leg B</span>
         <span className="text-right">PnL</span>
@@ -159,13 +160,13 @@ export function PairList({ kind }: { kind: "pair" | "carry" }) {
             </span>
             <span className={`text-right tnum ${signClass(v.pnl)}`}>{fmtNum(v.pnl, 2)}</span>
             <span className="truncate text-secondary" title={p.note ?? ""}>
-              {STATUS[p.status]}
+              {t(STATUS[p.status])}
               {p.note ? ` · ${p.note}` : ""}
             </span>
             <div className="flex justify-end">
               {p.status === "open" && (
-                <ConfirmButton confirmLabel="Beide schließen?" onConfirm={() => void act("Paar geschlossen", () => ipc.pairClose(p.id))}>
-                  Schließen
+                <ConfirmButton confirmLabel={t("Beide schließen?")} onConfirm={() => void act(t("Paar geschlossen"), () => ipc.pairClose(p.id))}>
+                  {t("Schließen")}
                 </ConfirmButton>
               )}
             </div>

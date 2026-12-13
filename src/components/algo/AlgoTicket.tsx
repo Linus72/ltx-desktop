@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AlgoKind, AlgoOrder, AlgoParams, Side, StopMode } from "../../bindings";
 import { ipc } from "../../lib/ipc";
 import { act } from "../../lib/actions";
+import { t } from "../../lib/i18n";
 import { fmtNum, fmtTime } from "../../lib/format";
 import { useAlgo } from "../../stores/algo";
 import { useSettings } from "../../stores/settings";
@@ -55,38 +56,38 @@ export function AlgoTicket() {
       sl: reduce ? null : opt(sl),
       stopMode: reduce || !opt(sl) ? null : (mode ?? stopDefault),
     };
-    await act(kind === "twap" ? "TWAP gestartet" : "Iceberg gestartet", () => ipc.algoSubmit(params));
+    await act(kind === "twap" ? t("TWAP gestartet") : t("Iceberg gestartet"), () => ipc.algoSubmit(params));
   };
 
   return (
     <div className="flex min-h-0 flex-1 gap-3">
       <div className="flex w-80 shrink-0 flex-col gap-2 overflow-y-auto">
-        <Segmented options={[{ id: "twap", label: "TWAP (lokal)" }, { id: "iceberg", label: "Iceberg" }]} value={kind} onChange={setKind} />
-        <MarketField label="Markt" value={marketId} onChange={setMarketId} kinds={["perp", "spot"]} />
-        <Segmented options={[{ id: "buy", label: "Kaufen" }, { id: "sell", label: "Verkaufen" }]} value={side} onChange={setSide} />
-        <NumberInput label="Gesamtgröße" value={total} onChange={setTotal} suffix="Basis" />
-        {kind === "iceberg" && <NumberInput label="Sichtbar" value={visible} onChange={setVisible} suffix="Basis" />}
-        <NumberInput label={kind === "iceberg" ? "Limitpreis" : "Preisgrenze"} value={limit} onChange={setLimit} placeholder={kind === "twap" ? "optional" : ""} />
-        <NumberInput label="Streuung" value={jitter} onChange={setJitter} suffix="± %" />
+        <Segmented options={[{ id: "twap", label: t("TWAP (lokal)") }, { id: "iceberg", label: "Iceberg" }]} value={kind} onChange={setKind} />
+        <MarketField label={t("Markt")} value={marketId} onChange={setMarketId} kinds={["perp", "spot"]} />
+        <Segmented options={[{ id: "buy", label: t("Kaufen") }, { id: "sell", label: t("Verkaufen") }]} value={side} onChange={setSide} />
+        <NumberInput label={t("Gesamtgröße")} value={total} onChange={setTotal} suffix={t("Basis||base")} />
+        {kind === "iceberg" && <NumberInput label={t("Sichtbar")} value={visible} onChange={setVisible} suffix={t("Basis||base")} />}
+        <NumberInput label={kind === "iceberg" ? t("Limitpreis") : t("Preisgrenze")} value={limit} onChange={setLimit} placeholder={kind === "twap" ? t("optional") : ""} />
+        <NumberInput label={t("Streuung")} value={jitter} onChange={setJitter} suffix="± %" />
         {kind === "twap" && (
           <>
             <div className="grid grid-cols-2 gap-2">
-              <NumberInput label="Dauer" value={minutes} onChange={setMinutes} suffix="min" />
+              <NumberInput label={t("Dauer")} value={minutes} onChange={setMinutes} suffix="min" />
               <NumberInput label="Slices" value={slices} onChange={setSlices} />
             </div>
-            <NumberInput label="Max. Spread" value={spread} onChange={setSpread} suffix="bps" placeholder="aus" />
-            <NumberInput label="Slippage" value={slip} onChange={setSlip} suffix="%" placeholder="Standard" />
+            <NumberInput label={t("Max. Spread")} value={spread} onChange={setSpread} suffix="bps" placeholder={t("aus")} />
+            <NumberInput label="Slippage" value={slip} onChange={setSlip} suffix="%" placeholder={t("Standard")} />
           </>
         )}
-        {kind === "iceberg" && <Checkbox checked={alo} onChange={setAlo} label="Nur Maker (ALO)" />}
-        <Checkbox checked={reduce} onChange={setReduce} label="Nur reduzieren" />
+        {kind === "iceberg" && <Checkbox checked={alo} onChange={setAlo} label={t("Nur Maker (ALO)")} />}
+        <Checkbox checked={reduce} onChange={setReduce} label={t("Nur reduzieren")} />
         {!reduce && (
           <>
-            <NumberInput label="Stop" value={sl} onChange={setSl} placeholder="optional" />
+            <NumberInput label={t("Stop")} value={sl} onChange={setSl} placeholder={t("optional")} />
             {opt(sl) && (
               <Segmented
                 options={[
-                  { id: "exchange", label: "Stop an der Börse" },
+                  { id: "exchange", label: t("Stop an der Börse") },
                   { id: "stealth", label: "Stealth" },
                 ]}
                 value={mode ?? stopDefault}
@@ -96,10 +97,10 @@ export function AlgoTicket() {
           </>
         )}
         <p className="text-label text-muted">
-          Der Core prüft den Gesamtauftrag vorab und jede Slice einzeln. Mit Stop entsteht nach dem ersten Fill ein Positionsplan.
+          {t("Der Core prüft den Gesamtauftrag vorab und jede Slice einzeln. Mit Stop entsteht nach dem ersten Fill ein Positionsplan.")}
         </p>
         <Button variant={side === "buy" ? "long" : "short"} disabled={!marketId || !total} onClick={submit}>
-          {kind === "twap" ? "TWAP starten" : "Iceberg starten"}
+          {kind === "twap" ? t("TWAP starten") : t("Iceberg starten")}
         </Button>
       </div>
       <AlgoList />
@@ -111,14 +112,14 @@ function AlgoList() {
   const algos = useAlgo((s) => s.s?.algos ?? []);
   const [open, setOpen] = useState<number | null>(null);
   const list = [...algos].reverse();
-  if (list.length === 0) return <Empty>Keine Algo-Aufträge</Empty>;
+  if (list.length === 0) return <Empty>{t("Keine Algo-Aufträge")}</Empty>;
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="grid grid-cols-[1.2fr_80px_1.4fr_100px_1.2fr_200px] gap-2 px-2 py-1 text-label text-muted">
-        <span>Markt</span>
-        <span>Art</span>
-        <span>Fortschritt</span>
-        <span className="text-right">Ø Preis</span>
+        <span>{t("Markt")}</span>
+        <span>{t("Art")}</span>
+        <span>{t("Fortschritt")}</span>
+        <span className="text-right">{t("Ø Preis")}</span>
         <span>Status</span>
         <span />
       </div>
@@ -129,7 +130,7 @@ function AlgoList() {
           <div key={a.id} className="hairline-b">
             <div className="grid grid-cols-[1.2fr_80px_1.4fr_100px_1.2fr_200px] items-center gap-2 px-2 py-1.5 text-data">
               <button className="truncate text-left text-primary" onClick={() => setOpen(open === a.id ? null : a.id)}>
-                <span className={a.params.side === "buy" ? "text-long" : "text-short"}>{a.params.side === "buy" ? "Kauf" : "Verkauf"}</span> {a.display}
+                <span className={a.params.side === "buy" ? "text-long" : "text-short"}>{a.params.side === "buy" ? t("Kauf") : t("Verkauf")}</span> {a.display}
               </button>
               <span className="text-secondary">{a.params.kind === "twap" ? "TWAP" : "Iceberg"}</span>
               <div className="flex flex-col gap-0.5">
@@ -142,23 +143,23 @@ function AlgoList() {
               </div>
               <span className="text-right tnum">{fmtNum(a.avgPx)}</span>
               <span className={`truncate ${a.status === "restart" || a.status === "failed" ? "text-warning" : "text-secondary"}`} title={a.reason ?? ""}>
-                {STATUS[a.status]}
+                {t(STATUS[a.status])}
                 {a.reason && a.status !== "restart" ? `: ${a.reason}` : ""}
                 {live && a.status === "running" && a.params.kind === "twap" && a.nextAt > Date.now() ? ` · ${fmtTime(a.nextAt)}` : ""}
               </span>
               <div className="flex justify-end gap-1">
                 {live && (
-                  <Button variant="ghost" onClick={() => act("Pausiert", () => ipc.algoPause(a.id))}>
+                  <Button variant="ghost" onClick={() => act(t("Pausiert"), () => ipc.algoPause(a.id))}>
                     Pause
                   </Button>
                 )}
                 {(a.status === "paused" || a.status === "restart") && (
-                  <Button variant="outline" onClick={() => act("Fortgesetzt", () => ipc.algoResume(a.id))}>
-                    Fortsetzen
+                  <Button variant="outline" onClick={() => act(t("Fortgesetzt"), () => ipc.algoResume(a.id))}>
+                    {t("Fortsetzen")}
                   </Button>
                 )}
                 {(live || a.status === "paused" || a.status === "restart") && (
-                  <ConfirmButton onConfirm={() => void act("Abgebrochen", () => ipc.algoCancel(a.id))}>Abbrechen</ConfirmButton>
+                  <ConfirmButton onConfirm={() => void act(t("Abgebrochen"), () => ipc.algoCancel(a.id))}>{t("Abbrechen")}</ConfirmButton>
                 )}
               </div>
             </div>

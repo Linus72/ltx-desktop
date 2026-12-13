@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, useEffect } from "react";
 import type { MarketKind } from "../../bindings";
 import { useMarkets } from "../../stores/markets";
+import { t } from "../../lib/i18n";
 
 export function MarketField({
   label,
@@ -25,7 +26,7 @@ export function MarketField({
       <input
         list={id}
         value={text}
-        placeholder="Markt suchen"
+        placeholder={t("Markt suchen")}
         onChange={(e) => {
           setText(e.target.value);
           const m = list.find((x) => x.display.toLowerCase() === e.target.value.trim().toLowerCase());

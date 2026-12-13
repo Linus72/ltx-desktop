@@ -311,14 +311,14 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
               value={f.stopMode ?? defaultStopMode}
               onChange={(v) => f.set({ stopMode: v })}
               options={[
-                { id: "exchange", label: "Stop an der Börse" },
-                { id: "stealth", label: "Stealth-Stop" },
+                { id: "exchange", label: t("Stop an der Börse") },
+                { id: "stealth", label: t("Stealth-Stop") },
               ]}
             />
           )}
         </div>
       )}
-      {mkind === "perp" && f.tpsl && !f.reduceOnly && f.kind !== "twap" && (licensedNow ? <AutomationsSection /> : <ProLocked what="Stealth-Stops, Automationen und Bracket-Ziele" compact />)}
+      {mkind === "perp" && f.tpsl && !f.reduceOnly && f.kind !== "twap" && (licensedNow ? <AutomationsSection /> : <ProLocked what={t("Stealth-Stops, Automationen und Bracket-Ziele")} compact />)}
       {mkind === "perp" && <RiskSizeBlock marketId={marketId} />}
       {mkind === "perp" && (
         <Checkbox

@@ -89,7 +89,7 @@ export class TradeLines {
           lineWidth: 2,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
-          title: "SL lokal",
+          title: t("SL lokal"),
         }),
       );
       if (local.takeProfit) {
@@ -100,7 +100,7 @@ export class TradeLines {
             lineWidth: 2,
             lineStyle: LineStyle.Dashed,
             axisLabelVisible: true,
-            title: "TP lokal",
+            title: t("TP lokal"),
           }),
         );
       }
@@ -109,7 +109,7 @@ export class TradeLines {
       const price = Number(o.isTrigger && o.triggerPx ? o.triggerPx : o.limitPx);
       const emergency = local?.emergencyOid != null && o.oid === local.emergencyOid;
       const kind = o.isTrigger ? (o.orderType.toLowerCase().includes("take") ? "TP" : "SL") : o.isBuy ? t("Kauf") : t("Verkauf");
-      const label = emergency ? t("Notfall") : o.isTrigger ? `${kind} ${t("Börse")}` : kind;
+      const label = emergency ? t("Notfall") : o.isTrigger ? t("{kind} Börse", { kind }) : kind;
       const line = this.series.createPriceLine({
         price,
         color: emergency ? T.warning : o.isBuy ? T.long : T.short,

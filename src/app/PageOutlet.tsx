@@ -24,17 +24,17 @@ const SettingsPage = lazy(() => import("../pages/SettingsPage").then((m) => ({ d
 const pages: Record<PageId, () => ReactNode> = {
   markets: () => <MarketsPage />,
   screener: () => (
-    <ProGate what="Der Screener">
+    <ProGate what={t("Der Screener")}>
       <ScreenerPage />
     </ProGate>
   ),
   algo: () => (
-    <ProGate what="Algo & Paare">
+    <ProGate what={t("Algo & Paare")}>
       <AlgoPage />
     </ProGate>
   ),
   kalender: () => (
-    <ProGate what="Termine & Sitzungen">
+    <ProGate what={t("Termine & Sitzungen")}>
       <CalendarPage />
     </ProGate>
   ),
@@ -44,7 +44,7 @@ const pages: Record<PageId, () => ReactNode> = {
     </ProGate>
   ),
   auswertung: () => (
-    <ProGate what="Die Auswertung">
+    <ProGate what={t("Die Auswertung")}>
       <ReportPage />
     </ProGate>
   ),

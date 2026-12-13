@@ -5,9 +5,10 @@ import { Button, Empty, Row, Segmented } from "../components/ui";
 import { OutcomePositions } from "../components/venue/OutcomePositions";
 import { useOutcomes } from "../components/venue/useOutcomes";
 import { fmtCompact, fmtDateTime, fmtNum, fmtPct } from "../lib/format";
+import { t } from "../lib/i18n";
 
 function expiryText(r: OutcomeRow): string {
-  return r.expiry != null ? fmtDateTime(r.expiry) : "ohne Angabe";
+  return r.expiry != null ? fmtDateTime(r.expiry) : t("ohne Angabe");
 }
 
 export function OutcomesPage() {
@@ -20,32 +21,32 @@ export function OutcomesPage() {
   }, [book, q]);
   const current = rows.find((r) => r.outcome === sel) ?? null;
 
-  if (!book) return <Empty>{err ?? "Lade Outcome-Märkte…"}</Empty>;
+  if (!book) return <Empty>{err ?? t("Lade Outcome-Märkte…")}</Empty>;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 bg-panel p-3 ltx-desk">
       <div className="flex min-h-0 flex-1 gap-3">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-8 items-center gap-3 px-2 text-data hairline-b">
-            <span>Outcome-Märkte</span>
-            <span className="text-label text-muted">Preis der Seite = implizite Wahrscheinlichkeit, Gegenseite als 1 − Preis abgeleitet (≈)</span>
+            <span>{t("Outcome-Märkte")}</span>
+            <span className="text-label text-muted">{t("Preis der Seite = implizite Wahrscheinlichkeit, Gegenseite als 1 − Preis abgeleitet (≈)")}</span>
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Suchen"
+              placeholder={t("Suchen")}
               className="ml-auto h-6 w-48 rounded-control border border-hairline bg-elevated px-2 text-data outline-none focus:border-accent"
             />
           </div>
           {rows.length === 0 ? (
-            <Empty>Keine Outcome-Märkte im aktuellen Netz.</Empty>
+            <Empty>{t("Keine Outcome-Märkte im aktuellen Netz.")}</Empty>
           ) : (
             <div className="min-h-0 flex-1 overflow-auto">
               <div className="grid grid-cols-[2fr_150px_1fr_1fr_100px] gap-2 px-2 py-1 text-label text-muted hairline-b">
-                <span>Frage</span>
-                <span>Fälligkeit (Ortszeit)</span>
-                <span>Seite</span>
-                <span>Gegenseite</span>
-                <span className="text-right">24h Volumen</span>
+                <span>{t("Frage")}</span>
+                <span>{t("Fälligkeit (Ortszeit)")}</span>
+                <span>{t("Seite")}</span>
+                <span>{t("Gegenseite")}</span>
+                <span className="text-right">{t("24h Volumen")}</span>
               </div>
               {rows.map((r) => {
                 const [a, b] = r.sides;
@@ -73,7 +74,7 @@ export function OutcomesPage() {
         <ReadOnlyTicket key={current?.outcome ?? -1} row={current} note={book.note} />
       </div>
       <div className="flex h-56 shrink-0 flex-col">
-        <div className="flex h-8 items-center px-2 text-data hairline-b">Outcome-Positionen</div>
+        <div className="flex h-8 items-center px-2 text-data hairline-b">{t("Outcome-Positionen")}</div>
         <OutcomePositions rows={book.positions} />
       </div>
     </div>
@@ -82,19 +83,19 @@ export function OutcomesPage() {
 
 function ReadOnlyTicket({ row, note }: { row: OutcomeRow | null; note: string }) {
   const [side, setSide] = useState("0");
-  if (!row) return <div className="flex w-80 shrink-0 items-center justify-center text-data text-muted">Outcome wählen</div>;
+  if (!row) return <div className="flex w-80 shrink-0 items-center justify-center text-data text-muted">{t("Outcome wählen")}</div>;
   const s = row.sides[Number(side)] ?? row.sides[0];
   return (
     <div className="flex w-80 shrink-0 flex-col gap-2 rounded-control border border-hairline p-3">
       <span className="text-data text-primary">{row.title}</span>
       <Segmented options={row.sides.map((x, i) => ({ id: String(i), label: x.name }))} value={side} onChange={setSide} />
-      <Row label="Preis" value={s?.px != null ? `${fmtNum(s.px)} ${row.quote}` : "–"} />
-      <Row label="Wahrscheinlichkeit" value={`${s?.derived ? "≈ " : ""}${fmtPct(s?.probPct, 1, false)}`} />
-      <Row label="Fälligkeit" value={expiryText(row)} />
+      <Row label={t("Preis")} value={s?.px != null ? `${fmtNum(s.px)} ${row.quote}` : "–"} />
+      <Row label={t("Wahrscheinlichkeit")} value={`${s?.derived ? "≈ " : ""}${fmtPct(s?.probPct, 1, false)}`} />
+      <Row label={t("Fälligkeit")} value={expiryText(row)} />
       <Row label="Token" value={s?.coin ?? "–"} />
-      <Row label="Hebel / Liquidation" value="keiner" />
+      <Row label={t("Hebel / Liquidation")} value={t("keiner")} />
       <Button variant="primary" disabled className="mt-2">
-        <Lock size={14} /> Senden gesperrt
+        <Lock size={14} /> {t("Senden gesperrt")}
       </Button>
       <p className="text-label text-muted">{note}</p>
     </div>

@@ -10,6 +10,7 @@ import { useMarkets } from "../stores/markets";
 import { useNav } from "../stores/nav";
 import { useRisk } from "../stores/risk";
 import { useVenue } from "../stores/venue";
+import { t } from "../lib/i18n";
 
 type Tab = "events" | "sessions";
 
@@ -23,8 +24,8 @@ export function CalendarPage() {
       <Segmented
         className="w-96"
         options={[
-          { id: "events", label: "Terminkalender" },
-          { id: "sessions", label: "HIP-3-Handelszeiten" },
+          { id: "events", label: t("Terminkalender") },
+          { id: "sessions", label: t("HIP-3-Handelszeiten") },
         ]}
         value={tab}
         onChange={setTab}
@@ -39,11 +40,11 @@ function useResolver() {
   return (text: string): string[] => {
     const out: string[] = [];
     for (const raw of text.split(",")) {
-      const t = raw.trim();
-      if (!t) continue;
-      if (["alle", "all", "*"].includes(t.toLowerCase())) return [];
-      const m = markets.find((x) => x.id === t || x.display.toLowerCase() === t.toLowerCase() || x.coin.toLowerCase() === t.toLowerCase());
-      out.push(m ? m.id : t);
+      const v = raw.trim();
+      if (!v) continue;
+      if (["alle", "all", "*"].includes(v.toLowerCase())) return [];
+      const m = markets.find((x) => x.id === v || x.display.toLowerCase() === v.toLowerCase() || x.coin.toLowerCase() === v.toLowerCase());
+      out.push(m ? m.id : v);
     }
     return out;
   };
@@ -73,12 +74,12 @@ function EventsTab() {
 
   const add = async () => {
     const time = when ? new Date(when).getTime() : NaN;
-    if (!Number.isFinite(time)) return setMsg("Zeit fehlt");
+    if (!Number.isFinite(time)) return setMsg(t("Zeit fehlt"));
     try {
       setEvents(await ipc.calendarAdd({ id: 0, time, title, kind, markets: resolve(markets) }));
       setTitle("");
       setMarkets("");
-      setMsg("Termin angelegt");
+      setMsg(t("Termin angelegt"));
     } catch (e) {
       setMsg(errorText(e));
     }
@@ -89,7 +90,11 @@ function EventsTab() {
       const r = await ipc.calendarImport();
       if (!r) return;
       setEvents(await ipc.calendarList());
-      setMsg(`${r.added} neu, ${r.skipped} schon vorhanden${r.errors.length ? ` · ${r.errors.length} Fehler: ${r.errors.slice(0, 3).join("; ")}` : ""}`);
+      setMsg(
+        `${t("{added} neu, {skipped} schon vorhanden", { added: r.added, skipped: r.skipped })}${
+          r.errors.length ? ` · ${t("{count} Fehler: {list}", { count: r.errors.length, list: r.errors.slice(0, 3).join("; ") })}` : ""
+        }`,
+      );
     } catch (e) {
       setMsg(errorText(e));
     }
@@ -107,46 +112,50 @@ function EventsTab() {
     <div className="flex min-h-0 flex-1 gap-3">
       <div className="flex w-80 shrink-0 flex-col gap-2">
         <div className="rounded-control border border-hairline p-2 text-data text-secondary">
-          {rules?.newsLock ? (
-            <>
-              Nachrichtensperre aktiv: {rules.newsBeforeMin} min vorher bis {rules.newsAfterMin} min nachher,{" "}
-              {rules.newsBlock ? "neue Positionen werden geblockt" : "nur Warnung"}.
-            </>
-          ) : (
-            <>Nachrichtensperre ist aus. Termine werden nur angezeigt.</>
-          )}
+          {rules?.newsLock
+            ? rules.newsBlock
+              ? t("Nachrichtensperre aktiv: {before} min vorher bis {after} min nachher, neue Positionen werden geblockt.", {
+                  before: rules.newsBeforeMin,
+                  after: rules.newsAfterMin,
+                })
+              : t("Nachrichtensperre aktiv: {before} min vorher bis {after} min nachher, nur Warnung.", {
+                  before: rules.newsBeforeMin,
+                  after: rules.newsAfterMin,
+                })
+            : t("Nachrichtensperre ist aus. Termine werden nur angezeigt.")}
           <button className="ml-1 text-accent hover:underline" onClick={() => goSettings("riskrules")}>
-            Regel einstellen
+            {t("Regel einstellen")}
           </button>
         </div>
-        <TextField label="Zeit (Ortszeit)" type="datetime-local" value={when} onChange={setWhen} />
-        <TextField label="Titel" value={title} onChange={setTitle} placeholder="z. B. US CPI" />
+        <TextField label={t("Zeit (Ortszeit)")} type="datetime-local" value={when} onChange={setWhen} />
+        <TextField label={t("Titel")} value={title} onChange={setTitle} placeholder={t("z. B. US CPI")} />
         <Segmented
-          options={(Object.keys(KIND_LABEL) as EventKind[]).map((k) => ({ id: k, label: KIND_LABEL[k] }))}
+          options={(Object.keys(KIND_LABEL) as EventKind[]).map((k) => ({ id: k, label: t(KIND_LABEL[k]) }))}
           value={kind}
           onChange={setKind}
         />
-        <TextField label="Märkte" value={markets} onChange={setMarkets} placeholder="leer = alle, sonst BTC, xyz:NVDA" />
+        <TextField label={t("Märkte")} value={markets} onChange={setMarkets} placeholder={t("leer = alle, sonst BTC, xyz:NVDA")} />
         <Button variant="primary" onClick={add}>
-          Termin anlegen
+          {t("Termin anlegen")}
         </Button>
-        <Button onClick={doImport}>ICS oder CSV importieren</Button>
+        <Button onClick={doImport}>{t("ICS oder CSV importieren")}</Button>
         <p className="text-label text-muted">
-          ICS: VEVENT mit DTSTART, SUMMARY und CATEGORIES (Art oder Märkte). CSV mit Semikolon: zeit;titel;art;märkte. Zeit in UTC, z. B.
-          2026-12-18T13:30:00Z oder 2026-12-18 13:30. Märkte durch Komma getrennt, leer oder „alle“ für alle Märkte.
+          {t(
+            "ICS: VEVENT mit DTSTART, SUMMARY und CATEGORIES (Art oder Märkte). CSV mit Semikolon: zeit;titel;art;märkte. Zeit in UTC, z. B. 2026-12-18T13:30:00Z oder 2026-12-18 13:30. Märkte durch Komma getrennt, leer oder „alle“ für alle Märkte.",
+          )}
         </p>
         {msg && <p className="text-data text-secondary">{msg}</p>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-8 items-center gap-3 px-2 text-data hairline-b">
-          <span>Termine</span>
+          <span>{t("Termine")}</span>
           <label className="ml-auto flex items-center gap-1.5 text-label text-muted">
             <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
-            Vergangene zeigen
+            {t("Vergangene zeigen")}
           </label>
         </div>
         {shown.length === 0 ? (
-          <Empty>Keine Termine. Lege einen an oder importiere eine ICS- oder CSV-Datei.</Empty>
+          <Empty>{t("Keine Termine. Lege einen an oder importiere eine ICS- oder CSV-Datei.")}</Empty>
         ) : (
           <div className="min-h-0 flex-1 overflow-auto">
             {shown.map((e) => {
@@ -160,11 +169,11 @@ function EventsTab() {
                   <span className="tnum">{fmtDateTime(e.time)}</span>
                   <span className="truncate text-primary">
                     {e.title}
-                    {active && <span className="ml-2 text-label text-warning">Sperre läuft</span>}
+                    {active && <span className="ml-2 text-label text-warning">{t("Sperre läuft")}</span>}
                   </span>
-                  <span className="text-secondary">{KIND_LABEL[e.kind]}</span>
-                  <span className="truncate text-secondary">{e.markets.length ? e.markets.map((m) => byId[m]?.display ?? m).join(", ") : "alle Märkte"}</span>
-                  <button className="text-muted hover:text-short" title="Löschen" onClick={() => remove(e.id)}>
+                  <span className="text-secondary">{t(KIND_LABEL[e.kind])}</span>
+                  <span className="truncate text-secondary">{e.markets.length ? e.markets.map((m) => byId[m]?.display ?? m).join(", ") : t("alle Märkte")}</span>
+                  <button className="text-muted hover:text-short" title={t("Löschen")} onClick={() => remove(e.id)}>
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -197,7 +206,7 @@ function SessionsTab() {
     ipc.sessionsGet().then(setFile).catch((e) => setMsg(errorText(e)));
   }, []);
 
-  if (!file) return <Empty>{msg ?? "Lade…"}</Empty>;
+  if (!file) return <Empty>{msg ?? t("Lade…")}</Empty>;
 
   const setSession = (i: number, patch: Partial<ExchangeSession>) =>
     setFile({ ...file, sessions: file.sessions.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
@@ -206,7 +215,7 @@ function SessionsTab() {
     try {
       setFile(await ipc.sessionsSave(file));
       await useVenue.getState().load();
-      setMsg("Gespeichert in hip3_sessions.json");
+      setMsg(t("Gespeichert in hip3_sessions.json"));
     } catch (e) {
       setMsg(errorText(e));
     }
@@ -219,8 +228,9 @@ function SessionsTab() {
     <div className="flex min-h-0 flex-1 gap-3">
       <div className="flex w-[460px] shrink-0 flex-col gap-2 overflow-auto">
         <p className="text-label text-muted">
-          Handelszeiten der Referenzmärkte trägst du selbst ein. LTX erfindet keine Sitzungen, Zuordnungen oder Feiertage. Zeiten gelten in der
-          Zeitzone der Sitzung, Sommerzeit wird automatisch berücksichtigt.
+          {t(
+            "Handelszeiten der Referenzmärkte trägst du selbst ein. LTX erfindet keine Sitzungen, Zuordnungen oder Feiertage. Zeiten gelten in der Zeitzone der Sitzung, Sommerzeit wird automatisch berücksichtigt.",
+          )}
         </p>
         <datalist id="ltx-tz">
           {zones.map((z) => (
@@ -230,10 +240,10 @@ function SessionsTab() {
         {file.sessions.map((s, i) => (
           <div key={i} className="flex flex-col gap-1.5 rounded-control border border-hairline p-2">
             <div className="flex gap-2">
-              <TextField className="flex-1" label="Name" value={s.name} onChange={(v) => setSession(i, { name: v })} placeholder="z. B. NYSE" />
+              <TextField className="flex-1" label="Name" value={s.name} onChange={(v) => setSession(i, { name: v })} placeholder={t("z. B. NYSE")} />
               <button
                 className="text-muted hover:text-short"
-                title="Sitzung entfernen"
+                title={t("Sitzung entfernen")}
                 onClick={() => {
                   const markets = Object.fromEntries(Object.entries(file.markets).filter(([, v]) => v !== s.name));
                   setFile({ ...file, sessions: file.sessions.filter((_, j) => j !== i), markets });
@@ -242,10 +252,10 @@ function SessionsTab() {
                 <Trash2 size={14} />
               </button>
             </div>
-            <TextField label="Zeitzone" list="ltx-tz" value={s.tz} onChange={(v) => setSession(i, { tz: v })} />
+            <TextField label={t("Zeitzone")} list="ltx-tz" value={s.tz} onChange={(v) => setSession(i, { tz: v })} />
             <div className="flex gap-2">
-              <TextField className="flex-1" label="Öffnet" value={s.open} onChange={(v) => setSession(i, { open: v })} placeholder="HH:MM" />
-              <TextField className="flex-1" label="Schließt" value={s.close} onChange={(v) => setSession(i, { close: v })} placeholder="HH:MM" />
+              <TextField className="flex-1" label={t("Öffnet")} value={s.open} onChange={(v) => setSession(i, { open: v })} placeholder="HH:MM" />
+              <TextField className="flex-1" label={t("Schließt")} value={s.close} onChange={(v) => setSession(i, { close: v })} placeholder="HH:MM" />
             </div>
             <div className="flex gap-1">
               {DAYS.map((d, k) => {
@@ -256,37 +266,37 @@ function SessionsTab() {
                     onClick={() => setSession(i, { days: on ? s.days.filter((x) => x !== k + 1) : [...s.days, k + 1].sort() })}
                     className={`h-7 flex-1 rounded-control text-label ${on ? "bg-accent text-accent-on" : "bg-elevated text-secondary"}`}
                   >
-                    {d}
+                    {t(d)}
                   </button>
                 );
               })}
             </div>
             <label className="flex flex-col gap-1">
-              <span className="text-label text-muted">Feiertage (JJJJ-MM-TT, durch Komma oder Zeile getrennt)</span>
+              <span className="text-label text-muted">{t("Feiertage (JJJJ-MM-TT, durch Komma oder Zeile getrennt)")}</span>
               <HolidayInput key={s.holidays.join(",")} value={s.holidays} onChange={(holidays) => setSession(i, { holidays })} />
             </label>
           </div>
         ))}
         <div className="flex gap-2">
-          <Button onClick={() => setFile({ ...file, sessions: [...file.sessions, { ...EMPTY_SESSION }] })}>Sitzung hinzufügen</Button>
+          <Button onClick={() => setFile({ ...file, sessions: [...file.sessions, { ...EMPTY_SESSION }] })}>{t("Sitzung hinzufügen")}</Button>
           <Button variant="primary" onClick={save}>
-            Speichern
+            {t("Speichern")}
           </Button>
         </div>
         {msg && <p className="text-data text-secondary">{msg}</p>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-8 items-center gap-3 px-2 text-data hairline-b">
-          <span>HIP-3-Märkte</span>
+          <span>{t("HIP-3-Märkte")}</span>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Filtern"
+            placeholder={t("Filtern")}
             className="ml-auto h-6 w-48 rounded-control border border-hairline bg-elevated px-2 text-data outline-none focus:border-accent"
           />
         </div>
         {list.length === 0 ? (
-          <Empty>Keine HIP-3-Märkte im aktuellen Netz.</Empty>
+          <Empty>{t("Keine HIP-3-Märkte im aktuellen Netz.")}</Empty>
         ) : (
           <div className="min-h-0 flex-1 overflow-auto">
             {list.map((m) => {
@@ -299,7 +309,7 @@ function SessionsTab() {
                     onChange={(e) => setFile({ ...file, markets: { ...file.markets, [m.id]: e.target.value } })}
                     className="h-7 rounded-control border border-hairline bg-elevated px-1 text-data outline-none"
                   >
-                    <option value="">keine Sitzung</option>
+                    <option value="">{t("keine Sitzung")}</option>
                     {file.sessions
                       .filter((s) => s.name.trim())
                       .map((s) => (
@@ -309,7 +319,7 @@ function SessionsTab() {
                       ))}
                   </select>
                   <span className={`truncate text-label ${h && (h.open === false || h.error) ? "text-warning" : "text-muted"}`} title={h ? hoursText(h) : ""}>
-                    {h ? hoursText(h) : file.markets[m.id] ? "Nach dem Speichern sichtbar" : ""}
+                    {h ? hoursText(h) : file.markets[m.id] ? t("Nach dem Speichern sichtbar") : ""}
                   </span>
                 </div>
               );
