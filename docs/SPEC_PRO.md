@@ -273,15 +273,7 @@ Nach x Minuten ohne Eingabe (Standard 15, 0 = aus) sperrt sich die Oberfläche. 
 
 ## 10. Lizenz
 
-Alle Pro-Funktionen laufen nur mit einer gültigen LTX-Pro-Lizenz. Es gibt keinen Lizenzserver, weil die Netzwerkregel keinen weiteren Host erlaubt; die Prüfung ist offline.
-
-- Format: `LTXPRO1.` + Base64url(JSON) + `.` + Base64url(Signatur). JSON: `product` = „LTX Pro", `v` = 1, `id`, `name`, `issued` (ms), `expires` (ms oder `null` für unbefristet), unbekannte Felder werden abgelehnt.
-- Signatur: EIP-191 `personal_sign` über das JSON, geprüft per Adress-Wiederherstellung gegen die fest eingetragene Aussteller-Adresse (`license::ISSUER`). Der Schlüssel des Ausstellers liegt nur im Schlüsselbund des Besitzers (`com.ltx.terminal.license-issuer`) und wird mit `ltx-license keygen` erzeugt; Lizenzen stellt `ltx-license issue --name … [--days N | --until JJJJ-MM-TT]` aus. Aufruf: `cargo run --manifest-path src-tauri/Cargo.toml --example ltx-license -- <Befehl>`.
-- Einsetzen: Einstellungen → Lizenz → „Aus Zwischenablage". Der Core liest die Zwischenablage selbst, prüft und legt die Lizenz im Schlüsselbund ab (`com.ltx.terminal.license`). Abgelaufene oder fremde Lizenzen werden abgelehnt.
-- Freigeschaltet: Stealth-Stops, Automationen, Bracket-Ziele, Screener, lokales TWAP/Iceberg, Pair und Carry, HIP-3-Handelszeiten, Termine und Nachrichtensperre, Outcomes, Auswertung, Portfolio-Risiko, Steuer-Export, Telegram-Fernbedienung, Plugins.
-- Immer frei: normaler Handel, Risiko-Engine, Journal, Touch ID, App-Sperre und das Materialisieren von Stops.
-- Durchsetzung im Core: Der Command-Handler lehnt Pro-Commands ohne Lizenz ab, `place_order` lehnt Stealth, Automationen und Ziele ab, die Hintergrunddienste (Stealth-Modus, Automationen, Screener-Alarme, Nachrichtensperre, Telegram, Plugin-Auslieferung) prüfen die Lizenz selbst. Die Oberfläche blendet Pro-Bereiche aus und zeigt einen Hinweis mit Weg zur Lizenz.
-- Ablauf oder Entfernen: Der Core prüft alle 30 s. Wird die Lizenz ungültig, legt er Stealth-Stops als echte Stops an die Börse, pausiert laufende Algo-Aufträge und meldet das.
+Entfällt seit 14.12.2026: Alle Pro-Funktionen sind ohne Lizenz frei (`docs/DECISIONS.md` Nr. 18).
 
 ## 11. Neue Einstellungen (Übersicht)
 

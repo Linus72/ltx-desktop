@@ -118,7 +118,6 @@ LTX wurde für diese Prüfung nicht selbst gestartet, damit laufende Stealth-Pl�
 | 13 | Touch ID | Risiko-Regel ändern, Telegram-Token setzen, Konto mit Agent löschen, Mainnet-Order über der Grenze (nur Vorschau bis zum Dialog, nicht senden) | Systemdialog erscheint, Abbruch verhindert die Aktion | offen |
 | 14 | App-Sperre | Sperrzeit auf 1 min, warten | Sperrbildschirm; Commands abgelehnt; Entsperren mit Touch ID; Stops laufen weiter | offen |
 | 15 | Plugins | `plugins/examples/sma-cross` und `book-imbalance` installieren und einschalten | Linien und Marker im Chart, Panel als Tab; Plugin-Konsole: `fetch` und `window.__TAURI_INTERNALS__` scheitern | offen |
-| 16 | Lizenz | Einstellungen → Lizenz, Datei `LTX-Pro-Lizenz.txt` kopieren, „Aus Zwischenablage“; danach entfernen und wieder einsetzen | Status „Aktiv, unbefristet“; ohne Lizenz zeigen Pro-Seiten den Hinweis, Stealth-Stops kommen an die Börse, Algos pausieren | offen |
 
 ### Ausfalltests
 

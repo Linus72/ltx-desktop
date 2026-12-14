@@ -87,7 +87,10 @@ Auf Wunsch des Besitzers kann ein Design mehr als Farben setzen: Schrift, Schrif
 
 Auf Wunsch des Besitzers startet LTX bei einer Neuinstallation im Design **Glas** (schwarzes Liquid Glass mit SF Pro) statt in LTX. Wer schon ein Design gewählt hat, behält es. Die Tokens aus SPEC Abschnitt 7 gelten weiter für das Design LTX. Die Einrichtung setzt jetzt zuerst das Flag für den Design-Dialog und erst danach `onboarded`, damit „Neue Designs“ nicht direkt nach der Einrichtung erscheint. App-Icon und Logo-Dateien in `assets/` sind passend dazu weiß mit schwarzem Zeichen; das Icon hat eine feine Kante und einen leichten Schatten, damit es auf hellem Grund nicht verschwindet. Das Dock-Icon folgt weiter der Akzentfarbe des aktiven Designs, im Design LTX also Lime.
 
-## 17. Offline-Lizenz für LTX Pro (13.12.2026)
+## 17. Offline-Lizenz für LTX Pro (13.12.2026, aufgehoben durch Nr. 18)
 
 Auf Wunsch des Besitzers laufen die Pro-Erweiterungen nur mit Lizenz. Ein Lizenzserver scheidet aus, weil die Netzwerkregel keinen weiteren Host erlaubt. Deshalb signiert ein Aussteller-Schlüssel (secp256k1, EIP-191 wie bei Ethereum-Nachrichten, über das schon vorhandene alloy) ein kleines JSON; die App kennt nur die öffentliche Adresse und prüft offline. Der Aussteller-Schlüssel liegt im Schlüsselbund des Besitzers, nie im Repo; ausgestellte Lizenzdateien sind per `.gitignore` ausgeschlossen. Schutzfunktionen sind nie hinter der Lizenz: Läuft sie ab, kommen Stealth-Stops an die Börse und Algos pausieren, statt Positionen ungeschützt zu lassen. Eine Offline-Lizenz lässt sich nicht widerrufen; wer den Code ändert, kann die Prüfung entfernen. Für ein privates Terminal ist das ausreichend.
 
+## 18. Pro frei für alle (14.12.2026)
+
+Auf Wunsch des Besitzers ist das Repo öffentlich und die Pro-Erweiterung für alle frei. Lizenzprüfung, Lizenz-Werkzeug `ltx-license`, die Einstellungsseite „Lizenz“ und die Pro-Hinweise in der Oberfläche sind entfernt. Nr. 17 gilt nicht mehr.
