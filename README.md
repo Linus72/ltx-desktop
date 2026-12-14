@@ -20,7 +20,7 @@ A native macOS app with a Rust core. Non-custodial. No server, no account, no te
 [![License](https://img.shields.io/badge/license-Apache--2.0-E5E5EA)](LICENSE)
 [![Status](https://img.shields.io/badge/status-beta-orange)](#status)
 
-[Install](#install) · [What's new](#whats-new-in-10) · [Features](#features) · [Privacy](#privacy) · [Security](#security-model) · [Architecture](#architecture) · [Build](#build-from-source) · [FAQ](#faq)
+[Install](#install) · [What's new](#whats-new-in-11) · [Features](#features) · [Privacy](#privacy) · [Security](#security-model) · [Architecture](#architecture) · [Build](#build-from-source) · [FAQ](#faq)
 
 </div>
 
@@ -71,6 +71,16 @@ Most trading front ends are websites. Your keys live in a browser extension, eve
 - **You decide what leaves your Mac.** Besides Hyperliquid, every connection is listed on the first start and can be switched off. See [Privacy](#privacy).
 - **Built for speed.** The order path (preview, risk check and signature) takes about **53 µs** in the core, and market data reaches the screen at 60 fps.
 
+## What's new in 1.1
+
+The Pro tools are here, free for everyone. No license, no account, nothing to unlock.
+
+- **Stealth stops.** Your stop stays on your Mac instead of in the order book, with an emergency stop further away on the exchange the whole time. When you quit LTX, before your Mac goes to sleep, or after a connection loss of more than 30 seconds, LTX turns it into a real stop on the exchange.
+- **Automations.** Stop to breakeven at +x R, partial profits, a time stop and trailing, on the exchange or locally. Automations only ever tighten a stop.
+- **Algo orders.** Local TWAP and iceberg, a pair ticket for two markets at once and a carry ticket for spot against perp.
+- **Screener, events and analytics.** A screener with filters and alerts, an event calendar with a news lock, HIP-3 trading hours, an execution report, portfolio risk and a tax export.
+- **Telegram remote control, Touch ID and plugins.** See [Pro tools](#pro-tools).
+
 ## What's new in 1.0
 
 - **Glass by default.** A fresh install starts in Glass, black liquid glass with SF Pro. Eight more themes are one click away in *Settings → Appearance*.
@@ -102,6 +112,20 @@ Most trading front ends are websites. Your keys live in a browser extension, eve
 - **Every market Hyperliquid lists:** all perps across all perp DEXs (including HIP-3 markets such as stocks, indices and commodities), all spot pairs and HIP-4 outcomes (read-only). New listings appear within seconds.
 - **Help where you need it:** every order type and option has a short explanation, and a built-in guide walks you through your first trade
 - **Live latency readout** for each order: core time, exchange round trip and transport
+
+### Pro tools
+Free for everyone. Every order these tools send goes through the same risk check as a manual order.
+
+- **Stealth stops:** a local stop watched by the core (mark, mid or last price), plus an emergency stop on the exchange, by default at twice the distance from your entry and always at a safe distance from liquidation. LTX turns stealth stops into real exchange stops when you quit, before sleep, after a connection loss of more than 30 seconds or with one click, and by default keeps your Mac awake while a plan is open.
+- **Position plans and automations:** stop to breakeven at +x R, partial profits, a time stop, trailing on the exchange or locally, and bracket targets that close the position in steps. Automations only ever tighten a stop, and every step is logged in the plan and the journal.
+- **Algo orders:** local TWAP and iceberg with slices sized above the exchange minimum, a pair ticket with a ratio chart for two markets at once, and a carry ticket for spot against perp. Running orders can be paused and cancelled, and after a restart LTX asks whether to resume them.
+- **Screener:** all markets with filters, relative volume, open interest change and alerts
+- **Events and sessions:** an event calendar with ICS and CSV import, an optional news lock that blocks or warns before and after important dates, and trading hours for HIP-3 markets
+- **Outcome markets (HIP-4):** expiry and implied probability, read-only
+- **Analytics:** an execution report with slippage by order type, portfolio correlation and beta-weighted exposure, and a CSV export for your taxes
+- **Telegram remote control:** status, positions, orders, close-all, cancel-all, a trading lock and alerts on your phone. LTX only answers in the chat you allowed, and the bot token lives in the Keychain. Off until you set it up.
+- **Touch ID and app lock:** confirm large Mainnet orders, risk rule changes, network switches and keys with Touch ID, and lock LTX after a period of inactivity. Stops keep running while LTX is locked.
+- **Plugins:** your own indicators and panels in a sandbox without network access, read-only. The plugin API is described in [docs/PLUGINS.md](docs/PLUGINS.md) (German).
 
 ### Market data
 - Candlestick charts from 1m to 1M with MA, EMA, Bollinger Bands, VWAP, RSI and MACD, drawing tools and a log scale
@@ -191,9 +215,10 @@ LTX has no server of its own and collects nothing. These are all the places it c
 | Cloudflare DNS (`1.1.1.1`, `1.0.0.1`) | DNS over HTTPS, for networks that block Hyperliquid | Only when turned on and the normal DNS fails | Off by default |
 | WalletConnect relay | Pairing and signing with a WalletConnect wallet | Only when you use WalletConnect | Not used otherwise |
 | Arbitrum RPCs (`arb1.arbitrum.io`, `sepolia-rollup.arbitrum.io`) | Ledger deposits through the Arbitrum bridge | Only when you deposit with a Ledger | Not used otherwise |
+| `api.telegram.org` | Telegram remote control and alerts | Only when you set up a bot | Off by default |
 | `127.0.0.1` | Local page for the Phantom extension | Only while you connect Phantom | Stays on your Mac |
 
-The web view runs under a strict Content Security Policy, so the UI itself cannot reach anything else.
+The web view runs under a strict Content Security Policy, so the UI itself cannot reach anything else. Plugins run in a sandbox with no network access at all.
 
 ## Security model
 
@@ -203,6 +228,7 @@ The web view runs under a strict Content Security Policy, so the UI itself canno
 - **A risk check before every signature,** with no exceptions for one-click or hotkeys.
 - **Exact decimals.** Prices and sizes use `rust_decimal`, never floating point. They cross the UI boundary as strings.
 - **A short network allowlist.** The core only talks to the hosts listed under [Privacy](#privacy).
+- **Touch ID for what matters.** Large Mainnet orders, risk rule changes, network switches and keys can require Touch ID, and LTX can lock itself after a period of inactivity.
 - **Mainnet only on purpose.** LTX starts on Testnet. Mainnet takes an explicit confirmation, in the onboarding or under *Settings → Network*, and locking it again switches back immediately.
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md).
@@ -245,9 +271,10 @@ flowchart LR
 | What | Where |
 |---|---|
 | Settings, market cache, journal, rules | `~/Library/Application Support/com.ltx.terminal/ltx.sqlite` |
-| Agent and API keys | macOS Keychain |
+| Agent and API keys, Telegram bot token | macOS Keychain |
+| Plugins | `~/Library/Application Support/com.ltx.terminal/plugins/` |
 | Logs (no secrets) | `~/Library/Logs/com.ltx.terminal/` |
-| Exports and session reports | `~/Downloads/LTX/` |
+| Exports, session reports and tax export | `~/Downloads/LTX/` |
 
 ## Build from source
 
@@ -295,6 +322,12 @@ src-tauri/src/
   market/            Universe, order book, candles, indicators, alerts
   trading/           Order building, preview, risk check, risk engine, wallet actions
   journal/           Trade capture, analytics, export
+  pro/               Stealth stops, position plans, automations, emergency stops
+  algo/              Local TWAP and iceberg, pair and carry tickets
+  screener/          Market screener and alerts
+  report/            Execution report, portfolio risk, tax export
+  remote/            Telegram remote control
+  plugins.rs         Plugin loader and sandbox
   account/           Wallet modes, agent keys, account streams
   ledger.rs          Ledger over USB
   arbitrum.rs        Minimal Arbitrum RPC client for Ledger deposits
@@ -302,7 +335,7 @@ src-tauri/src/
 
 ## Status
 
-LTX is **beta** software. Signing is verified against the official Hyperliquid SDK test vectors, and the risk engine, the take-profit split and the journal are covered by unit tests. The full order lifecycle with real funds has seen limited real-world use so far. Start on Testnet, then go small.
+LTX is **beta** software. Signing is verified against the official Hyperliquid SDK test vectors, and the risk engine, the take-profit split and the journal are covered by unit tests. The full order lifecycle with real funds has seen limited real-world use so far. The Pro tools are covered by unit tests and read-only live checks, but have not yet been through a full run with real orders on Testnet, and stealth stops and local automations only work while LTX is running. Start on Testnet, then go small.
 
 Planned: more languages, more indicators, and Windows and Linux builds (Tauri supports both).
 
@@ -313,6 +346,9 @@ No. It is an independent client for Hyperliquid's public API.
 
 **Can I use LTX from any country?**
 Not necessarily. Hyperliquid's terms of use exclude certain countries and persons, and some countries restrict trading crypto derivatives. LTX does not check where you are. Only use it where Hyperliquid's terms and the law that applies to you allow it. See the [disclaimer](#disclaimer).
+
+**Is there a paid Pro version?**
+No. Since 1.1 every tool, including stealth stops, automations, algo orders, the screener, Telegram and plugins, is free for everyone under the Apache 2.0 license.
 
 **Does LTX take a fee?**
 No. There are no builder fees and no hidden spreads. You pay Hyperliquid's normal trading fees and nothing else.
