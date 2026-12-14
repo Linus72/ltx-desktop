@@ -15,7 +15,6 @@ mod venue;
 mod report;
 mod remote;
 mod plugin;
-mod license;
 
 pub use feed::*;
 pub use market::*;
@@ -34,4 +33,3 @@ pub use venue::*;
 pub use report::*;
 pub use remote::*;
 pub use plugin::*;
-pub use license::*;

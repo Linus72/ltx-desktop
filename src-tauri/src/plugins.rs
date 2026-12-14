@@ -324,7 +324,7 @@ impl Plugins {
 
 pub fn respond(req: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
     use tauri::http::{header, Method, Response, StatusCode};
-    let found = (req.method() == Method::GET && req.uri().host() == Some("localhost") && crate::license::active())
+    let found = (req.method() == Method::GET && req.uri().host() == Some("localhost"))
         .then(|| get().and_then(|p| p.file(req.uri().path())))
         .flatten();
     let (status, body, ct) = match found {

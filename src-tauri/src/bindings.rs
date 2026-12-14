@@ -58,6 +58,5 @@ pub fn export_all(dir: &Path) -> Result<(), ts_rs::ExportError> {
     TelegramStatus::export_all_to(dir)?;
     PluginState::export_all_to(dir)?;
     PluginInspect::export_all_to(dir)?;
-    LicenseStatus::export_all_to(dir)?;
     Ok(())
 }

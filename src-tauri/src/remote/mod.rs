@@ -165,7 +165,7 @@ impl Telegram {
             let rs = self.remote();
             let token = self.token.read().clone();
             let chat = rs.chat_id;
-            let (Some(token), true) = (token, rs.telegram && crate::license::active()) else {
+            let (Some(token), true) = (token, rs.telegram) else {
                 self.set_polling(false);
                 active = None;
                 tokio::time::sleep(Duration::from_secs(5)).await;
@@ -269,7 +269,7 @@ impl Telegram {
 
     pub fn alarm(&self, kind: AlarmKind, title: &str, body: &str) {
         let rs = self.remote();
-        if !rs.telegram || rs.chat_id.is_none() || self.token.read().is_none() || !crate::license::active() {
+        if !rs.telegram || rs.chat_id.is_none() || self.token.read().is_none() {
             return;
         }
         let on = match kind {

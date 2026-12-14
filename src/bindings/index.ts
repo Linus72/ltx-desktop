@@ -52,8 +52,6 @@ export type * from "./IndicatorSpec";
 export type * from "./JournalStats";
 export type * from "./JournalTrade";
 export type * from "./LedgerEntry";
-export type * from "./LicenseState";
-export type * from "./LicenseStatus";
 export type * from "./MarginRule";
 export type * from "./MarginTier";
 export type * from "./Market";

@@ -1,7 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type {
   AccountInfo,
-  LicenseStatus,
   AccountSnapshot,
   TpslPreview,
   ClosePreview,
@@ -228,13 +227,9 @@ export const ipc = {
   pluginRemove: (id: string) => invoke<PluginState>("plugin_remove", { id }),
   pluginInspect: () => invoke<PluginInspect | null>("plugin_inspect"),
   pluginInstall: (token: string, confirmed: boolean) => invoke<PluginState>("plugin_install", { token, confirmed }),
-  licenseStatus: () => invoke<LicenseStatus>("license_status"),
-  licenseInstall: () => invoke<LicenseStatus>("license_install"),
-  licenseRemove: () => invoke<LicenseStatus>("license_remove"),
 };
 
 export const LOCKED_MSG = "LTX ist gesperrt. Mit Touch ID entsperren.";
-export const PRO_MSG = "Diese Funktion braucht eine LTX-Pro-Lizenz (Einstellungen → Lizenz).";
 
 export function errorText(e: unknown): string {
   if (typeof e === "string") return e;

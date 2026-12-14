@@ -18,8 +18,6 @@ import { Button, Checkbox, NumberInput, Row, Segmented } from "../ui";
 import { Slider } from "../Slider";
 import { buildDraft } from "./draft";
 import { AutomationsSection } from "./Automations";
-import { ProLocked } from "../license/ProGate";
-import { useLicensed } from "../../stores/license";
 import { RiskSizeBlock } from "../risk/RiskSizeBlock";
 import { TpLevelsEditor, TpLevelsList } from "./TpLevels";
 import { ChecklistGate, LockCard } from "../risk/RiskGuard";
@@ -47,7 +45,6 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
   const position = useAccount((s) => s.snap.positions.find((p) => p.marketId === marketId));
   const oneClick = useSettings((s) => s.s?.oneClick ?? false);
   const defaultStopMode = useSettings((s) => s.s?.pro.stopMode ?? "exchange");
-  const licensedNow = useLicensed();
   const saveSettings = useSettings((s) => s.save);
   const [levOpen, setLevOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ draft: OrderDraft; preview: OrderPreview } | null>(null);
@@ -306,7 +303,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
               )}
             </>
           )}
-          {f.tpsl && !f.reduceOnly && f.kind !== "twap" && licensedNow && (
+          {f.tpsl && !f.reduceOnly && f.kind !== "twap" && (
             <Segmented
               value={f.stopMode ?? defaultStopMode}
               onChange={(v) => f.set({ stopMode: v })}
@@ -318,7 +315,7 @@ export function OrderPanel({ kind: mkind, marketId }: { kind: "perp" | "spot"; m
           )}
         </div>
       )}
-      {mkind === "perp" && f.tpsl && !f.reduceOnly && f.kind !== "twap" && (licensedNow ? <AutomationsSection /> : <ProLocked what={t("Stealth-Stops, Automationen und Bracket-Ziele")} compact />)}
+      {mkind === "perp" && f.tpsl && !f.reduceOnly && f.kind !== "twap" && <AutomationsSection />}
       {mkind === "perp" && <RiskSizeBlock marketId={marketId} />}
       {mkind === "perp" && (
         <Checkbox

@@ -50,5 +50,4 @@ pub enum AppEvent {
     Algo(Box<super::AlgoState>),
     Alarm(Notice),
     Locked(bool),
-    License(super::LicenseStatus),
 }

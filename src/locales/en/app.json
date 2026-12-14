@@ -271,8 +271,6 @@
   "Outcome-Märkte mit Fälligkeit und Wahrscheinlichkeit, nur lesend": "Outcome markets with expiry and probability, read-only",
   "Auswertung": "Analytics",
   "Ausführungsbericht, Portfolio-Korrelation und Steuer-Export": "Execution report, portfolio correlation and tax export",
-  "Der Screener": "The Screener",
-  "Die Auswertung": "Analytics",
   "Ungeschützt: {count}": "Unprotected: {count}",
   "Geschützt {count}/{total}": "Protected {count}/{total}",
   "Alle Stealth-Stops als echte Stops an die Börse legen": "Place all stealth stops on the exchange as real stops",

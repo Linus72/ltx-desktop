@@ -15,7 +15,6 @@ pub mod i18n;
 mod i18n_en;
 pub mod journal;
 pub mod keys;
-pub mod license;
 pub mod ledger;
 mod logging;
 pub mod market;
@@ -67,7 +66,6 @@ pub fn run() {
             network::set_mainnet_unlocked(settings.mainnet_unlocked);
             dns::set_enabled(settings.dns_over_https);
             i18n::set_english(settings.language != "de");
-            license::init();
             if settings.network == network::Network::Mainnet && !network::mainnet_unlocked() {
                 settings.network = network::Network::Testnet;
             }
@@ -114,7 +112,6 @@ pub fn run() {
             algos.start(app.handle().clone());
             remote::init().start(app.handle().clone());
             applock::start(app.handle().clone());
-            license::start(app.handle().clone());
             let st = app.state::<AppState>();
             if let Some(accent) = st.settings().accent {
                 dock::apply(app.handle(), Some(&accent));
@@ -266,9 +263,6 @@ pub fn run() {
             commands::plugin_remove,
             commands::plugin_inspect,
             commands::plugin_install,
-            commands::license_status,
-            commands::license_install,
-            commands::license_remove,
         ];
             move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
                 let origin = invoke.message.headers().get("Origin").and_then(|v| v.to_str().ok()).unwrap_or("");
@@ -278,10 +272,6 @@ pub fn run() {
                 }
                 if !applock::allowed(invoke.message.command()) {
                     invoke.resolver.reject(i18n::text(applock::LOCKED_MSG));
-                    return true;
-                }
-                if license::gated(invoke.message.command()) && !license::active() {
-                    invoke.resolver.reject(i18n::text(license::PRO_MSG));
                     return true;
                 }
                 handler(invoke)

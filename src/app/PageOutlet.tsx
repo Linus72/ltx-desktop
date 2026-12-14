@@ -3,7 +3,6 @@ import { useNav, type PageId } from "../stores/nav";
 import { TradePage } from "../pages/TradePage";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { t } from "../lib/i18n";
-import { ProGate } from "../components/license/ProGate";
 
 const MarketsPage = lazy(() => import("../pages/MarketsPage").then((m) => ({ default: m.MarketsPage })));
 const AlgoPage = lazy(() => import("../pages/AlgoPage").then((m) => ({ default: m.AlgoPage })));
@@ -23,31 +22,11 @@ const SettingsPage = lazy(() => import("../pages/SettingsPage").then((m) => ({ d
 
 const pages: Record<PageId, () => ReactNode> = {
   markets: () => <MarketsPage />,
-  screener: () => (
-    <ProGate what={t("Der Screener")}>
-      <ScreenerPage />
-    </ProGate>
-  ),
-  algo: () => (
-    <ProGate what={t("Algo & Paare")}>
-      <AlgoPage />
-    </ProGate>
-  ),
-  kalender: () => (
-    <ProGate what={t("Termine & Sitzungen")}>
-      <CalendarPage />
-    </ProGate>
-  ),
-  outcomes: () => (
-    <ProGate what="Outcomes">
-      <OutcomesPage />
-    </ProGate>
-  ),
-  auswertung: () => (
-    <ProGate what={t("Die Auswertung")}>
-      <ReportPage />
-    </ProGate>
-  ),
+  screener: () => <ScreenerPage />,
+  algo: () => <AlgoPage />,
+  kalender: () => <CalendarPage />,
+  outcomes: () => <OutcomesPage />,
+  auswertung: () => <ReportPage />,
   perps: () => <TradePage kind="perp" key="perp" />,
   spot: () => <TradePage kind="spot" key="spot" />,
   portfolio: () => <PortfolioPage />,
