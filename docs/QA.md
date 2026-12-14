@@ -95,7 +95,7 @@ Code-Reviews am 13.12.2026 (Stealth und Schutz, Algo und Pair, Screener und Ausw
 
 ### Offen: braucht den Besitzer
 
-Die App hat nur das Mainnet-Ledger-Konto, aktiv ist Mainnet. LTX wurde deshalb nicht selbst gestartet: Laufende Stealth-Pläne oder Automationen könnten dort echte Orders auslösen. Für den Durchlauf:
+LTX wurde für diese Prüfung nicht selbst gestartet, damit laufende Stealth-Pläne oder Automationen keine echten Orders auslösen. Für den Durchlauf:
 
 1. In den Einstellungen unter *Netzwerk* auf Testnet stellen (Wechsel auf Testnet braucht kein Touch ID).
 2. Testnet-Konto anlegen: API-Wallet aus der Zwischenablage oder Ledger mit Agent. Testnet-USDC über das Faucet der Testnet-Oberfläche holen.
